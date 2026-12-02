@@ -63,7 +63,7 @@
       panel.classList.add('is-loading');
       try {
         const res = await fetch(url, { signal: ctrl.signal, credentials: 'same-origin' });
-        if (!res.url.includes('action=admin_users')) { location.href = res.url; return; }   // session expired → login page
+        if (!res.url.includes('action=' + lf.elements['action'].value)) { location.href = res.url; return; }   // session expired → login page
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
         const nb = $('[data-table] tbody', doc);
         if (!nb) { location.href = url; return; }

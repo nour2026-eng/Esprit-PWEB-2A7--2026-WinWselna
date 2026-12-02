@@ -50,6 +50,8 @@ require_once __DIR__ . '/Controller/UserController.php';
 require_once __DIR__ . '/Controller/StatsController.php';
 require_once __DIR__ . '/Controller/PasswordResetController.php';
 require_once __DIR__ . '/Controller/FaceController.php';
+require_once __DIR__ . '/Controller/JobOfferController.php';
+require_once __DIR__ . '/Controller/ApplicationController.php';
 
 $authController = new AuthController();
 $authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
@@ -75,11 +77,9 @@ $adminModulePages = [
     'admin_tickets'        => ['file' => 'tickets.php',        'roles' => ['ADMIN']],
     'admin_events'         => ['file' => 'events.php',         'roles' => ['ADMIN']],
     'admin_participations' => ['file' => 'participations.php', 'roles' => ['ADMIN']],
-    'admin_job_offers'     => ['file' => 'job-offers.php',     'roles' => ['ADMIN']],
-    'admin_applications'   => ['file' => 'applications.php',   'roles' => ['ADMIN']],
 ];
 // Public pages of the site (no login needed to read them)
-$publicPages = ['news', 'article', 'projects', 'project', 'reclamations', 'transport', 'events', 'jobs'];
+$publicPages = ['news', 'article', 'projects', 'project', 'reclamations', 'transport', 'events'];
 
 // --------------------------------------------------------------
 // 5. Routing
@@ -286,10 +286,12 @@ switch ($action) {
         }
         $user = $authController->currentUser();
         $activity = (new StatsController())->mySpace($user->getId());
+        $myApplications = (new ApplicationController())->getForUser($user->getId());   // Win Jobs: CV link, edit, cancel
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         $openTab = $_SESSION['open_tab'] ?? '';
-        unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab']);
+        $openApp = (int) ($_SESSION['open_app'] ?? 0);                                // application whose edit form failed
+        unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab'], $_SESSION['open_app']);
         require __DIR__ . '/View/frontoffice/account.php';
         break;
 
@@ -426,6 +428,195 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_users');
+
+    // ==============================================================
+    // WIN JOBS — job offers (entity 1) and applications (entity 2)
+    // ==============================================================
+
+    // ---------------- JOBS: Read / search / filter (public) ----------------
+    case 'jobs':
+        $filters = JobOfferController::readFrontFilters($_GET);
+        $offers = (new JobOfferController())->getOpenOffers($filters);
+        require __DIR__ . '/View/frontoffice/jobs.php';
+        break;
+
+    // ---------------- JOB DETAIL + apply form / status of my application (public) ----------------
+    case 'job':
+        $offer = (new JobOfferController())->getOffer((int) ($_GET['id'] ?? 0));
+        if (!$offer) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        $myApplication = null;
+        if (AuthController::currentRole() === 'CLIENT') {
+            $myApplication = (new ApplicationController())->getForUserAndOffer((int) $_SESSION['user_id'], $offer->getId());
+        }
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/job.php';
+        break;
+
+    // ---------------- APPLY: Create an application (CLIENT only, POST + CV upload) ----------------
+    case 'job_apply':
+        $offerId = (int) ($_GET['id'] ?? 0);
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'Please log in to apply.');
+            go('login');
+        }
+        AuthController::requireRole(['CLIENT']);
+        if (!$isPost) {
+            go('job', ['id' => $offerId]);
+        }
+        $user = $authController->currentUser();
+        // a file bigger than post_max_size empties $_POST: handled as "CV too big" instead of "bad token"
+        if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['cv' => 'Your CV must be a PDF of 2 MB maximum.'];
+        } else {
+            $errors = (new ApplicationController())->apply($user, $offerId, $_POST, $_FILES);
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = ['motivation' => (string) ($_POST['motivation'] ?? '')];
+            flash('error', reset($errors));
+        } else {
+            flash('success', 'Your application has been sent.');
+        }
+        go('job', ['id' => $offerId]);
+
+    // ---------------- MY APPLICATION: Update / Cancel while SENT (CLIENT only, POST) ----------------
+    case 'job_application_update':
+    case 'job_application_cancel':
+        AuthController::requireRole(['CLIENT']);
+        if (!$isPost) {
+            go('account');
+        }
+        $user = $authController->currentUser();
+        $appId = (int) ($_POST['id'] ?? 0);
+        $applicationController = new ApplicationController();
+        if ($action === 'job_application_update' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['cv' => 'Your CV must be a PDF of 2 MB maximum.'];
+            $appId = (int) ($_GET['id'] ?? 0);
+        } elseif ($action === 'job_application_update') {
+            $errors = $applicationController->updateOwn($user, $appId, $_POST, $_FILES);
+        } else {
+            $errors = $applicationController->cancelOwn($user, $appId, $_POST);
+        }
+        $_SESSION['open_tab'] = 'job_application';
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            if ($action === 'job_application_update') {
+                $_SESSION['form_old'] = ['motivation' => (string) ($_POST['motivation'] ?? '')];
+                $_SESSION['open_app'] = $appId;
+            }
+            flash('error', reset($errors));
+        } else {
+            flash('success', $action === 'job_application_update' ? 'Your application has been updated.' : 'Your application has been cancelled.');
+        }
+        go('account');
+
+    // ---------------- CV: sent only to its owner or to an admin ----------------
+    case 'job_cv':
+        AuthController::requireAuth();
+        (new ApplicationController())->streamCv((int) ($_GET['id'] ?? 0));
+        break;
+
+    // ---------------- JOB OFFERS: Read / search / filter / sort (ADMIN only) ----------------
+    case 'admin_job_offers':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $jobOfferController = new JobOfferController();
+        $filters = JobOfferController::readFilters($_GET);
+        $offers = $jobOfferController->getOffers($filters);
+        $counts = $jobOfferController->getCounts();
+        $projects = $jobOfferController->getProjectsForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/job-offers.php';
+        break;
+
+    // ---------------- JOB OFFERS / APPLICATIONS: export the (filtered, sorted) list as a PDF file (ADMIN only) ----------------
+    case 'admin_job_offers_pdf':
+    case 'admin_applications_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        require_once __DIR__ . '/Controller/PdfController.php';
+        if ($action === 'admin_job_offers_pdf') {
+            $jobOfferController = new JobOfferController();
+            $filters = JobOfferController::readFilters($_GET);
+            (new PdfController())->jobOffersReport($jobOfferController->getOffers($filters), $filters,
+                $jobOfferController->getProjectsForSelect(), $user->getFullName());
+        } else {
+            $filters = ApplicationController::readFilters($_GET);
+            (new PdfController())->applicationsReport((new ApplicationController())->getForAdmin($filters), $filters,
+                (new JobOfferController())->getOffersForSelect(), $user->getFullName());
+        }
+        exit;
+
+    // ---------------- JOB OFFERS: Create / Update / Delete (ADMIN only, POST) ----------------
+    case 'admin_job_offer_save':
+    case 'admin_job_offer_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_job_offers');
+        }
+        $jobOfferController = new JobOfferController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_job_offer_delete') {
+            $errors = $jobOfferController->delete($id, $_POST);
+            $ok = 'The job offer has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $jobOfferController->update($id, $_POST);
+            $ok = 'The job offer has been updated.';
+        } else {
+            $errors = $jobOfferController->create($_POST);
+            $ok = 'The job offer has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_job_offers');
+
+    // ---------------- APPLICATIONS: Read / filter (all offers or one offer) (ADMIN only) ----------------
+    case 'admin_applications':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $applicationController = new ApplicationController();
+        $filters = ApplicationController::readFilters($_GET);
+        $applications = $applicationController->getForAdmin($filters);
+        $counts = $applicationController->getCounts($filters['offer_id'] !== '' ? (int) $filters['offer_id'] : null);
+        $offerOptions = (new JobOfferController())->getOffersForSelect();
+        require __DIR__ . '/View/backoffice/applications.php';
+        break;
+
+    // ---------------- APPLICATIONS: accept / refuse / back to sent, Delete (ADMIN only, POST) ----------------
+    case 'admin_application_status':
+    case 'admin_application_delete':
+        AuthController::requireRole(['ADMIN']);
+        $backOffer = (int) ($_POST['back_offer'] ?? 0);
+        $back = $backOffer > 0 ? ['offer_id' => $backOffer] : [];
+        if (!$isPost) {
+            go('admin_applications', $back);
+        }
+        $applicationController = new ApplicationController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_application_delete') {
+            $errors = $applicationController->delete($id, $_POST);
+            $ok = 'The application has been deleted.';
+        } else {
+            $status = (string) ($_POST['status'] ?? '');
+            $errors = $applicationController->setStatus($id, $status, $_POST);
+            $ok = ['OK' => 'The application has been accepted.', 'REFUSED' => 'The application has been refused.',
+                   'SENT' => 'The application is back to "Sent".'][$status] ?? '';
+        }
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : $ok);
+        go('admin_applications', $back);
 
     default:
         // Module pages of the back office (template only for now)

@@ -9,7 +9,7 @@ $errors = $errors ?? []; $old = $old ?? [];
 $val = fn(string $f, string $current) => e(array_key_exists($f, $old) ? $old[$f] : $current);
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
-$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete'][$openTab] ?? 't-profile';
+$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete', 'job_application' => 't-activity'][$openTab] ?? 't-profile';
 $badge = ['SENT' => 'b-info', 'ONGOING' => 'b-warn', 'DONE' => 'b-ok', 'VALID' => 'b-ok', 'USED' => 'b-gray', 'CANCELED' => 'b-bad',
           'ACTIVE' => 'b-ok', 'OK' => 'b-ok', 'REFUSED' => 'b-bad'];
 $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
@@ -61,7 +61,6 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
             ['Reclamations', 'safe', 'm-safe', $activity['reclamations'], fn($r) => [ucfirst(strtolower($r['type'])) . ' · ' . $r['location'], '#' . $r['id'] . ' · ' . $fmtDate($r['created_at']), $r['status']], 'reclamations'],
             ['Tickets', 'ticket', 'm-transport', $activity['tickets'], fn($r) => [$r['line'] . ' · ' . $r['departure'] . ' → ' . $r['arrival'], $fmtDate($r['travel_date']) . ' · ' . $r['quantity'] . ' × · ' . $r['total_price'] . ' TND', $r['status']], 'transport'],
             ['Event registrations', 'event', 'm-event', $activity['participations'], fn($r) => [$r['title'], $fmtDate($r['event_date']) . ' · ' . $r['place'], $r['status']], 'events'],
-            ['Job applications', 'jobs', 'm-jobs', $activity['applications'], fn($r) => [$r['title'] . ' · ' . $r['project'], 'Applied ' . $fmtDate($r['applied_at']), $r['status']], 'jobs'],
           ];
           foreach ($sections as [$label, $icon, $mod, $rows, $map, $route]): ?>
             <h4 style="font-size:15px;margin:6px 0 4px"><?= $label ?></h4>
@@ -71,6 +70,26 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
               <div class="list-row <?= $mod ?>"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-<?= $icon ?>"/></svg></span><div class="grow"><h4><?= e($h) ?></h4><small><?= e($s) ?></small></div><span class="badge <?= $badge[$st] ?? 'b-gray' ?>"><?= e(ucfirst(strtolower($st))) ?></span></div>
             <?php endforeach; endif; ?>
           <?php endforeach; ?>
+
+          <!-- Win Jobs: my applications (CV link; edit / cancel while "Sent") -->
+          <h4 style="font-size:15px;margin:6px 0 4px">Job applications</h4>
+          <?php if (!$myApplications): ?>
+            <p class="muted" style="font-size:13.5px;margin:0 0 14px">Nothing yet. <a href="<?= e(url('jobs')) ?>" style="color:var(--teal-d);font-weight:600">Open the module →</a></p>
+          <?php else: foreach ($myApplications as $app): ?>
+            <div class="list-row m-jobs"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
+              <div class="grow"><h4><a href="<?= e(url('job', ['id' => $app->getJobOfferId()])) ?>"><?= e($app->getOfferTitle()) ?></a> · <?= e($app->getProjectTitle()) ?></h4>
+                <small>Applied <?= e($fmtDate($app->getAppliedAt())) ?> · <a href="<?= e(url('job_cv', ['id' => $app->getId()])) ?>" target="_blank" rel="noopener" style="color:var(--teal-d);font-weight:600">View my CV</a></small></div>
+              <span class="badge <?= $app->getStatusBadge() ?>"><?= e($app->getStatusLabel()) ?></span>
+              <?php if ($app->isEditable()): ?>
+                <button class="btn btn-ghost btn-sm" type="button" data-open="app-modal-<?= $app->getId() ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg>Edit</button>
+                <form method="POST" action="<?= e(url('job_application_cancel')) ?>" data-confirm="Your application to &quot;<?= e($app->getOfferTitle()) ?>&quot; and your CV will be deleted." data-confirm-title="Cancel this application?" data-confirm-ok="Yes, cancel it">
+                  <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                  <input type="hidden" name="id" value="<?= $app->getId() ?>">
+                  <button class="btn btn-ghost btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg>Cancel</button>
+                </form>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; endif; ?>
         </div>
 
         <!-- ===== Update profile ===== -->
@@ -117,6 +136,31 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
 </section>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
+
+<!-- Win Jobs: edit one of my applications (motivation + optional new CV), only while "Sent" -->
+<?php foreach ($myApplications as $app): if (!$app->isEditable()) continue; $reopenApp = ($openApp ?? 0) === $app->getId(); ?>
+<div class="modal" id="app-modal-<?= $app->getId() ?>" aria-hidden="true" data-reopen="<?= $reopenApp ? '1' : '' ?>">
+  <div class="modal-backdrop"></div>
+  <div class="modal-box" style="width:min(560px,100%)">
+    <div class="modal-head"><h3>Edit my application · <?= e($app->getOfferTitle()) ?></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+    <form method="POST" enctype="multipart/form-data" action="<?= e(url('job_application_update', ['id' => $app->getId()])) ?>" data-validate data-server novalidate>
+      <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+      <input type="hidden" name="id" value="<?= $app->getId() ?>">
+      <div class="modal-body">
+        <?php if ($reopenApp && !empty($errors['form'])): ?><div class="alert alert-error"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><span><?= e($errors['form']) ?></span></div><?php endif; ?>
+        <div class="field<?= $reopenApp ? $fe('cv') : '' ?>"><label>New CV (PDF, 2 MB max)</label>
+          <div class="dropzone"><input type="file" name="cv" accept="application/pdf,.pdf" data-pdf><svg class="ico"><use href="img/icons.svg#i-upload"/></svg><div><b>Choose a new CV</b> or drop it here</div><div class="dz-name" style="color:var(--teal-d);font-weight:600"></div></div>
+          <small class="muted">Leave empty to keep your current CV.</small>
+          <span class="err">Your CV must be a PDF of 2 MB maximum.</span><?= $reopenApp ? $fm('cv') : '' ?></div>
+        <div class="field<?= $reopenApp ? $fe('motivation') : '' ?>"><label>Motivation <span class="req">*</span></label><textarea name="motivation" class="textarea" required data-min="20" data-max="2000" maxlength="2000" data-counter><?= e($reopenApp && isset($old['motivation']) ? $old['motivation'] : $app->getMotivation()) ?></textarea><span class="err">Motivation: 20 to 2000 characters.</span><?= $reopenApp ? $fm('motivation') : '' ?></div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+    </form>
+  </div>
+</div>
+<?php endforeach; ?>
+
 <?php require __DIR__ . '/includes/scripts.php'; ?>
+<script src="js/jobs.js?v=<?= filemtime(__DIR__ . '/../js/jobs.js') ?>"></script>
 </body>
 </html>

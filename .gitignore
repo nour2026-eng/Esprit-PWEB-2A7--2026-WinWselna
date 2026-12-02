@@ -4,3 +4,7 @@ Config/secrets.php
 # Profile photos uploaded by users (personal data, used for face login)
 uploads/users/*
 !uploads/users/.htaccess
+
+# CVs uploaded with the job applications (personal data, Win Jobs)
+uploads/cvs/*
+!uploads/cvs/.htaccess
