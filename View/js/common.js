@@ -123,9 +123,22 @@ const WW = (() => {
     if (!f.dataset.confirm || f._confirmed) { if (f) f._confirmed = false; return; }
     if (f.matches('form[data-validate]') && !validateForm(f)) return;                // let the validation handler show the errors
     e.preventDefault(); e.stopImmediatePropagation();
-    ask({ title: f.dataset.confirmTitle || 'Please confirm', message: f.dataset.confirm, ok: f.dataset.confirmOk || 'Yes, continue' })
+    ask({ title: f.dataset.confirmTitle || 'Please confirm', message: f.dataset.confirm, ok: f.dataset.confirmOk || 'Yes, continue', danger: f.dataset.confirmSafe === undefined })
       .then(yes => { if (yes) { f._confirmed = true; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
   }, true);
+
+  /* ---------- profile photo: preview before saving (data: URL, allowed by the CSP) ---------- */
+  $$('[data-photo-input]').forEach(inp => inp.addEventListener('change', () => {
+    const block = inp.closest('.photo-block'), file = inp.files[0], save = $('[data-photo-save]', block), img = $('.photo-new', block);
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('Only JPG, PNG or WEBP photos are accepted.', 'bad'); inp.value = ''; return; }
+    if (file.size > 2 * 1024 * 1024) { toast('The photo must be smaller than 2 MB.', 'bad'); inp.value = ''; return; }
+    const r = new FileReader();
+    r.onload = () => { img.src = r.result; img.hidden = false; };
+    r.readAsDataURL(file);
+    $('[data-photo-label]', block).textContent = file.name.length > 22 ? file.name.slice(0, 20) + '…' : file.name;
+    save.disabled = false;
+  }));
 
   /* ---------- dropzones ---------- */
   $$('.dropzone').forEach(dz => {

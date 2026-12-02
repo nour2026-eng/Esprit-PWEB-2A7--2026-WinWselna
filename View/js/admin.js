@@ -37,8 +37,58 @@
         render();
       });
     });
+    /* new rows loaded without reloading the page (live search): back to page 1, server order */
+    panel.addEventListener('ww:rows', () => { page = 1; sortIdx = -1; $$('th', panel).forEach(x => x.classList.remove('asc', 'desc')); render(); });
     render();
   });
+
+  /* ---------- live search / filters / sort (form[data-live]): no "Apply", no page reload ----------
+     The same URL is fetched in the background; PHP filters and sorts (prepared statements, sort whitelist)
+     and only the new rows, the count, the PDF link and the address bar are updated. */
+  const lf = $('form[data-live]');
+  if (lf) {
+    const panel = lf.closest('[data-table]'), tbody = $('tbody', panel), exp = $('[data-export]'),
+          reset = $('[data-reset]', lf), count = $('[data-live-count]', lf), apply = $('[type=submit]', lf);
+    if (apply) apply.hidden = true;                                   // the results follow the fields directly
+    let timer = null, ctrl = null;
+    const query = () => {
+      const p = new URLSearchParams();
+      for (const [k, v] of new FormData(lf)) if (v !== '' && !(k === 'sort' && v === 'newest')) p.set(k, v);
+      return p;
+    };
+    async function load() {
+      const p = query(), url = lf.getAttribute('action') + '?' + p.toString();
+      if (ctrl) ctrl.abort();                                         // only the latest search counts
+      ctrl = new AbortController();
+      panel.classList.add('is-loading');
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, credentials: 'same-origin' });
+        if (!res.url.includes('action=admin_users')) { location.href = res.url; return; }   // session expired → login page
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const nb = $('[data-table] tbody', doc);
+        if (!nb) { location.href = url; return; }
+        tbody.innerHTML = nb.innerHTML;
+        const ne = $('[data-export]', doc), nc = $('[data-live-count]', doc);
+        if (exp && ne) exp.setAttribute('href', ne.getAttribute('href'));
+        if (count && nc) count.textContent = nc.textContent;
+        if (reset) reset.hidden = [...p.keys()].length <= 1;            // only "action" left = nothing to reset
+        history.replaceState(null, '', url);                         // the URL can still be shared / reloaded
+        panel.dispatchEvent(new Event('ww:rows'));                   // pagination back to page 1
+      } catch (e) {
+        if (e.name !== 'AbortError') WW.toast('The list could not be refreshed. Please try again.', 'bad');
+      } finally {
+        panel.classList.remove('is-loading');
+      }
+    }
+    lf.addEventListener('input', e => { if (e.target.matches('[type=search]')) { clearTimeout(timer); timer = setTimeout(load, 300); } });
+    lf.addEventListener('change', e => { if (e.target.matches('select')) load(); });
+    lf.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); load(); });   // Enter in the search box
+    if (reset) reset.addEventListener('click', e => {
+      e.preventDefault();
+      $$('input[type=search], select', lf).forEach(el => { el.value = el.name === 'sort' ? 'newest' : ''; });
+      load();
+    });
+  }
 
   /* ---------- module templates not connected yet: the "Add" button opens their form ---------- */
   $$('[data-add]').forEach(b => b.addEventListener('click', () => openModal('crud-modal')));
@@ -56,14 +106,16 @@
       form.querySelector('[name=is_verified]').checked = false;
       title.textContent = 'Add a user'; setMode(false); openModal('user-modal');
     }));
-    $$('.act.edit[data-user]').forEach(b => b.addEventListener('click', () => {
+    /* delegated: also works for rows loaded later by the live search */
+    document.addEventListener('click', e => {
+      const b = e.target.closest('.act.edit[data-user]'); if (!b) return;
       const u = JSON.parse(b.dataset.user); form.reset(); clearErrors();
       form.elements['id'].value = u.id; form.full_name.value = u.full_name; form.email.value = u.email; form.phone.value = u.phone;
       form.governorate.value = u.governorate; role.value = u.role; form.is_verified.checked = !!u.is_verified;
       pw.value = ''; form.password_confirm.value = '';
       selfNote.hidden = !u.self;
       title.textContent = 'Edit user #' + u.id; setMode(true); openModal('user-modal');
-    }));
+    });
     if (um.dataset.reopen === '1') openModal('user-modal');
   }
 

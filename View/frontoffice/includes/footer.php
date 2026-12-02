@@ -21,7 +21,8 @@
       <h4>My account</h4>
       <ul>
         <?php if (AuthController::isAuthenticated()): ?>
-          <li><a href="<?= e(url(AuthController::isStaff() ? 'admin' : 'account')) ?>"><?= AuthController::isStaff() ? 'Dashboard' : 'My space' ?></a></li>
+          <?php $ftRole = AuthController::currentRole(); ?>
+          <li><a href="<?= e(url(AuthController::homeFor($ftRole) === 'home' ? 'account' : AuthController::homeFor($ftRole))) ?>"><?= ['ADMIN' => 'Dashboard', 'AGENT' => 'Agent space'][$ftRole] ?? 'My space' ?></a></li>
           <li><a href="<?= e(url('logout')) ?>">Log out</a></li>
         <?php else: ?>
           <li><a href="<?= e(url('login')) ?>">Log in</a></li>

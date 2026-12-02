@@ -14,6 +14,38 @@ define('BASE_URL', rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])
 define('APP_NAME', 'Win Wselna?');
 define('SESSION_LIFETIME', 1800); // 30 minutes of inactivity
 
+// --------------------------------------------------------------
+// PRIVATE KEYS — Config/secrets.php (in .gitignore, never pushed): Gmail App password, Face++ key/secret.
+// Copy Config/secrets.example.php to Config/secrets.php and fill it in. Missing values = feature disabled.
+// --------------------------------------------------------------
+if (is_file(__DIR__ . '/secrets.php')) {
+    require_once __DIR__ . '/secrets.php';
+}
+defined('MAIL_USERNAME')     || define('MAIL_USERNAME', '');
+defined('MAIL_PASSWORD')     || define('MAIL_PASSWORD', '');
+defined('FACEPP_API_KEY')    || define('FACEPP_API_KEY', '');
+defined('FACEPP_API_SECRET') || define('FACEPP_API_SECRET', '');
+
+// --------------------------------------------------------------
+// MAIL — password-reset codes sent through Gmail (SMTP smtp.gmail.com, TLS port 587)
+// --------------------------------------------------------------
+define('MAIL_HOST', 'smtp.gmail.com');
+define('MAIL_PORT', 587);
+define('MAIL_FROM_NAME', 'Win Wselna?');
+define('MAIL_CA_FILE', 'C:/xampp/apache/bin/curl-ca-bundle.crt'); // certificates used to verify Gmail's TLS
+define('RESET_CODE_LIFETIME', 15);         // minutes before a reset code expires
+define('RESET_MAX_ATTEMPTS', 5);           // wrong codes allowed before the code is cancelled
+define('RESET_VERIFIED_LIFETIME', 10);     // minutes to choose the new password once the code is correct
+
+// --------------------------------------------------------------
+// PROFILE PHOTO + FACE LOGIN (Face++ "Compare" API)
+// --------------------------------------------------------------
+define('UPLOAD_USERS_DIR', dirname(__DIR__) . '/uploads/users');   // outside View/: never served directly
+define('PHOTO_MAX_BYTES', 2 * 1024 * 1024);                        // 2 MB (also the Face++ limit)
+define('FACEPP_URL', 'https://api-us.faceplusplus.com/facepp/v3/');
+define('FACE_THRESHOLD', '1e-4');          // Face++ threshold level: 1e-3 (lenient) · 1e-4 (balanced) · 1e-5 (strict)
+define('FACE_MAX_ATTEMPTS', 5);            // face login tries per 10 minutes
+
 // ==============================================================
 // 2. DATABASE CONNECTION (PDO Singleton)
 // ==============================================================
@@ -76,4 +108,18 @@ function flash(?string $type = null, ?string $message = null): ?array
     $f = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
     return $f;
+}
+
+/**
+ * Round avatar: the profile photo when there is one (served by index.php?action=user_photo, owner or admin only),
+ * otherwise the initials. $image = file name stored in users.image (the "v" parameter refreshes the browser cache).
+ */
+function avatar(int $userId, ?string $image, string $initials, string $style = ''): string
+{
+    $st = $style !== '' ? ' style="' . e($style) . '"' : '';
+    if ($image) {
+        $src = url('user_photo', ['id' => $userId, 'v' => substr(md5($image), 0, 8)]);
+        return '<span class="avatar has-img"' . $st . '><img src="' . e($src) . '" alt=""></span>';
+    }
+    return '<span class="avatar"' . $st . '>' . e($initials) . '</span>';
 }

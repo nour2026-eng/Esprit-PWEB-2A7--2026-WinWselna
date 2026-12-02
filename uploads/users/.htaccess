@@ -1,0 +1,3 @@
+# Profile photos are personal data: never served directly by Apache.
+# They are only sent by index.php?action=user_photo (logged-in owner or administrator).
+Require all denied

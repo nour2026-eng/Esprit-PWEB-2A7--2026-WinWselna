@@ -21,7 +21,7 @@ $page = 'tickets'; $title = 'Tickets';
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Win Transport</span><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Tickets</span></div>
       <h1><span class="m-dot"></span>Tickets</h1>
-      <p>Entity 2 of Win Transport · bought by clients (user_id) for a line (line_id). Agents validate them on board with the QR code.</p>
+      <p>Entity 2 of Win Transport · bought by clients (user_id) for a line (line_id). Agents check them on board with the QR code from their agent space.</p>
     </div>
     <div class="flex">
       

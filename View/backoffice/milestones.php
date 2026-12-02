@@ -21,7 +21,7 @@ $page = 'milestones'; $title = 'Milestones';
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Win Projects</span><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Milestones</span></div>
       <h1><span class="m-dot"></span>Milestones</h1>
-      <p>Entity 2 of Win Projects · each milestone belongs to one project (project_id). Agents update them, progress is recalculated.</p>
+      <p>Entity 2 of Win Projects · each milestone belongs to one project (project_id). Agents mark them as done from their agent space, progress is recalculated.</p>
     </div>
     <div class="flex">
       <button class="btn btn-primary" data-add><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add milestone</button>

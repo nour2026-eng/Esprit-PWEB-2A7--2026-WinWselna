@@ -19,6 +19,7 @@ class AuthController
     ];
     /** Roles allowed in the back office. */
     public const STAFF_ROLES = ['ADMIN', 'AGENT'];
+    public const BANNED_MESSAGE = 'Your account has been banned by an administrator. You can no longer log in. If you think this is a mistake, contact us at contact@winwselna.tn.';
 
     public function __construct()
     {
@@ -46,7 +47,22 @@ class AuthController
     /** Where a user lands after login, depending on the role stored in the database. */
     public static function homeFor(?string $role): string
     {
-        return in_array($role, self::STAFF_ROLES, true) ? 'admin' : 'home';
+        // ADMIN → back office · AGENT → agent space of the website · CLIENT / visitor → home page
+        return match ($role) {
+            'ADMIN' => 'admin',
+            'AGENT' => 'agent',
+            default => 'home',
+        };
+    }
+
+    /** Route of the personal space of the logged-in user (profile, password, delete account). */
+    public static function spaceFor(?string $role): string
+    {
+        return match ($role) {
+            'ADMIN' => 'admin_profile',
+            'AGENT' => 'agent',
+            default => 'account',
+        };
     }
 
     /** Stops execution and sends to the login page if nobody is logged in. */
@@ -122,8 +138,8 @@ class AuthController
     protected function insertUser(UserModel $user): bool
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO users (full_name, email, password, phone, governorate, role, is_verified)
-             VALUES (:full_name, :email, :password, :phone, :governorate, :role, :is_verified)'
+            'INSERT INTO users (full_name, email, password, phone, governorate, role, is_verified, is_banned)
+             VALUES (:full_name, :email, :password, :phone, :governorate, :role, :is_verified, :is_banned)'
         );
         return $stmt->execute([
             'full_name'   => $user->getFullName(),
@@ -133,6 +149,7 @@ class AuthController
             'governorate' => $user->getGovernorate(),
             'role'        => $user->getRole(),
             'is_verified' => $user->isVerified() ? 1 : 0,
+            'is_banned'   => $user->isBanned() ? 1 : 0,
         ]);
     }
 
@@ -240,15 +257,26 @@ class AuthController
         if (!$user || !password_verify($password, $user->getPassword())) {
             return ['form' => 'Incorrect email or password.'];
         }
+        // Banned by an administrator: right password, but no session is opened
+        if ($user->isBanned()) {
+            return ['banned' => self::BANNED_MESSAGE];
+        }
 
+        $this->openSession($user);
+        return [];
+    }
+
+    /** Opens the session of a user whose identity has been checked (password OR face). */
+    protected function openSession(UserModel $user): void
+    {
         // New session id after login: protects against session fixation
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user->getId();
         $_SESSION['full_name'] = $user->getFullName();
         $_SESSION['role'] = $user->getRole();          // copied from the DATABASE, never chosen by the visitor
+        $_SESSION['image'] = $user->getImage();        // profile photo (avatar in the menus)
         $_SESSION['last_activity'] = time();
         unset($_SESSION['csrf_token']);                   // new token for the new session
-        return [];
     }
 
     // ==============================================================
@@ -268,6 +296,26 @@ class AuthController
     // PROFILE (Read / Update / Delete of one's own account)
     // ==============================================================
     /** Returns the logged-in user, or logs out if the account no longer exists. */
+    /**
+     * Called on every request by index.php: a user banned while logged in is logged out at once
+     * and sees the "banned" popup on the login page.
+     */
+    public function enforceNotBanned(): void
+    {
+        if (!self::isAuthenticated()) {
+            return;
+        }
+        $stmt = $this->db->prepare('SELECT is_banned FROM users WHERE id = :id');
+        $stmt->execute(['id' => (int) $_SESSION['user_id']]);
+        if ((int) $stmt->fetchColumn() === 1) {
+            $this->logout();
+            session_start();
+            $_SESSION['banned_popup'] = true;
+            header('Location: ' . url('login'));
+            exit;
+        }
+    }
+
     public function currentUser(): UserModel
     {
         self::requireAuth();
@@ -282,6 +330,7 @@ class AuthController
         // keep the session in sync if an admin changed the role in the meantime
         $_SESSION['role'] = $user->getRole();
         $_SESSION['full_name'] = $user->getFullName();
+        $_SESSION['image'] = $user->getImage();
         return $user;
     }
 

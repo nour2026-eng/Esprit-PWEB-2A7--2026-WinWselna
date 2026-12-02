@@ -1,0 +1,6 @@
+# Private keys of each computer (Gmail App password, Face++ key) — copy Config/secrets.example.php instead
+Config/secrets.php
+
+# Profile photos uploaded by users (personal data, used for face login)
+uploads/users/*
+!uploads/users/.htaccess

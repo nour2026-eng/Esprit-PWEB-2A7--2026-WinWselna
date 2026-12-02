@@ -109,6 +109,11 @@ body.admin{background:#F3F4F8;font-size:14px}
 .act:hover{background:var(--navy);color:#fff}
 .act.del:hover{background:var(--red)}
 .act.view:hover{background:var(--teal)}
+.act.ban:hover{background:var(--red)}
+.act.unban:hover{background:var(--teal)}
+.row-actions form{margin:0}
+.tbl tr.is-banned td{background:#FFF7F8}
+.tbl tr.is-banned .who b{text-decoration:line-through;text-decoration-color:var(--red)}
 .mini-progress{display:flex;align-items:center;gap:8px;min-width:120px}
 .mini-progress .progress{flex:1;height:6px}
 .mini-progress b{font-size:12px;width:34px}
@@ -158,3 +163,32 @@ body.admin{background:#F3F4F8;font-size:14px}
   .tb-user div,.role-switch{display:none}
 }
 @media (max-width:560px){.kpis{grid-template-columns:1fr}.tb-search{display:none}}
+
+/* ---------- users table: fits the page width (no horizontal scroll) ---------- */
+.tbl-fit{table-layout:auto}
+.tbl-fit th,.tbl-fit td{padding:11px 12px}
+.tbl-fit td{white-space:normal}
+.tbl-fit td:first-child{width:38%}
+.tbl-fit .who{min-width:0}
+.tbl-fit .who-txt{min-width:0}
+.tbl-fit .who-txt b{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tbl-fit .who-txt small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+.tbl-fit .who-txt .mail{overflow-wrap:anywhere}
+.tbl-fit .you{display:inline-block;font-size:10.5px;font-weight:700;color:var(--teal-d);background:#E3F6F4;border-radius:999px;padding:1px 7px}
+.tbl-fit .cell-2{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.tbl-fit .cell-2 small{font-size:12px;color:var(--muted)}
+.tbl-fit td:last-child{white-space:nowrap;width:1%}
+.users-tools{justify-content:flex-start}
+.users-tools .input-ico{flex:1 1 260px;width:auto}
+.users-tools .select{min-width:0;flex:0 1 auto}
+@media (max-width:1100px){
+  .tbl-fit th:nth-child(5),.tbl-fit td:nth-child(5){display:none}      /* "Created" hidden on narrow screens */
+}
+@media (max-width:760px){
+  .tbl-fit th:nth-child(2),.tbl-fit td:nth-child(2){display:none}      /* "Contact" hidden on phones */
+  .users-tools .select{flex:1 1 45%}
+}
+/* live search: results refreshing */
+.users-tools .live-count{font-size:12.5px;font-weight:600;white-space:nowrap}
+[data-table] tbody{transition:opacity .15s}
+[data-table].is-loading tbody{opacity:.45}

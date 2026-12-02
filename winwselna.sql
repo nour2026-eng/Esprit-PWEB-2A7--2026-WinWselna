@@ -35,7 +35,8 @@ USE `winwselna`;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `applications`, `job_offers`, `participations`, `events`,
                      `tickets`, `transport_lines`, `requests`, `request_types`,
-                     `responses`, `reclamations`, `milestones`, `articles`, `projects`, `categories`, `users`;
+                     `responses`, `reclamations`, `milestones`, `articles`, `projects`, `categories`,
+                     `password_resets`, `users`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -48,12 +49,25 @@ CREATE TABLE `users` (
   `password`    VARCHAR(255) NOT NULL COMMENT 'password_hash() result',
   `phone`       VARCHAR(20)  DEFAULT NULL,
   `governorate` VARCHAR(50)  DEFAULT NULL,
+  `image`       VARCHAR(255) DEFAULT NULL COMMENT 'profile photo file name (uploads/users/), used for face login',
   `role`        ENUM('CLIENT','AGENT','ADMIN') NOT NULL DEFAULT 'CLIENT',
   `is_verified` TINYINT(1)   NOT NULL DEFAULT 0,
+  `is_banned`   TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '0 = active, 1 = banned by an admin (cannot log in)',
   `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`),
   KEY `idx_users_role` (`role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Password reset codes sent by email (one active code per user, stored HASHED, expires after 15 min)
+CREATE TABLE `password_resets` (
+  `user_id`    INT UNSIGNED NOT NULL COMMENT 'FK → users',
+  `code_hash`  VARCHAR(255) NOT NULL COMMENT 'password_hash() of the 6-digit code',
+  `attempts`   TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'wrong codes typed',
+  `expires_at` DATETIME     NOT NULL,
+  `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_password_resets_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
