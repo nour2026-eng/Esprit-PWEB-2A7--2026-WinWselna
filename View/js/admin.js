@@ -42,53 +42,44 @@
     render();
   });
 
-  /* ---------- live search / filters / sort (form[data-live]): no "Apply", no page reload ----------
-     The same URL is fetched in the background; PHP filters and sorts (prepared statements, sort whitelist)
-     and only the new rows, the count, the PDF link and the address bar are updated. */
-  const lf = $('form[data-live]');
-  if (lf) {
-    const panel = lf.closest('[data-table]'), tbody = $('tbody', panel), exp = $('[data-export]'),
-          reset = $('[data-reset]', lf), count = $('[data-live-count]', lf), apply = $('[type=submit]', lf);
-    if (apply) apply.hidden = true;                                   // the results follow the fields directly
-    let timer = null, ctrl = null;
-    const query = () => {
-      const p = new URLSearchParams();
-      for (const [k, v] of new FormData(lf)) if (v !== '' && !(k === 'sort' && v === 'newest')) p.set(k, v);
-      return p;
-    };
-    async function load() {
-      const p = query(), url = lf.getAttribute('action') + '?' + p.toString();
-      if (ctrl) ctrl.abort();                                         // only the latest search counts
-      ctrl = new AbortController();
-      panel.classList.add('is-loading');
-      try {
-        const res = await fetch(url, { signal: ctrl.signal, credentials: 'same-origin' });
-        if (!res.url.includes('action=admin_users')) { location.href = res.url; return; }   // session expired → login page
-        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        const nb = $('[data-table] tbody', doc);
-        if (!nb) { location.href = url; return; }
-        tbody.innerHTML = nb.innerHTML;
-        const ne = $('[data-export]', doc), nc = $('[data-live-count]', doc);
-        if (exp && ne) exp.setAttribute('href', ne.getAttribute('href'));
-        if (count && nc) count.textContent = nc.textContent;
-        if (reset) reset.hidden = [...p.keys()].length <= 1;            // only "action" left = nothing to reset
-        history.replaceState(null, '', url);                         // the URL can still be shared / reloaded
-        panel.dispatchEvent(new Event('ww:rows'));                   // pagination back to page 1
-      } catch (e) {
-        if (e.name !== 'AbortError') WW.toast('The list could not be refreshed. Please try again.', 'bad');
-      } finally {
-        panel.classList.remove('is-loading');
-      }
+  /* (live search / filters / sort: moved to common.js, shared with the website) */
+
+  /* ---------- generic CRUD modal (one form for Create and Update) ----------
+     <button data-crud-add="modal-id" data-title="Add …">          → empty form (hidden id = '' → create)
+     <button data-crud-edit="modal-id" data-title="Edit …" data-row='{"id":3,"title":"…"}'> → form filled → update
+     Inside the modal: [data-edit-only] shown only when editing, [data-create-only] only when creating.
+     The modal re-opens by itself after a server error (data-reopen="1", values refilled by PHP). */
+  const crudMode = (m, editing, titleText) => {
+    $$('[data-edit-only]', m).forEach(n => n.hidden = !editing);
+    $$('[data-create-only]', m).forEach(n => n.hidden = editing);
+    const t = $('[data-modal-title]', m); if (t && titleText) t.textContent = titleText;
+  };
+  const crudClear = form => { $$('.field', form).forEach(f => f.classList.remove('invalid', 'has-error')); $$('.err-srv, .alert', form).forEach(n => n.remove()); };
+  document.addEventListener('click', e => {
+    const add = e.target.closest('[data-crud-add]'), edit = e.target.closest('[data-crud-edit]');
+    if (!add && !edit) return;
+    const m = document.getElementById((add || edit).dataset[add ? 'crudAdd' : 'crudEdit']); if (!m) return;
+    const form = $('form', m); crudClear(form); form.reset();
+    $$('input:not([type=hidden]):not([type=checkbox]):not([type=file]), select, textarea', form).forEach(el => { el.value = el.dataset.default ?? ''; });
+    $$('input[type=checkbox]', form).forEach(el => { el.checked = false; });
+    if (form.elements['id']) form.elements['id'].value = '';
+    if (edit) {
+      const row = JSON.parse(edit.dataset.row || '{}');
+      Object.entries(row).forEach(([k, v]) => {
+        const el = form.elements[k]; if (!el || el.type === 'file') return;
+        if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+      });
     }
-    lf.addEventListener('input', e => { if (e.target.matches('[type=search]')) { clearTimeout(timer); timer = setTimeout(load, 300); } });
-    lf.addEventListener('change', e => { if (e.target.matches('select')) load(); });
-    lf.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); load(); });   // Enter in the search box
-    if (reset) reset.addEventListener('click', e => {
-      e.preventDefault();
-      $$('input[type=search], select', lf).forEach(el => { el.value = el.name === 'sort' ? 'newest' : ''; });
-      load();
-    });
-  }
+    crudMode(m, !!edit, (add || edit).dataset.title);
+    m.dispatchEvent(new CustomEvent('ww:crud-open', { detail: { editing: !!edit } }));
+    openModal(m.id);
+  });
+  $$('.modal[data-reopen="1"]').forEach(m => {
+    const form = $('form', m), editing = !!(form && form.elements['id'] && form.elements['id'].value);
+    crudMode(m, editing, editing ? m.dataset.titleEdit : m.dataset.titleAdd);
+    m.dispatchEvent(new CustomEvent('ww:crud-open', { detail: { editing } }));
+    openModal(m.id);
+  });
 
   /* ---------- module templates not connected yet: the "Add" button opens their form ---------- */
   $$('[data-add]').forEach(b => b.addEventListener('click', () => openModal('crud-modal')));

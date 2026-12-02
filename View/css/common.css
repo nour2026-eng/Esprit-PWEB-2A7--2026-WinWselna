@@ -205,3 +205,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* big profile circles: the photo FILLS the circle (cover), centred on the face (slightly above the middle) */
 .profile-card .avatar.has-img,.photo-preview .avatar.has-img{padding:0;box-sizing:border-box;background:var(--sand-2);border:3px solid var(--teal)}
 .avatar.has-img img{object-position:50% 30%}
+
+/* live results outside a table (website card lists) */
+[data-live-results]{transition:opacity .15s}
+[data-live-results].is-loading{opacity:.45}

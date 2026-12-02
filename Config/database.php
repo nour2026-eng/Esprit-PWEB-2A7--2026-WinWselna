@@ -41,6 +41,7 @@ define('RESET_VERIFIED_LIFETIME', 10);     // minutes to choose the new password
 // PROFILE PHOTO + FACE LOGIN (Face++ "Compare" API)
 // --------------------------------------------------------------
 define('UPLOAD_USERS_DIR', dirname(__DIR__) . '/uploads/users');   // outside View/: never served directly
+define('UPLOAD_PROJECTS_DIR', dirname(__DIR__) . '/uploads/projects');   // public project photos (only images are served)
 define('PHOTO_MAX_BYTES', 2 * 1024 * 1024);                        // 2 MB (also the Face++ limit)
 define('FACEPP_URL', 'https://api-us.faceplusplus.com/facepp/v3/');
 define('FACE_THRESHOLD', '1e-4');          // Face++ threshold level: 1e-3 (lenient) · 1e-4 (balanced) · 1e-5 (strict)
@@ -114,6 +115,12 @@ function flash(?string $type = null, ?string $message = null): ?array
  * Round avatar: the profile photo when there is one (served by index.php?action=user_photo, owner or admin only),
  * otherwise the initials. $image = file name stored in users.image (the "v" parameter refreshes the browser cache).
  */
+/** Public URL of a project photo (uploads/projects/), or the default picture of the site. */
+function projectImage(?string $file, string $fallback = 'img/city.webp'): string
+{
+    return $file ? BASE_URL . 'uploads/projects/' . rawurlencode(basename($file)) : $fallback;
+}
+
 function avatar(int $userId, ?string $image, string $initials, string $style = ''): string
 {
     $st = $style !== '' ? ' style="' . e($style) . '"' : '';

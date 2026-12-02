@@ -111,7 +111,7 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
             <div class="list-row m-projects"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg></span>
               <div class="grow"><h4><?= e($m['title']) ?></h4><small><?= e($m['project']) ?> · due <?= e($fmtDate($m['due_date'])) ?></small></div>
               <span class="badge <?= $late ? 'b-bad' : 'b-warn' ?>"><?= $late ? 'Late' : 'To do' ?></span>
-              <form data-validate data-pending novalidate style="margin:0"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>"><button class="btn btn-ghost btn-sm" type="submit">Mark as done</button></form>
+              <form method="POST" action="<?= e(url('agent_milestone_done')) ?>" data-confirm="&quot;<?= e($m['title']) ?>&quot; will be marked as done and the progress of <?= e($m['project']) ?> will be updated." data-confirm-title="Mark this milestone as done?" data-confirm-ok="Yes, it's done" data-confirm-safe style="margin:0"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>"><button class="btn btn-ghost btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Mark as done</button></form>
             </div>
           <?php endforeach; endif; ?>
         </div>

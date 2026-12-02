@@ -337,3 +337,17 @@ body.front{background:var(--sand)}
 .tk-total{display:flex;justify-content:space-between;align-items:center;background:var(--sand);border-radius:14px;padding:14px 16px;font-weight:600}
 .tk-total b{font-family:var(--f-head);font-size:22px;color:var(--ink)}
 @media (max-width:860px){#ev-jobs{grid-template-columns:1fr!important}}
+
+/* ---------- Win Projects: live toolbar + project page ---------- */
+.live-toolbar .select{width:auto;min-width:0;padding-top:9px;padding-bottom:9px}
+.live-toolbar .live-count{font-size:13px;font-weight:600;width:100%}
+.project-hero{display:grid;grid-template-columns:1.1fr 1fr;overflow:hidden;border-radius:var(--r-xl);padding:0}
+.project-hero .ph-img{min-height:300px;background:var(--sand-2)}
+.project-hero .ph-img img{width:100%;height:100%;object-fit:cover;display:block}
+.project-hero .ph-info{padding:28px 30px;display:flex;flex-direction:column;gap:12px}
+.project-hero h1{font-size:28px;font-weight:800;margin:0}
+.ph-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ph-facts div{background:var(--sand);border-radius:14px;padding:10px 12px}
+.ph-facts span{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.ph-facts b{font-family:var(--f-head);color:var(--ink);font-size:14px}
+@media (max-width:860px){.project-hero{grid-template-columns:1fr}.project-hero .ph-img{min-height:200px}.ph-facts{grid-template-columns:1fr 1fr}}

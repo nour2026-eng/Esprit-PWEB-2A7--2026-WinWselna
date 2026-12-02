@@ -107,7 +107,7 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
     <?php else: ?>
     <div class="grid-3">
       <?php foreach ($home['projects'] as $p): [$b, $l] = $statusBadge[$p['status']] ?? ['b-gray', $p['status']]; ?>
-      <a href="<?= e(url('project', ['id' => $p['id']])) ?>" class="card project lift reveal"><div class="post-img"><img src="<?= $img($p['image_url'], 'img/city.webp') ?>" alt=""><span class="badge <?= $b ?>"><?= e($l) ?></span></div><div class="project-body"><span class="muted" style="font-size:12.5px;font-weight:600"><?= e($p['governorate']) ?></span><h3><?= e($p['title']) ?></h3><div class="pb-row"><span>Progress</span><b><?= (int) $p['progress'] ?>%</b></div><div class="progress"><i data-v="<?= (int) $p['progress'] ?>"></i></div></div></a>
+      <a href="<?= e(url('project', ['id' => $p['id']])) ?>" class="card project lift reveal"><div class="post-img"><img src="<?= e(projectImage($p['image_url'])) ?>" alt=""><span class="badge <?= $b ?>"><?= e($l) ?></span></div><div class="project-body"><span class="muted" style="font-size:12.5px;font-weight:600"><?= e($p['governorate']) ?></span><h3><?= e($p['title']) ?></h3><div class="pb-row"><span>Progress</span><b><?= (int) $p['progress'] ?>%</b></div><div class="progress"><i data-v="<?= (int) $p['progress'] ?>"></i></div></div></a>
       <?php endforeach; ?>
     </div>
     <?php endif; ?>

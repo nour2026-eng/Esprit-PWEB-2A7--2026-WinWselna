@@ -231,6 +231,20 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 * **Security:** passwords hashed with `password_hash()`, prepared statements (PDO), CSRF token on every form, `session_regenerate_id()` at login, session cookie `HttpOnly` + `SameSite=Lax`, 30-minute inactivity timeout, security headers (CSP, X-Frame-Options…), view files not reachable directly.
 * PHP pages must be opened through Apache (`http://localhost/...`), not by double-clicking the file.
 
+### Win Projects (Project → Milestone)
+
+| Who | Page | What |
+|---|---|---|
+| Everyone | `index.php?action=projects` | Project cards with live search, status / governorate filters and sort (no page reload) |
+| Everyone | `index.php?action=project&id=N` | Key figures, description, milestones timeline, open jobs of the project, **PDF project sheet** |
+| Admin | `index.php?action=admin_projects` | Projects CRUD (photo upload), live search / filters / sort, **Export PDF** of the list |
+| Admin | `index.php?action=admin_milestones` | Milestones CRUD joined with their project, done / to do toggle, filters (project, state), **Export PDF** |
+| Agent | Agent space → *Milestones* | "Mark as done" |
+
+* **Progress is computed from the milestones** (done ÷ total) after every change; without milestones the admin types it. A project can only be *Done* at 100 %.
+* Input checks (browser **and** server): title 5–150 characters, governorate from the list, budget 1 000 – 999 999 999 999 TND, progress 0–100, planned end ≥ start date, description ≤ 3 000 characters, photo JPG/PNG/WEBP ≤ 2 MB; a milestone's due date must stay between its project's start and planned end.
+* Deleting a project also deletes its milestones and job offers; articles, reclamations, transport lines and events only lose the link (the confirm dialog says how many).
+
 ### Password reset by email
 
 "Forgot password?" on the login page → enter the account email → a 6-digit code is emailed (valid 15 min, 5 tries) → enter it with the new password twice. The email is sent from a Gmail account through Gmail's SMTP server with a Google **App password** (no extra library).

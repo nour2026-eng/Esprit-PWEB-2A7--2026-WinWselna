@@ -27,6 +27,8 @@
   $$('.reveal').forEach(el => io.observe(el));
   animateIn($('.hero') || document.createElement('div'));
   $$('.page-head, .float-card').forEach(el => animateIn(el));
+  /* progress bars that are not inside a scroll-revealed block (e.g. project pages, project cards): fill them now */
+  $$('.progress>i[data-v]').forEach(i => { if (!i.closest('.reveal')) requestAnimationFrame(() => i.style.setProperty('--v', i.dataset.v + '%')); });
 
   /* 3am Win chat */
   const fab = $('.chat-fab'), panel = $('.chat-panel');

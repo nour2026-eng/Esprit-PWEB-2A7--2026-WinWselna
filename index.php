@@ -50,6 +50,8 @@ require_once __DIR__ . '/Controller/UserController.php';
 require_once __DIR__ . '/Controller/StatsController.php';
 require_once __DIR__ . '/Controller/PasswordResetController.php';
 require_once __DIR__ . '/Controller/FaceController.php';
+require_once __DIR__ . '/Controller/ProjectController.php';
+require_once __DIR__ . '/Controller/MilestoneController.php';
 
 $authController = new AuthController();
 $authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
@@ -58,9 +60,10 @@ $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $governorates = AuthController::GOVERNORATES;
 
 /** Redirect helper */
-function go(string $action, array $params = []): void
+function go(string $action, array $params = [], string $tab = ''): void
 {
-    header('Location: ' . url($action, $params));
+    // $tab: id of a tab to open on arrival (e.g. "t-milestones" → index.php?action=agent#t-milestones)
+    header('Location: ' . url($action, $params) . ($tab !== '' && preg_match('/^[a-z0-9-]+$/', $tab) ? '#' . $tab : ''));
     exit;
 }
 
@@ -68,8 +71,6 @@ function go(string $action, array $params = []): void
 $adminModulePages = [
     'admin_categories'     => ['file' => 'categories.php',     'roles' => ['ADMIN']],
     'admin_articles'       => ['file' => 'articles.php',       'roles' => ['ADMIN']],
-    'admin_projects'       => ['file' => 'projects.php',       'roles' => ['ADMIN']],
-    'admin_milestones'     => ['file' => 'milestones.php',     'roles' => ['ADMIN']],
     'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN']],
     'admin_lines'          => ['file' => 'lines.php',          'roles' => ['ADMIN']],
     'admin_tickets'        => ['file' => 'tickets.php',        'roles' => ['ADMIN']],
@@ -79,7 +80,7 @@ $adminModulePages = [
     'admin_applications'   => ['file' => 'applications.php',   'roles' => ['ADMIN']],
 ];
 // Public pages of the site (no login needed to read them)
-$publicPages = ['news', 'article', 'projects', 'project', 'reclamations', 'transport', 'events', 'jobs'];
+$publicPages = ['news', 'article', 'reclamations', 'transport', 'events', 'jobs'];
 
 // --------------------------------------------------------------
 // 5. Routing
@@ -426,6 +427,158 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_users');
+
+    // ==============================================================
+    // WIN PROJECTS — projects (entity 1) → milestones (entity 2)
+    // ==============================================================
+
+    // ---------------- Public list + search / filters / sort ----------------
+    case 'projects':
+        $filters = ProjectController::readFilters($_GET);
+        $projects = (new ProjectController())->getProjects($filters);
+        require __DIR__ . '/View/frontoffice/projects.php';
+        break;
+
+    // ---------------- Public project page: details + milestones timeline + open jobs ----------------
+    case 'project':
+        $projectController = new ProjectController();
+        $project = $projectController->getProject((int) ($_GET['id'] ?? 0));
+        $milestones = $project ? (new MilestoneController())->getForProject($project->getId()) : [];
+        $jobs = $project ? $projectController->openJobs($project->getId()) : [];
+        if (!$project) {
+            http_response_code(404);
+        }
+        require __DIR__ . '/View/frontoffice/project.php';
+        break;
+
+    // ---------------- Public PDF sheet of one project ----------------
+    case 'project_pdf':
+        $project = (new ProjectController())->getProject((int) ($_GET['id'] ?? 0));
+        if (!$project) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->projectSheet($project, (new MilestoneController())->getForProject($project->getId()));
+        exit;
+
+    // ---------------- ADMIN: projects list (Read) ----------------
+    case 'admin_projects':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = ProjectController::readFilters($_GET);
+        $projectController = new ProjectController();
+        $projects = $projectController->getProjects($filters);
+        $linked = [];
+        foreach ($projects as $p) {
+            $linked[$p->getId()] = $projectController->linkedCounts($p->getId());
+        }
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/projects.php';
+        break;
+
+    // ---------------- ADMIN: projects Create / Update / Delete (POST) ----------------
+    case 'admin_project_save':
+    case 'admin_project_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_projects');
+        }
+        $projectController = new ProjectController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_project_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['image' => 'The photo must be smaller than 2 MB.'];     // file bigger than post_max_size
+        } elseif ($action === 'admin_project_delete') {
+            $errors = $projectController->delete($id, $_POST);
+            $ok = 'The project has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $projectController->update($id, $_POST, $_FILES);
+            $ok = 'The project has been updated.';
+        } else {
+            $errors = $projectController->create($_POST, $_FILES);
+            $ok = 'The project has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'admin_project_delete' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_projects');
+
+    // ---------------- ADMIN: milestones list (Read, joined with projects) ----------------
+    case 'admin_milestones':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = MilestoneController::readFilters($_GET);
+        $milestones = (new MilestoneController())->getMilestones($filters);
+        $projectOptions = (new ProjectController())->getForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/milestones.php';
+        break;
+
+    // ---------------- ADMIN: milestones Create / Update / Delete / done toggle (POST) ----------------
+    case 'admin_milestone_save':
+    case 'admin_milestone_delete':
+    case 'admin_milestone_toggle':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_milestones');
+        }
+        $milestoneController = new MilestoneController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_milestone_delete') {
+            $errors = $milestoneController->delete($id, $_POST);
+            $ok = 'The milestone has been deleted.';
+        } elseif ($action === 'admin_milestone_toggle') {
+            $done = ($_POST['done'] ?? '') === '1';
+            $errors = $milestoneController->setDone($id, $done, $_POST);
+            $ok = $done ? 'Milestone marked as done: the project progress has been updated.' : 'Milestone set back to "to do".';
+        } elseif ($id > 0) {
+            $errors = $milestoneController->update($id, $_POST);
+            $ok = 'The milestone has been updated.';
+        } else {
+            $errors = $milestoneController->create($_POST);
+            $ok = 'The milestone has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'admin_milestone_save' ? array_diff_key($_POST, ['csrf_token' => 1]) : ['delete' => 1];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_milestones');
+
+    // ---------------- ADMIN: PDF exports (exactly the filtered / sorted list) ----------------
+    case 'admin_projects_pdf':
+    case 'admin_milestones_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        require_once __DIR__ . '/Controller/PdfController.php';
+        if ($action === 'admin_projects_pdf') {
+            $filters = ProjectController::readFilters($_GET);
+            (new PdfController())->projectsReport((new ProjectController())->getProjects($filters), $filters, $user->getFullName());
+        } else {
+            $filters = MilestoneController::readFilters($_GET);
+            (new PdfController())->milestonesReport((new MilestoneController())->getMilestones($filters), $filters, $user->getFullName());
+        }
+        exit;
+
+    // ---------------- AGENT: mark a milestone as done (agent space) ----------------
+    case 'agent_milestone_done':
+        AuthController::requireRole(['AGENT']);
+        if ($isPost) {
+            $errors = (new MilestoneController())->setDone((int) ($_POST['id'] ?? 0), true, $_POST);
+            flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'Milestone marked as done: the project progress has been updated.');
+        }
+        go('agent', [], 't-milestones');
 
     default:
         // Module pages of the back office (template only for now)
