@@ -301,8 +301,17 @@ class ProjectController extends AuthController
         if (!$current) {
             return ['form' => 'This project no longer exists.'];
         }
-        $this->db->prepare('DELETE FROM projects WHERE id = :id')->execute(['id' => $id]);   // milestones + job offers: CASCADE
+        // Win Jobs: the CASCADE deletes the applications of the project's job offers, but not their CV files
+        $stmt = $this->db->prepare('SELECT a.cv_url FROM applications a JOIN job_offers j ON j.id = a.job_offer_id WHERE j.project_id = :id');
+        $stmt->execute(['id' => $id]);
+        $cvs = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $this->db->prepare('DELETE FROM projects WHERE id = :id')->execute(['id' => $id]);   // milestones + job offers (+ applications): CASCADE
         $this->removeImage($current->getImageUrl());
+        if (class_exists('ApplicationController')) {
+            foreach ($cvs as $cv) {
+                ApplicationController::removeCvFile($cv);
+            }
+        }
         return [];
     }
 

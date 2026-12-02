@@ -268,6 +268,21 @@ Every role (client, agent, admin) can add, replace or remove a **profile photo**
 
 > Face login compares two photos only: it does not detect a printed photo held in front of the camera, so the password stays the main way to log in.
 
+### Win Jobs (job offers → applications)
+
+| Who | Route | What |
+|---|---|---|
+| Everyone | `?action=jobs` · `?action=job&id=…` | Offers whose deadline is not passed (search, contract, governorate, sort) and the detail of an offer |
+| Client | `?action=job_apply&id=…` (POST) | Apply with a **CV (PDF, 2 MB max)** + a motivation (20–2000 characters) |
+| Client | "My space" → *My activity* | View my CV, **edit** (motivation, new CV) or **cancel** an application while it is *Sent* |
+| Admin | `?action=admin_job_offers` | Create / edit / delete offers (project, CDD/CDI, 1–500 positions, salary 460–99 999 TND, deadline today or later) |
+| Admin | `?action=admin_applications[&offer_id=…]` | Applications of every offer or one offer: view the CV, accept, refuse, set back to *Sent*, delete |
+
+* An offer is **open** while its deadline is today or later **and** accepted applications < positions. Accepting is refused when every position is filled; positions can never be set below the accepted applications.
+* One application per offer per client (`UNIQUE` key). Agents and admins cannot apply.
+* CVs are checked on the server (`.pdf` extension, content starting with `%PDF-`, MIME `application/pdf`, 2 MB), stored under a random name in `uploads/cvs/` (blocked by `.htaccess`, ignored by Git) and only sent by `?action=job_cv&id=…` to the owner or an admin. Deleting an offer, an application or cancelling also deletes the CV files.
+* Job offers need an existing project: projects are only read from **Win Projects**.
+
 ---
 
 ## Contributing

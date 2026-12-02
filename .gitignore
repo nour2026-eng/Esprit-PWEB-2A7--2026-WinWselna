@@ -8,3 +8,7 @@ uploads/users/*
 # Project photos uploaded by the administrators
 uploads/projects/*
 !uploads/projects/.htaccess
+
+# CVs uploaded with the job applications (personal data, Win Jobs)
+uploads/cvs/*
+!uploads/cvs/.htaccess
