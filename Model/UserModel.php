@@ -17,6 +17,7 @@ class UserModel
     private string $governorate = '';
     private string $role = 'CLIENT';
     private bool $isVerified = false;
+    private bool $isBanned = false;
     private string $createdAt = '';
 
     public const ROLES = ['CLIENT', 'AGENT', 'ADMIN'];
@@ -39,6 +40,7 @@ class UserModel
     public function getGovernorate(): string { return $this->governorate; }
     public function getRole(): string { return $this->role; }
     public function isVerified(): bool { return $this->isVerified; }
+    public function isBanned(): bool { return $this->isBanned; }
     public function getCreatedAt(): string { return $this->createdAt; }
 
     /** Initials for the avatar, e.g. "Ahmed Ben Salah" → "AB" */
@@ -63,6 +65,7 @@ class UserModel
     public function setGovernorate(string $governorate): void { $this->governorate = $governorate; }
     public function setRole(string $role): void { $this->role = $role; }
     public function setIsVerified(bool $isVerified): void { $this->isVerified = $isVerified; }
+    public function setIsBanned(bool $isBanned): void { $this->isBanned = $isBanned; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
     // ------------------------------------------------------------
@@ -79,6 +82,7 @@ class UserModel
         $user->setGovernorate((string) ($row['governorate'] ?? ''));
         $user->setRole((string) ($row['role'] ?? 'CLIENT'));
         $user->setIsVerified((bool) ($row['is_verified'] ?? false));
+        $user->setIsBanned((bool) ($row['is_banned'] ?? false));
         $user->setCreatedAt((string) ($row['created_at'] ?? ''));
         return $user;
     }

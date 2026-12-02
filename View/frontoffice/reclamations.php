@@ -3,16 +3,9 @@
  * View/reclamations.php — Win Safe · Reclamations. No hard-coded data: the module owner will pass the rows
  * from its controller (index.php) and loop over them here. Until then, an empty state is shown.
  */
-$page = 'reclamations'; $title = 'Win Safe · Reclamations';
+$currentPage = 'reclamations'; $title = 'Win Safe · Reclamations';
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="front">
-<?php require __DIR__ . '/includes/spinner.php'; ?>
-<?php require __DIR__ . '/includes/navbar.php'; ?>
 
 <section class="page-head m-safe">
   <div class="container">
@@ -51,7 +44,6 @@ $page = 'reclamations'; $title = 'Win Safe · Reclamations';
   </div>
 </section>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

@@ -4,7 +4,7 @@
  * Expects: $user (UserModel, the logged-in admin), $users (UserModel[]), $counts (array), $search, $roleFilter,
  *          $errors (array), $old (array, values of the last failed form), $csrfToken, $governorates
  */
-$page = 'users'; $title = 'Users';
+$currentPage = 'users'; $title = 'Users';
 $errors = $errors ?? []; $old = $old ?? [];
 $roleBadge = ['ADMIN' => 'b-info', 'AGENT' => 'b-ok', 'CLIENT' => 'b-gray'];
 $roleLabel = ['CLIENT' => 'Client', 'AGENT' => 'Agent', 'ADMIN' => 'Admin'];
@@ -12,19 +12,9 @@ $reopen = $errors && !isset($old['delete']);           // a failed create/update
 $editing = (int) ($old['id'] ?? 0) > 0;
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
+$mainClass = 'm-user'; $mainStyle = '--m:var(--navy)';
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="admin">
-<div class="admin-wrap">
-<?php require __DIR__ . '/includes/sidebar.php'; ?>
-<div class="main">
-<?php require __DIR__ . '/includes/topbar.php'; ?>
-<main class="content m-user" style="--m:var(--navy)">
-  <?php require __DIR__ . '/../frontoffice/includes/flash.php'; ?>
   <div class="page-title">
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Win Account</span><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Users</span></div>
@@ -87,11 +77,10 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
     </div>
     <div class="table-foot"><span class="t-info"></span><div class="pager"></div></div>
   </div>
-</main>
-<?php require __DIR__ . '/includes/footer.php'; ?>
-</div>
-</div>
-
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
 <!-- Create / Update form (same form: an empty id = create) -->
 <div class="modal" id="user-modal" aria-hidden="true" data-reopen="<?= $reopen ? '1' : '' ?>">
   <div class="modal-backdrop"></div>
@@ -118,7 +107,6 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
     </form>
   </div>
 </div>
-
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$modals = ob_get_clean();
+require __DIR__ . '/../layout_admin.php';

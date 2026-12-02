@@ -3,20 +3,10 @@
  * View/admin/participations.php — Participations (Win Event). Template only: the module owner will pass the rows
  * from its controller and loop over them in the <tbody>. No hard-coded data.
  */
-$page = 'participations'; $title = 'Participations';
+$currentPage = 'participations'; $title = 'Participations';
+$mainClass = 'm-event';
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="admin">
-<div class="admin-wrap">
-<?php require __DIR__ . '/includes/sidebar.php'; ?>
-<div class="main">
-<?php require __DIR__ . '/includes/topbar.php'; ?>
-<main class="content m-event">
-  <?php require __DIR__ . '/../frontoffice/includes/flash.php'; ?>
   <div class="page-title">
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Win Event</span><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Participations</span></div>
@@ -43,11 +33,10 @@ $page = 'participations'; $title = 'Participations';
     <div class="table-foot"><span class="t-info"></span><div class="pager"></div></div>
   </div>
   
-</main>
-<?php require __DIR__ . '/includes/footer.php'; ?>
-</div>
-</div>
-
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
 <!-- Add / edit modal -->
 <div class="modal" id="crud-modal" data-entity="participation" aria-hidden="true">
   <div class="modal-backdrop"></div>
@@ -63,6 +52,6 @@ $page = 'participations'; $title = 'Participations';
     </form>
   </div>
 </div>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$modals = ob_get_clean();
+require __DIR__ . '/../layout_admin.php';

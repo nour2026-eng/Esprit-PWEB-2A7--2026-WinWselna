@@ -3,20 +3,13 @@
  * View/index.php — home page. Every figure and list comes from the database ($home, built by StatsController).
  * Expects: $home (array)
  */
-$page = 'home'; $title = 'Home';
+$currentPage = 'home'; $title = 'Home';
 $c = $home['counts'];
 $fmtDate = fn($d) => date('d M Y', strtotime((string) $d));
 $statusBadge = ['PLANNED' => ['b-info', 'Planned'], 'ACTIVE' => ['b-warn', 'In progress'], 'DONE' => ['b-ok', 'Done']];
 $img = fn($u, $fallback) => $u ? e($u) : $fallback;
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="front">
-<?php require __DIR__ . '/includes/spinner.php'; ?>
-<?php require __DIR__ . '/includes/navbar.php'; ?>
 
 <!-- ============ HERO ============ -->
 <header class="hero">
@@ -177,7 +170,6 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
 </section>
 <?php endif; ?>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

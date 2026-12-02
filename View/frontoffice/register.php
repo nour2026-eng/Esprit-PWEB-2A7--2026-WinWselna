@@ -3,18 +3,12 @@
  * View/register.php — sign up (the role is always CLIENT, set by the controller).
  * Expects: $errors (array, keyed by field), $old (array), $csrfToken (string), $governorates (array)
  */
-$page = 'register'; $title = 'Create an account';
+$bareLayout = true; $currentPage = 'register'; $title = 'Create an account';
 $errors = $errors ?? []; $old = $old ?? [];
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="front">
-<?php require __DIR__ . '/includes/spinner.php'; ?>
 
 <main class="auth">
   <div class="auth-art">
@@ -58,6 +52,6 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
 </main>
 
 <div class="toasts"></div>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

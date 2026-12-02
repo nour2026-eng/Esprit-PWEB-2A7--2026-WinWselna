@@ -117,6 +117,8 @@ winwselna/
 │   ├── backoffice/         # dashboard, users, profile + one page per module entity
 │   │   └── includes/       # shared parts: head, sidebar, topbar, footer, scripts
 │   ├── errors/             # 403 (access denied) · 404 (page not found)
+│   ├── layout.php          # front-office layout: assembles head, spinner, navbar, $content, footer, scripts
+│   ├── layout_admin.php    # back-office layout: assembles head, sidebar, topbar, $content, footer, scripts
 │   ├── css/                # common.css (design system) · style.css (front) · admin.css (back)
 │   ├── js/                 # common.js · main.js (front) · admin.js (back)
 │   ├── img/                # logo, icons, illustrations

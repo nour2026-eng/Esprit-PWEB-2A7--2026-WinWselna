@@ -1,10 +1,8 @@
-<?php /* Unknown route */ ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php $title = 'Page not found'; require __DIR__ . '/../frontoffice/includes/head.php'; ?>
-</head>
-<body class="front">
+<?php
+/* Unknown route */
+$title = 'Page not found'; $currentPage = ''; $bareLayout = true;
+ob_start();
+?>
 <main class="container" style="min-height:100vh;display:grid;place-items:center">
   <div class="empty" style="max-width:520px;border-style:solid">
     <div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-pin"/></svg></div>
@@ -14,5 +12,6 @@
     <a class="btn btn-primary" href="<?= e(url('home')) ?>">Back to the home page</a>
   </div>
 </main>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

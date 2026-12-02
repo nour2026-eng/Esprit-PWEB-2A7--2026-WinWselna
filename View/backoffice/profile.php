@@ -3,24 +3,13 @@
  * View/admin/profile.php — own profile for ADMIN / AGENT (Read / Update / change password / Delete).
  * Expects: $user (UserModel), $errors, $old, $openTab, $csrfToken, $governorates
  */
-$page = 'profile'; $title = 'My profile';
+$currentPage = 'profile'; $title = 'My profile';
 $errors = $errors ?? []; $old = $old ?? [];
 $val = fn(string $f, string $current) => e(array_key_exists($f, $old) ? $old[$f] : $current);
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="admin">
-<div class="admin-wrap">
-<?php require __DIR__ . '/includes/sidebar.php'; ?>
-<div class="main">
-<?php require __DIR__ . '/includes/topbar.php'; ?>
-<main class="content">
-  <?php require __DIR__ . '/../frontoffice/includes/flash.php'; ?>
   <div class="page-title">
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>My profile</span></div>
@@ -72,10 +61,6 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
       </div>
     </div>
   </div>
-</main>
-<?php require __DIR__ . '/includes/footer.php'; ?>
-</div>
-</div>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout_admin.php';

@@ -1,10 +1,8 @@
-<?php /* Shown by AuthController::requireRole() when the role does not allow the page (HTTP 403) */ ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php $title = 'Access denied'; require __DIR__ . '/../frontoffice/includes/head.php'; ?>
-</head>
-<body class="front">
+<?php
+/* Shown by AuthController::requireRole() when the role does not allow the page (HTTP 403) */
+$title = 'Access denied'; $currentPage = ''; $bareLayout = true;
+ob_start();
+?>
 <main class="container" style="min-height:100vh;display:grid;place-items:center">
   <div class="empty" style="max-width:520px;border-style:solid">
     <div class="empty-ico" style="--m:var(--red)"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></div>
@@ -17,5 +15,6 @@
     </div>
   </div>
 </main>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

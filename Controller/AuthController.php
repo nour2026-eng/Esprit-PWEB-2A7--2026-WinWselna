@@ -240,6 +240,10 @@ class AuthController
         if (!$user || !password_verify($password, $user->getPassword())) {
             return ['form' => 'Incorrect email or password.'];
         }
+        // Account banned by an administrator (users.is_banned = 1): no session is created
+        if ($user->isBanned()) {
+            return ['form' => 'Your account has been suspended by an administrator.'];
+        }
 
         // New session id after login: protects against session fixation
         session_regenerate_id(true);
@@ -272,10 +276,10 @@ class AuthController
     {
         self::requireAuth();
         $user = $this->findById((int) $_SESSION['user_id']);
-        if (!$user) {
+        if (!$user || $user->isBanned()) {
             $this->logout();
             session_start();
-            flash('error', 'Your account no longer exists.');
+            flash('error', $user ? 'Your account has been suspended by an administrator.' : 'Your account no longer exists.');
             header('Location: ' . url('login'));
             exit;
         }

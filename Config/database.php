@@ -66,6 +66,12 @@ function url(string $action = 'home', array $params = []): string
     return BASE_URL . 'index.php?' . http_build_query($query);
 }
 
+/** Returns 'active' when $page is the page being displayed (navbar / sidebar links). */
+function navActive(string $page, ?string $currentPage): string
+{
+    return $page === $currentPage ? 'active' : '';
+}
+
 /** Store a one-time message in the session (2 arguments), or read and clear it (no argument). */
 function flash(?string $type = null, ?string $message = null): ?array
 {

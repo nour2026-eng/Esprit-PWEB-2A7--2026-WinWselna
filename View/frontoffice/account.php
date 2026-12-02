@@ -4,7 +4,7 @@
  * Expects: $user (UserModel), $activity (array), $errors (array), $old (array), $openTab (string),
  *          $csrfToken (string), $governorates (array)
  */
-$page = 'account'; $title = 'My space';
+$currentPage = 'account'; $title = 'My space';
 $errors = $errors ?? []; $old = $old ?? [];
 $val = fn(string $f, string $current) => e(array_key_exists($f, $old) ? $old[$f] : $current);
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
@@ -13,15 +13,8 @@ $tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'acc
 $badge = ['SENT' => 'b-info', 'ONGOING' => 'b-warn', 'DONE' => 'b-ok', 'VALID' => 'b-ok', 'USED' => 'b-gray', 'CANCELED' => 'b-bad',
           'ACTIVE' => 'b-ok', 'OK' => 'b-ok', 'REFUSED' => 'b-bad'];
 $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="front">
-<?php require __DIR__ . '/includes/spinner.php'; ?>
-<?php require __DIR__ . '/includes/navbar.php'; ?>
 
 <section class="container" style="padding:34px 0 60px">
   <?php require __DIR__ . '/includes/flash.php'; ?>
@@ -115,7 +108,6 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
   </div>
 </section>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

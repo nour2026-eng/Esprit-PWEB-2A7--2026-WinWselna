@@ -3,16 +3,10 @@
  * View/login.php — the ONLY login page, for every role (CLIENT, AGENT, ADMIN).
  * Expects: $errors (array), $old (array), $csrfToken (string)
  */
-$page = 'login'; $title = 'Log in';
+$bareLayout = true; $currentPage = 'login'; $title = 'Log in';
 $errors = $errors ?? []; $old = $old ?? [];
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="front">
-<?php require __DIR__ . '/includes/spinner.php'; ?>
 
 <main class="auth">
   <div class="auth-art">
@@ -45,6 +39,6 @@ $errors = $errors ?? []; $old = $old ?? [];
 </main>
 
 <div class="toasts"></div>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout.php';

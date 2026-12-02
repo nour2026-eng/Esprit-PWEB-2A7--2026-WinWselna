@@ -3,7 +3,7 @@
  * View/admin/index.php — dashboard (ADMIN + AGENT). All figures come from the database ($stats, StatsController).
  * Expects: $user (UserModel), $stats (array)
  */
-$page = 'dashboard'; $title = 'Dashboard';
+$currentPage = 'dashboard'; $title = 'Dashboard';
 $u = $stats['users']; $m = $stats['modules'];
 $isAdmin = $user->getRole() === 'ADMIN';
 $monthLabels = array_map(fn($k) => date('M', strtotime($k . '-01')), array_keys($u['perMonth']));
@@ -11,19 +11,8 @@ $roleBadge = ['ADMIN' => 'b-info', 'AGENT' => 'b-ok', 'CLIENT' => 'b-gray'];
 $pct = fn($a, $b) => $b > 0 ? round($a / $b * 100) : 0;
 $hour = (int) date('G');
 $greet = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+ob_start();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<?php require __DIR__ . '/includes/head.php'; ?>
-</head>
-<body class="admin">
-<div class="admin-wrap">
-<?php require __DIR__ . '/includes/sidebar.php'; ?>
-<div class="main">
-<?php require __DIR__ . '/includes/topbar.php'; ?>
-<main class="content">
-  <?php require __DIR__ . '/../frontoffice/includes/flash.php'; ?>
   <div class="page-title">
     <div>
       <div class="bc"><span>Dashboard</span></div>
@@ -104,10 +93,6 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good ev
     <div class="kpi kpi-light m-event"><svg class="ico"><use href="img/icons.svg#i-event"/></svg><span class="trend"><?= (int) $m['event']['participations'] ?> registrations</span><b><?= (int) $m['event']['events'] ?></b><span>Events</span></div>
     <div class="kpi kpi-light m-jobs"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg><span class="trend"><?= (int) $m['jobs']['applications'] ?> applications</span><b><?= (int) $m['jobs']['offers'] ?></b><span>Job offers</span></div>
   </div>
-</main>
-<?php require __DIR__ . '/includes/footer.php'; ?>
-</div>
-</div>
-<?php require __DIR__ . '/includes/scripts.php'; ?>
-</body>
-</html>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layout_admin.php';
