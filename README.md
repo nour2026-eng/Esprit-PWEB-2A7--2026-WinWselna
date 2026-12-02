@@ -216,7 +216,8 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 
 | Page | URL |
 |---|---|
-| Choose a space (lists `frontoffice/` and `backoffice/`) | [http://localhost/winwselna/](http://localhost/winwselna/) → `View/` |
+| Project folder (lists `View/` and `index.php`, no redirect) | [http://localhost/winwselna/](http://localhost/winwselna/) |
+| Website home page | [http://localhost/winwselna/index.php](http://localhost/winwselna/index.php) |
 | Website (front office) | [http://localhost/winwselna/View/frontoffice/](http://localhost/winwselna/View/frontoffice/) |
 | Back office (login required) | [http://localhost/winwselna/View/backoffice/](http://localhost/winwselna/View/backoffice/) |
 | Log in (every role) | [http://localhost/winwselna/index.php?action=login](http://localhost/winwselna/index.php?action=login) |

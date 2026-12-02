@@ -6,14 +6,7 @@
  */
 declare(strict_types=1);
 
-// --------------------------------------------------------------
-// 0. No action given (e.g. http://localhost/winwselna/) → no page is shown directly:
-//    the visitor is sent to View/, which only lists the frontoffice/ and backoffice/ folders.
-// --------------------------------------------------------------
-if (!isset($_GET['action'])) {
-    header('Location: View/');
-    exit;
-}
+// http://localhost/winwselna/ shows the folder list (.htaccess); index.php without ?action= opens the home page.
 
 // --------------------------------------------------------------
 // 1. Secure session configuration (ini_set BEFORE session_start)
