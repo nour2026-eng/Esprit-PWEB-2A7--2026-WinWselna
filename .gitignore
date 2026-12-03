@@ -1,0 +1,10 @@
+# Files generated while the site runs (Win Event): mails, SMS, reminder throttle
+storage/mails/
+storage/sms/
+storage/reminders.last
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

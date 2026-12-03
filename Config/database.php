@@ -10,9 +10,33 @@
 // 1. APPLICATION CONSTANTS
 // ==============================================================
 // Base URL of the application, e.g. "/winwselna/" — detected from the front controller location.
-define('BASE_URL', rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/');
+define('BASE_URL', PHP_SAPI === 'cli' ? '/' : rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/');
 define('APP_NAME', 'Win Wselna?');
 define('SESSION_LIFETIME', 1800); // 30 minutes of inactivity
+
+// --- Win Event: QR codes, mails, reminders ---
+// Absolute address of the site, written in the QR codes and the mails. '' = detected from the request
+// (http://localhost:8000/ when run from the command line). To scan the tickets with a PHONE, start the
+// server with "php -S 0.0.0.0:8000" and put the address of the PC here, e.g. 'http://192.168.1.20:8000/'.
+define('APP_URL', '');
+// 'file' = every mail is saved in storage/mails/*.eml (open it with Outlook / Thunderbird) — works offline
+// 'smtp' = really sent through the SMTP server below (saved in storage/mails too).
+//          Gmail: smtp.gmail.com, port 587, your address and an "app password" (Google account → Security).
+define('MAIL_TRANSPORT', 'file');
+define('MAIL_FROM', 'no-reply@winwselna.tn');
+define('SMTP_HOST', 'smtp.gmail.com');
+define('SMTP_PORT', 587);
+define('SMTP_USER', '');
+define('SMTP_PASS', '');
+// SMS (same messages, short version) to the phone typed in the registration form:
+// 'file'   = every SMS is saved in storage/sms/*.txt — works offline, free
+// 'twilio' = really sent with Twilio (free trial on twilio.com: Account SID, Auth Token, a Twilio number;
+//            the trial only sends to the numbers you verified in the Twilio console). Saved in storage/sms too.
+// 'off'    = no SMS at all
+define('SMS_TRANSPORT', 'file');
+define('SMS_FROM', 'WinWselna');      // Twilio: your Twilio number, e.g. '+15005550006'
+define('TWILIO_SID', '');
+define('TWILIO_TOKEN', '');
 
 // ==============================================================
 // 2. DATABASE CONNECTION (PDO Singleton)
@@ -64,6 +88,21 @@ function url(string $action = 'home', array $params = []): string
 {
     $query = array_merge(['action' => $action], $params);
     return BASE_URL . 'index.php?' . http_build_query($query);
+}
+
+/** Absolute link (with http://host) for the QR codes and the mails: absoluteUrl('admin_checkin', ['code' => …]) */
+function absoluteUrl(string $action = 'home', array $params = []): string
+{
+    $query = 'index.php?' . http_build_query(array_merge(['action' => $action], $params));
+    if (APP_URL !== '') {
+        return rtrim(APP_URL, '/') . '/' . $query;
+    }
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if (PHP_SAPI === 'cli' || !preg_match('/^[a-z0-9.\-]+(:\d{1,5})?$/i', $host)) {   // no request, or a forged Host header
+        $host = 'localhost:8000';
+    }
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    return $scheme . '://' . $host . url($action, $params);
 }
 
 /** Returns 'active' when $page is the page being displayed (navbar / sidebar links). */

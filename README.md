@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="View/img/logo.svg" alt="Win Wselna? logo" width="110">
+  <img src="Views/assets/img/logo.svg" alt="Win Wselna? logo" width="110">
 </p>
 
 # Win Wselna? – Citizen Platform for Public Services
@@ -107,29 +107,48 @@ The project follows the **MVC (Model – View – Controller)** pattern.
 
 ```
 winwselna/
-├── index.php               # single entry point (front controller): index.php?action=...
-├── Config/                 # database.php: constants, PDO connection (singleton), display helpers
-├── Controller/             # AuthController · UserController · StatsController (all the business logic)
-├── Model/                  # UserModel (attributes, getters/setters only)
-├── View/                   # user interface (opening View/ lists only frontoffice/ and backoffice/)
-│   ├── frontoffice/        # website: home, news, projects, reclamations, transport, events, jobs, login, register, account
-│   │   └── includes/       # shared parts: head, spinner, navbar, footer, flash, scripts
-│   ├── backoffice/         # dashboard, users, profile + one page per module entity
-│   │   └── includes/       # shared parts: head, sidebar, topbar, footer, scripts
+├── index.php               # single entry point (front controller / router): index.php?action=...
+├── routes.php              # table of the routes: action → [Controller, method]
+├── Config/
+│   └── database.php        # constants (site, mails, SMS), PDO connection (singleton), helpers
+├── Controllers/
+│   ├── Controller.php      # base of the pages: render() = page + layout
+│   ├── AdminController.php # base of the back-office pages: checks the session and the role
+│   ├── AuthController.php · UserController.php · StatsController.php · ErrorController.php
+│   ├── event/              # Win Event logic (CRUD + business rules, no page):
+│   │                       #   EventController · ParticipationController · InvitationController · NotificationController
+│   ├── frontoffice/        # one controller per website page
+│   │   └── event/          #   EventsController (list, details, form, ticket, certificate…)
+│   └── backoffice/         # one controller per dashboard page
+│       └── event/          #   AdminEvents · AdminParticipations · AdminCheckin · AdminEventStats
+├── Models/
+│   ├── UserModel.php
+│   └── event/              # EventModel · ParticipationModel · GuestModel · InvitationModel · NotificationModel
+├── Services/
+│   └── event/              # tools of Win Event: EventNotifier (site + mail + SMS), Mailer, SmsSender,
+│                           #   QrCode, PdfDocument, EventDocuments (ticket and certificate PDF)
+├── Views/                  # user interface (opening Views/ lists only frontoffice/ and backoffice/)
+│   ├── assets/             # css/ · js/ · img/ · lib/ (jsQR: QR scanner with the webcam)
+│   ├── frontoffice/
+│   │   ├── includes/       # shared blocks: head, spinner, navbar, footer, flash, scripts
+│   │   └── pages/          # home, news, projects, reclamations, transport, jobs, login, register, account…
+│   │       └── event/      #   events (list) · event (details + ticket) · event-join (form) · event-action (buttons)
+│   ├── backoffice/
+│   │   ├── partials/       # shared blocks: head, sidebar, header, footer, scripts
+│   │   └── pages/          # dashboard, users, profile + one page per module entity
+│   │       └── event/      #   events · participations · checkin (QR scan) · statistics
 │   ├── errors/             # 403 (access denied) · 404 (page not found)
-│   ├── layout.php          # front-office layout: assembles head, spinner, navbar, $content, footer, scripts
-│   ├── layout_admin.php    # back-office layout: assembles head, sidebar, topbar, $content, footer, scripts
-│   ├── css/                # common.css (design system) · style.css (front) · admin.css (back)
-│   ├── js/                 # common.js · main.js (front) · admin.js (back)
-│   ├── img/                # logo, icons, illustrations
-│   └── lib/                # third-party libraries
-├── winwselna.sql           # database schema (13 tables, foreign keys)
+│   ├── layout.php          # front-office layout: head, spinner, navbar, $content, footer, scripts
+│   └── layout_admin.php    # back-office layout: head, sidebar, header, $content, footer, scripts
+├── cron/send_reminders.php # optional scheduled task: reminders of the day before
+├── storage/                # generated files (not public): mails/*.eml, sms/*.txt
+├── winwselna.sql           # THE whole database in one file: 17 tables + team accounts + Win Event demo
 └── README.md
 ```
 
-**Template integration.** Every page assembles the common blocks (`head`, `spinner`, `navbar`, `footer`, `scripts`) with `require_once`. Each page sets a `$page` variable so the navbar highlights the active link.
+**Template integration.** The common blocks are written once in `includes/` (front) and `partials/` (back). Each layout (`layout.php`, `layout_admin.php`) assembles them in the right order with `require` and injects the page content (`$content`) in the middle. Pages in `pages/` contain only their own HTML and set `$title` and `$currentPage` (so the navbar / sidebar highlights the active link). The base `Controller::render($view, $data)` captures the page in `$content`, then includes the matching layout.
 
-**Database (13 tables).**
+**Database (17 tables: 12 for the 6 modules, users, password_resets, and 3 more for Win Event: participation_guests, event_invitations, notifications).**
 
 ```
 users ─┬─< reclamations >─┬─ projects ─┬─< milestones
@@ -207,7 +226,8 @@ Developed at **Esprit School of Engineering – Tunisia**
 3. **Create the database:**
    * open [http://localhost/phpmyadmin](http://localhost/phpmyadmin)
    * click **Import**, choose `winwselna.sql`, then click **Go**
-   * the `winwselna` database is created with its 13 empty tables and all foreign keys
+   * the `winwselna` database is created with its 17 tables, all foreign keys and the Win Event demo data
+   * ⚠ importing it again re-creates every table (the data you added is replaced)
 4. **Configure the connection** in `Config/` (host `localhost`, user `root`, empty password by default on XAMPP, database `winwselna`).
 
 ---
@@ -218,9 +238,9 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 
 | Page | URL |
 |---|---|
-| Choose a space (lists `frontoffice/` and `backoffice/`) | [http://localhost/winwselna/](http://localhost/winwselna/) → `View/` |
-| Website (front office) | [http://localhost/winwselna/View/frontoffice/](http://localhost/winwselna/View/frontoffice/) |
-| Back office (login required) | [http://localhost/winwselna/View/backoffice/](http://localhost/winwselna/View/backoffice/) |
+| Choose a space (lists `frontoffice/` and `backoffice/`) | [http://localhost/winwselna/](http://localhost/winwselna/) → `Views/` |
+| Website (front office) | [http://localhost/winwselna/Views/frontoffice/](http://localhost/winwselna/Views/frontoffice/) |
+| Back office (login required) | [http://localhost/winwselna/Views/backoffice/](http://localhost/winwselna/Views/backoffice/) |
 | Log in (every role) | [http://localhost/winwselna/index.php?action=login](http://localhost/winwselna/index.php?action=login) |
 | Sign up | [http://localhost/winwselna/index.php?action=register](http://localhost/winwselna/index.php?action=register) |
 | Dashboard (admin / agent) | [http://localhost/winwselna/index.php?action=admin](http://localhost/winwselna/index.php?action=admin) |
@@ -230,6 +250,14 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 * **Access rules:** an agent sees the dashboard, milestones, reclamations and tickets; only an admin manages users and the other modules. Any other page answers **403 Access denied**.
 * **Security:** passwords hashed with `password_hash()`, prepared statements (PDO), CSRF token on every form, `session_regenerate_id()` at login, session cookie `HttpOnly` + `SameSite=Lax`, 30-minute inactivity timeout, security headers (CSP, X-Frame-Options…), view files not reachable directly.
 * PHP pages must be opened through Apache (`http://localhost/...`), not by double-clicking the file.
+
+### Win Event module (events, waiting list, QR tickets, reminders, statistics)
+
+1. Database: import **`winwselna.sql`** (one file: structure + demo data). Demo accounts `admin@demo.tn`, `sarra@demo.tn`… password `Demo1234`; the fixed ticket numbers to test the check-in are listed at the top of the file. Import it again at any time to get a fresh demo.
+2. **Mails** (`Config/database.php`): by default `MAIL_TRANSPORT = 'file'`: every mail (confirmation, ticket PDF, waiting list, place freed, reminder, event canceled, invitation) is saved in `storage/mails/*.eml` — open it with Outlook / Thunderbird. Set `'smtp'` + `SMTP_USER` / `SMTP_PASS` (e.g. a Gmail app password) to really send them.
+3. **SMS** (`Config/database.php`): the same messages (confirmation with the ticket number, waiting list, place freed, reminder the day before, event canceled) are sent by SMS to the phone typed in the registration form (Tunisian number, normalised to `+216XXXXXXXX`). By default `SMS_TRANSPORT = 'file'`: every SMS is saved in `storage/sms/*.txt`. Set `'twilio'` + `TWILIO_SID` / `TWILIO_TOKEN` / `SMS_FROM` (your Twilio number; a free trial only sends to verified numbers) to really send them, or `'off'` to disable SMS.
+4. **Reminders** of the day before are sent automatically while the site is used (checked every 10 minutes), with the **Send due reminders now** button (Back office → Win Event → Statistics), or by a scheduled task running `php cron/send_reminders.php`.
+5. **Scanning tickets:** Back office → Win Event → **Check-in (scan)** uses the webcam (`Views/assets/lib/jsQR.js`, Apache-2.0). To scan with a phone camera, start the site on the network (`php -S 0.0.0.0:8000`) and set `APP_URL` to the address of the PC (e.g. `http://192.168.1.20:8000/`) so the QR codes point to it.
 
 ---
 
@@ -251,7 +279,7 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
    ```
 5. Open a **Pull Request** describing what you changed.
 
-Each team member works on the branch of their own module; changes to shared files (`includes/`, `css/common.css`, `User`) are discussed with the team first.
+Each team member works on the branch of their own module; changes to shared files (`includes/`, `partials/`, `css/common.css`, `User`) are discussed with the team first.
 
 ---
 
