@@ -1,7 +1,7 @@
 <?php
 /* Navbar — the calling page sets $page ('home','news','projects','reclamations','transport','events','jobs','account')
    isActive() adds the .active class to the link of the current page only.
-   The right-hand buttons depend on the session: visitor / client / staff (ADMIN, AGENT). */
+   The right-hand buttons depend on the session: visitor / client (My space) / agent (Agent space) / admin (Dashboard). */
 if (!function_exists('isActive')) {
   function isActive($name) {
     global $page;
@@ -17,7 +17,7 @@ $navItems = [
   ['jobs',         'jobs',     'Jobs',         'm-jobs'],
 ];
 $navLogged = AuthController::isAuthenticated();
-$navStaff  = AuthController::isStaff();
+$navRole   = AuthController::currentRole();
 ?>
 <!-- Top strip -->
 <div class="topstrip">
@@ -45,11 +45,14 @@ $navStaff  = AuthController::isStaff();
       <?php if (!$navLogged): ?>
         <a href="<?= e(url('register')) ?>" class="btn btn-ghost btn-sm"><svg class="ico ico-sm"><use href="img/icons.svg#i-user"/></svg><span>Sign up</span></a>
         <a href="<?= e(url('login')) ?>" class="btn btn-primary btn-sm"><span>Log in</span><svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a>
-      <?php elseif ($navStaff): ?>
+      <?php elseif ($navRole === 'ADMIN'): ?>
         <a href="<?= e(url('admin')) ?>" class="btn btn-navy btn-sm"><svg class="ico ico-sm"><use href="img/icons.svg#i-dashboard"/></svg><span>Dashboard</span></a>
         <a href="<?= e(url('logout')) ?>" class="btn btn-ghost btn-sm" title="Log out"><svg class="ico ico-sm"><use href="img/icons.svg#i-logout"/></svg></a>
+      <?php elseif ($navRole === 'AGENT'): ?>
+        <a href="<?= e(url('agent')) ?>" class="btn btn-navy btn-sm <?= isActive('agent') ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-safe"/></svg><span>Agent space</span></a>
+        <a href="<?= e(url('logout')) ?>" class="btn btn-ghost btn-sm" title="Log out"><svg class="ico ico-sm"><use href="img/icons.svg#i-logout"/></svg></a>
       <?php else: ?>
-        <a href="<?= e(url('account')) ?>" class="nav-user <?= isActive('account') ?>" title="My space"><span class="avatar" style="width:30px;height:30px;font-size:11px;background:linear-gradient(135deg,var(--navy),var(--teal))"><?= e(mb_strtoupper(mb_substr($_SESSION['full_name'] ?? '?', 0, 1))) ?></span><span><?= e(explode(' ', $_SESSION['full_name'] ?? '')[0]) ?></span></a>
+        <a href="<?= e(url('account')) ?>" class="nav-user <?= isActive('account') ?>" title="My space"><?= avatar((int) ($_SESSION['user_id'] ?? 0), $_SESSION['image'] ?? null, mb_strtoupper(mb_substr($_SESSION['full_name'] ?? '?', 0, 1)), 'width:30px;height:30px;font-size:11px;background:linear-gradient(135deg,var(--navy),var(--teal))') ?><span><?= e(explode(' ', $_SESSION['full_name'] ?? '')[0]) ?></span></a>
         <a href="<?= e(url('logout')) ?>" class="btn btn-ghost btn-sm" title="Log out"><svg class="ico ico-sm"><use href="img/icons.svg#i-logout"/></svg></a>
       <?php endif; ?>
       <button class="nav-toggle" aria-label="Open menu" aria-controls="nav-pills" aria-expanded="false"><svg class="ico"><use href="img/icons.svg#i-menu"/></svg></button>

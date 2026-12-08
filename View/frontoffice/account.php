@@ -28,7 +28,7 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
   <div class="with-aside" style="grid-template-columns:320px 1fr">
     <aside class="aside-sticky">
       <div class="card profile-card">
-        <span class="avatar"><?= e($user->getInitials()) ?></span>
+        <?= avatar($user->getId(), $user->getImage(), $user->getInitials()) ?>
         <h3 style="margin:0"><?= e($user->getFullName()) ?></h3>
         <small class="muted"><?= e($user->getEmail()) ?></small>
         <div style="margin-top:10px" class="flex wrap" ><span class="badge b-info" style="margin:auto">Client<?= $user->isVerified() ? ' · verified' : '' ?></span></div>
@@ -75,6 +75,7 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
 
         <!-- ===== Update profile ===== -->
         <div class="tab-panel <?= $tab === 't-profile' ? 'active' : '' ?>" id="t-profile">
+          <?php require __DIR__ . '/includes/photo-form.php'; ?>
           <h3 style="font-size:19px">Personal information</h3>
           <form method="POST" action="<?= e(url('profile_update')) ?>" data-validate data-server novalidate>
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">

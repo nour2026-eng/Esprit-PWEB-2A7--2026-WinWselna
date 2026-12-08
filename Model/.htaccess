@@ -1,0 +1,2 @@
+# Server-side code only: never reachable from the browser (everything goes through index.php)
+Require all denied

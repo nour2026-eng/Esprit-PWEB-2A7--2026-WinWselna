@@ -6,14 +6,7 @@
  */
 declare(strict_types=1);
 
-// --------------------------------------------------------------
-// 0. No action given (e.g. http://localhost/winwselna/) → no page is shown directly:
-//    the visitor is sent to View/, which only lists the frontoffice/ and backoffice/ folders.
-// --------------------------------------------------------------
-if (!isset($_GET['action'])) {
-    header('Location: View/');
-    exit;
-}
+// http://localhost/winwselna/ shows the folder list (.htaccess); index.php without ?action= opens the home page.
 
 // --------------------------------------------------------------
 // 1. Secure session configuration (ini_set BEFORE session_start)
@@ -44,6 +37,7 @@ $_SESSION['last_activity'] = time();
 header('X-Frame-Options: DENY');                                   // anti clickjacking
 header('X-Content-Type-Options: nosniff');                         // no MIME sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');   // camera only for face login, on this site
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
      . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
      . "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
@@ -57,8 +51,11 @@ require_once __DIR__ . '/Controller/StatsController.php';
 require_once __DIR__ . '/Controller/TransportLineController.php';   // Win Transport, entity 1
 require_once __DIR__ . '/Controller/TicketController.php';          // Win Transport, entity 2
 require_once __DIR__ . '/Controller/TransportPdfController.php';    // Win Transport, PDF exports
+require_once __DIR__ . '/Controller/PasswordResetController.php';
+require_once __DIR__ . '/Controller/FaceController.php';
 
 $authController = new AuthController();
+$authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
 $csrfToken = $authController->getCsrfToken();
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $governorates = AuthController::GOVERNORATES;
@@ -76,8 +73,8 @@ $adminModulePages = [
     'admin_categories'     => ['file' => 'categories.php',     'roles' => ['ADMIN']],
     'admin_articles'       => ['file' => 'articles.php',       'roles' => ['ADMIN']],
     'admin_projects'       => ['file' => 'projects.php',       'roles' => ['ADMIN']],
-    'admin_milestones'     => ['file' => 'milestones.php',     'roles' => ['ADMIN', 'AGENT']],
-    'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN', 'AGENT']],
+    'admin_milestones'     => ['file' => 'milestones.php',     'roles' => ['ADMIN']],
+    'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN']],
     'admin_events'         => ['file' => 'events.php',         'roles' => ['ADMIN']],
     'admin_participations' => ['file' => 'participations.php', 'roles' => ['ADMIN']],
     'admin_job_offers'     => ['file' => 'job-offers.php',     'roles' => ['ADMIN']],
@@ -125,16 +122,155 @@ switch ($action) {
         }
         $errors = [];
         $old = [];
+        // banned popup: wrong attempt to log in, or logged out because an admin banned the account
+        $bannedPopup = !empty($_SESSION['banned_popup']);
+        unset($_SESSION['banned_popup']);
         if ($isPost) {
             $errors = $authController->login($_POST);
             $old = ['email' => $_POST['email'] ?? ''];
             if (!$errors) {
-                // role read from the database → staff to the dashboard, clients to the site
+                // role read from the database → admin to the dashboard, agent to the agent space, client to the site
                 go(AuthController::homeFor($_SESSION['role'] ?? null));
             }
+            $bannedPopup = isset($errors['banned']);
         }
         $csrfToken = $authController->getCsrfToken();
         require __DIR__ . '/View/frontoffice/login.php';
+        break;
+
+    // ---------------- FACE LOGIN: email + camera photo compared with the profile photo (Face++) ----------------
+    case 'face_login':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        $errors = [];
+        $old = [];
+        $bannedPopup = false;
+        if ($isPost) {
+            $errors = (new FaceController())->faceLogin($_POST);
+            $old = ['email' => $_POST['email'] ?? ''];
+            if (!$errors) {
+                flash('success', 'Welcome back, ' . explode(' ', $_SESSION['full_name'] ?? '')[0] . '! You are logged in with your face.');
+                go(AuthController::homeFor($_SESSION['role'] ?? null));
+            }
+            $bannedPopup = isset($errors['banned']);
+        }
+        $csrfToken = $authController->getCsrfToken();
+        $faceReady = FaceController::isConfigured();
+        require __DIR__ . '/View/frontoffice/face-login.php';
+        break;
+
+    // ---------------- PROFILE PHOTO: show (owner or admin) / upload / delete (every role) ----------------
+    case 'user_photo':
+        AuthController::requireAuth();
+        (new FaceController())->streamPhoto((int) ($_GET['id'] ?? 0));
+        break;
+
+    case 'profile_photo':
+    case 'profile_photo_delete':
+        AuthController::requireAuth();
+        $user = $authController->currentUser();
+        $back = AuthController::spaceFor(AuthController::currentRole());
+        if (!$isPost) {
+            go($back);
+        }
+        $faceController = new FaceController();
+        // a file bigger than post_max_size empties $_POST: handled as "too big" instead of "bad token"
+        if ($action === 'profile_photo' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['photo' => 'The photo must be smaller than 2 MB.'];
+        } elseif ($action === 'profile_photo') {
+            $errors = $faceController->savePhoto($user, $_POST, $_FILES);
+        } else {
+            $errors = $faceController->deletePhoto($user, $_POST);
+        }
+        $_SESSION['open_tab'] = 'profile_update';
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            flash('error', reset($errors));
+        } else {
+            flash('success', $action === 'profile_photo' ? 'Your profile photo has been updated.' : 'Your profile photo has been removed.');
+        }
+        go($back);
+
+    // ---------------- FORGOT PASSWORD: step 1, email → 6-digit code sent by Gmail ----------------
+    case 'forgot_password':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        $errors = [];
+        $old = [];
+        $bannedPopup = false;
+        if ($isPost) {
+            $errors = (new PasswordResetController())->requestCode($_POST);
+            $old = ['email' => $_POST['email'] ?? ''];
+            if (!$errors) {
+                flash('success', 'A 6-digit code has been sent to your email address.');
+                go('reset_password');
+            }
+            $bannedPopup = isset($errors['banned']);
+            // a code was already sent a moment ago → continue to step 2
+            if (isset($errors['form']) && !empty($_SESSION['reset_user_id']) && str_contains($errors['form'], 'less than a minute')) {
+                flash('error', $errors['form']);
+                go('reset_password');
+            }
+        }
+        require __DIR__ . '/View/frontoffice/forgot-password.php';
+        break;
+
+    // ---------------- FORGOT PASSWORD: step 2, the code received by email ----------------
+    case 'reset_password':
+    case 'reset_resend':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        if (empty($_SESSION['reset_user_id'])) {
+            flash('error', 'Enter your email first to receive a code.');
+            go('forgot_password');
+        }
+        $resetController = new PasswordResetController();
+        $errors = [];
+        if ($isPost && $action === 'reset_resend') {
+            $errors = $resetController->resendCode($_POST);
+            flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'A new code has been sent to your email address.');
+            go('reset_password');
+        }
+        if ($isPost) {
+            $errors = $resetController->verifyCode($_POST);
+            if (!$errors) {
+                flash('success', 'Code confirmed. You can now choose your new password.');
+                go('new_password');                          // the next page opens ONLY with a correct code
+            }
+        }
+        $maskedEmail = $_SESSION['reset_email'] ?? '';
+        require __DIR__ . '/View/frontoffice/reset-password.php';
+        break;
+
+    // ---------------- FORGOT PASSWORD: step 3, new password twice (only after a correct code) ----------------
+    case 'new_password':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        if (!PasswordResetController::isVerified()) {
+            if (!empty($_SESSION['reset_user_id'])) {
+                flash('error', 'Enter the code received by email first.');
+                go('reset_password');
+            }
+            flash('error', 'Enter your email first to receive a code.');
+            go('forgot_password');
+        }
+        $errors = [];
+        if ($isPost) {
+            $errors = (new PasswordResetController())->setNewPassword($_POST);
+            if (!$errors) {
+                flash('success', 'Your password has been reset. You can now log in with your new password.');
+                go('login');
+            }
+            if (isset($errors['expired'])) {
+                flash('error', $errors['expired']);
+                go('forgot_password');
+            }
+        }
+        require __DIR__ . '/View/frontoffice/new-password.php';
         break;
 
     // ---------------- LOGOUT ----------------
@@ -148,7 +284,7 @@ switch ($action) {
     case 'account':
         AuthController::requireAuth();
         if (AuthController::isStaff()) {
-            go('admin_profile');
+            go(AuthController::spaceFor(AuthController::currentRole()));
         }
         $user = $authController->currentUser();
         $activity = (new StatsController())->mySpace($user->getId());
@@ -165,7 +301,7 @@ switch ($action) {
     case 'account_delete':
         AuthController::requireAuth();
         $user = $authController->currentUser();
-        $back = AuthController::isStaff() ? 'admin_profile' : 'account';
+        $back = AuthController::spaceFor(AuthController::currentRole());
         if (!$isPost) {
             go($back);
         }
@@ -194,21 +330,37 @@ switch ($action) {
         }
         go($back);
 
-    // ---------------- DASHBOARD (ADMIN + AGENT) ----------------
-    case 'admin':
+    // ---------------- AGENT SPACE (AGENT only, on the website) ----------------
+    case 'agent':
         if (!AuthController::isAuthenticated()) {
-            flash('error', 'The back office is reserved to agents and administrators: please log in first.');
+            flash('error', 'The agent space is reserved to municipal agents: please log in first.');
             go('login');
         }
-        AuthController::requireRole(AuthController::STAFF_ROLES);
+        AuthController::requireRole(['AGENT']);
+        $user = $authController->currentUser();
+        $work = (new StatsController())->agentSpace($user->getId());
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        $openTab = $_SESSION['open_tab'] ?? '';
+        unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab']);
+        require __DIR__ . '/View/frontoffice/agent.php';
+        break;
+
+    // ---------------- DASHBOARD (ADMIN only) ----------------
+    case 'admin':
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'The back office is reserved to administrators: please log in first.');
+            go('login');
+        }
+        AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $stats = (new StatsController())->dashboard();
         require __DIR__ . '/View/backoffice/dashboard.php';
         break;
 
-    // ---------------- STAFF PROFILE (ADMIN + AGENT) ----------------
+    // ---------------- ADMIN PROFILE (ADMIN only) ----------------
     case 'admin_profile':
-        AuthController::requireRole(AuthController::STAFF_ROLES);
+        AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
@@ -222,20 +374,31 @@ switch ($action) {
         AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $userController = new UserController();
-        $search = trim((string) ($_GET['q'] ?? ''));
-        $roleFilter = (string) ($_GET['role'] ?? '');
-        $users = $userController->getUsers($search, $roleFilter);
+        $filters = UserController::readFilters($_GET);
+        $users = $userController->getUsers($filters);
         $counts = ['ALL' => $userController->countAllUsers(), 'CLIENT' => $userController->countByRole('CLIENT'),
-                   'AGENT' => $userController->countByRole('AGENT'), 'ADMIN' => $userController->countByRole('ADMIN')];
+                   'AGENT' => $userController->countByRole('AGENT'), 'ADMIN' => $userController->countByRole('ADMIN'),
+                   'BANNED' => $userController->countBanned()];
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);
         require __DIR__ . '/View/backoffice/users.php';
         break;
 
+    // ---------------- USERS: export the (filtered, sorted) list as a PDF file (ADMIN only) ----------------
+    case 'admin_users_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = UserController::readFilters($_GET);
+        $users = (new UserController())->getUsers($filters);
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->usersReport($users, $filters, $user->getFullName());
+        exit;
+
     // ---------------- USERS: Create / Update / Delete (ADMIN only, POST) ----------------
     case 'admin_user_save':
     case 'admin_user_delete':
+    case 'admin_user_ban':
         AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         if (!$isPost) {
@@ -246,6 +409,10 @@ switch ($action) {
         if ($action === 'admin_user_delete') {
             $errors = $userController->delete($id, $_POST, $user->getId());
             $ok = 'The account has been deleted.';
+        } elseif ($action === 'admin_user_ban') {
+            $errors = $userController->setBanned($id, $_POST, $user->getId());
+            $ok = ($_POST['ban'] ?? '') === '1' ? 'The account has been banned: this user can no longer log in.' : 'The account has been unbanned.';
+            $_POST['delete'] = 1;                         // like delete: a failed ban must not re-open the edit form
         } elseif ($id > 0) {
             $errors = $userController->update($id, $_POST, $user->getId());
             $ok = 'The account has been updated.';
@@ -376,16 +543,16 @@ switch ($action) {
         (new TransportPdfController())->linesReport($lines, $filters, $user->getFullName());
         exit;
 
-    // ---------------- BACK: tickets — Read + statistics (ADMIN: full CRUD · AGENT: read + check on board) ----------------
+    // ---------------- BACK: tickets — Read + statistics (ADMIN only: the back office is reserved to administrators) ----------------
     case 'admin_tickets':
-        AuthController::requireRole(AuthController::STAFF_ROLES);
+        AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $ticketController = new TicketController();
         $filters = TicketController::readFilters($_GET);
         $tickets = $ticketController->getTickets($filters);
         $ticketStats = $ticketController->stats();
         $lineOptions = (new TransportLineController())->getLineOptions();
-        $clientOptions = $user->getRole() === 'ADMIN' ? $ticketController->getClientOptions() : [];
+        $clientOptions = $ticketController->getClientOptions();
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);
@@ -422,9 +589,9 @@ switch ($action) {
         }
         go('admin_tickets');
 
-    // ---------------- BACK: check a ticket on board by its QR code → USED (AGENT + ADMIN, POST) ----------------
+    // ---------------- BACK: check a ticket by its QR code → USED (ADMIN, POST) ----------------
     case 'admin_ticket_check':
-        AuthController::requireRole(AuthController::STAFF_ROLES);
+        AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         if (!$isPost) {
             go('admin_tickets');
@@ -440,9 +607,27 @@ switch ($action) {
         }
         go('admin_tickets', ['when' => 'today'], 'qr-check');
 
-    // ---------------- BACK: tickets — PDF export of what is on screen (ADMIN + AGENT) ----------------
+    // ---------------- AGENT SPACE: check a ticket on board by its QR code → USED (AGENT, POST) ----------------
+    case 'agent_ticket_check':
+        AuthController::requireRole(['AGENT']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('agent', [], 't-tickets');
+        }
+        $ticketController = new TicketController();
+        $errors = $ticketController->checkQr($_POST);           // same rules as the admin: exists, VALID, today, line not suspended
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = ['qr_code' => (string) ($_POST['qr_code'] ?? '')];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ticketController->checkMessage);
+        }
+        go('agent', [], 't-tickets');
+
+    // ---------------- BACK: tickets — PDF export of what is on screen (ADMIN) ----------------
     case 'admin_tickets_pdf':
-        AuthController::requireRole(AuthController::STAFF_ROLES);
+        AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $filters = TicketController::readFilters($_GET);
         $tickets = (new TicketController())->getTickets($filters);

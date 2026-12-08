@@ -188,3 +188,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* live results outside a table (website card lists) */
 [data-live-results]{transition:opacity .15s}
 [data-live-results].is-loading{opacity:.45}
+/* ---------- profile photo (users.image) ---------- */
+.avatar.has-img{background:#fff;overflow:hidden;padding:0}
+.avatar.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-block{display:flex;gap:18px;align-items:flex-start;padding:16px;border-radius:16px;background:var(--sand);margin-bottom:22px}
+.photo-preview{position:relative;flex:none}
+.photo-preview .avatar{width:130px;height:130px;font-size:38px;background:linear-gradient(135deg,var(--navy),var(--teal))}
+.photo-preview .photo-new{position:absolute;inset:0;width:130px;height:130px;border-radius:50%;object-fit:cover;object-position:50% 30%;box-sizing:border-box;background:var(--sand-2);border:3px solid var(--teal)}
+@media (max-width:560px){.photo-block{flex-direction:column;align-items:center;text-align:center}.photo-block .flex{justify-content:center}}
+
+/* ---------- face login ---------- */
+.face-cam{position:relative;border-radius:20px;overflow:hidden;background:var(--navy);aspect-ratio:4/3;margin-bottom:14px}
+.face-cam video,.face-cam img{width:100%;height:100%;object-fit:cover;display:block}
+.face-cam .face-guide{position:absolute;left:50%;top:48%;width:46%;aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.75);border-radius:50%;pointer-events:none}
+.face-cam .face-off{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#C9D4E3;padding:24px;font-size:14px}
+.face-cam .face-off .ico{width:40px;height:40px;margin:0 auto 8px;color:#fff}
+.face-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.face-actions .btn{flex:1}
+/* big profile circles: the photo FILLS the circle (cover), centred on the face (slightly above the middle) */
+.profile-card .avatar.has-img,.photo-preview .avatar.has-img{padding:0;box-sizing:border-box;background:var(--sand-2);border:3px solid var(--teal)}
+.avatar.has-img img{object-position:50% 30%}

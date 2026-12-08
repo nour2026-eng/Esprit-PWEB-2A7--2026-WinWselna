@@ -83,6 +83,13 @@
     }
   }));
 
+  /* agent space: "Open" buttons switch tab · "Respond" fills the reclamation number in the modal */
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => { const t = $(`.tab[data-tab="${b.dataset.goto}"]`); if (t) { t.click(); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }));
+  $$('[data-respond]').forEach(b => b.addEventListener('click', () => {
+    const m = $('#respond-modal'); if (!m) return;
+    $('#respond-ref', m).textContent = '#' + b.dataset.respond; $('[name=reclamation_id]', m).value = b.dataset.respond;
+  }));
+
   /* newsletter */
   const nl = $('.newsletter'); nl && nl.addEventListener('submit', e => { e.preventDefault(); const i = $('input', nl); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(i.value)) { toast('Please enter a valid email', 'bad'); return; } i.value = ''; toast('Subscribed to the weekly briefing'); });
 })();

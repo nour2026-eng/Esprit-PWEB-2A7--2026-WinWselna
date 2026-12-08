@@ -1,11 +1,10 @@
 <?php
 /**
- * View/admin/index.php — dashboard (ADMIN + AGENT). All figures come from the database ($stats, StatsController).
+ * View/backoffice/dashboard.php — dashboard (ADMIN only). All figures come from the database ($stats, StatsController).
  * Expects: $user (UserModel), $stats (array)
  */
 $page = 'dashboard'; $title = 'Dashboard';
 $u = $stats['users']; $m = $stats['modules'];
-$isAdmin = $user->getRole() === 'ADMIN';
 $monthLabels = array_map(fn($k) => date('M', strtotime($k . '-01')), array_keys($u['perMonth']));
 $roleBadge = ['ADMIN' => 'b-info', 'AGENT' => 'b-ok', 'CLIENT' => 'b-gray'];
 $pct = fn($a, $b) => $b > 0 ? round($a / $b * 100) : 0;
@@ -30,7 +29,7 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good ev
       <h1><?= $greet ?>, <?= e(explode(' ', $user->getFullName())[0]) ?></h1>
       <p>Live statistics from the database · <?= e(date('l d F Y')) ?></p>
     </div>
-    <?php if ($isAdmin): ?><a class="btn btn-primary" href="<?= e(url('admin_users')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-users"/></svg>Manage users</a><?php endif; ?>
+    <a class="btn btn-primary" href="<?= e(url('admin_users')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-users"/></svg>Manage users</a>
   </div>
 
   <!-- ===== Accounts ===== -->
@@ -58,28 +57,20 @@ $greet = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good ev
   </div>
 
   <div class="dash-grid">
-    <!-- latest accounts (admin only: personal data) -->
+    <!-- latest accounts -->
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-user"/></svg><?= $isAdmin ? 'Latest accounts' : 'Reclamations by status' ?></h3><?php if ($isAdmin): ?><a href="<?= e(url('admin_users')) ?>" class="link-arrow" style="font-size:13px">Open all <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a><?php endif; ?></div>
-      <?php if ($isAdmin): ?>
-        <?php if (!$u['latest']): ?>
-          <div class="panel-body"><p class="muted" style="margin:0">No account yet.</p></div>
-        <?php else: ?>
-        <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th class="no-sort">Name</th><th class="no-sort">Email</th><th class="no-sort">Governorate</th><th class="no-sort">Role</th><th class="no-sort">Created</th></tr></thead>
-          <tbody>
-          <?php foreach ($u['latest'] as $r): ?>
-            <tr><td><div class="who"><span class="avatar"><?= e(mb_strtoupper(mb_substr($r['full_name'], 0, 1))) ?></span><b><?= e($r['full_name']) ?></b></div></td><td><?= e($r['email']) ?></td><td><?= e($r['governorate']) ?></td><td><span class="badge <?= $roleBadge[$r['role']] ?? 'b-gray' ?>"><?= e(ucfirst(strtolower($r['role']))) ?></span></td><td><?= e(date('d M Y', strtotime($r['created_at']))) ?></td></tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table></div>
-        <?php endif; ?>
-      <?php else: $rs = $m['safe']['byStatus']; $rt = max(1, array_sum($rs)); ?>
-        <div class="panel-body mod-bars">
-          <div class="mod-bar m-news"><div class="lbl"><span>Sent</span><b><?= $rs['SENT'] ?></b></div><div class="progress"><i data-v="<?= $pct($rs['SENT'], $rt) ?>"></i></div></div>
-          <div class="mod-bar m-projects"><div class="lbl"><span>In progress</span><b><?= $rs['ONGOING'] ?></b></div><div class="progress"><i data-v="<?= $pct($rs['ONGOING'], $rt) ?>"></i></div></div>
-          <div class="mod-bar m-jobs"><div class="lbl"><span>Done</span><b><?= $rs['DONE'] ?></b></div><div class="progress"><i data-v="<?= $pct($rs['DONE'], $rt) ?>"></i></div></div>
-        </div>
+      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-user"/></svg>Latest accounts</h3><a href="<?= e(url('admin_users')) ?>" class="link-arrow" style="font-size:13px">Open all <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a></div>
+      <?php if (!$u['latest']): ?>
+        <div class="panel-body"><p class="muted" style="margin:0">No account yet.</p></div>
+      <?php else: ?>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th class="no-sort">Name</th><th class="no-sort">Email</th><th class="no-sort">Governorate</th><th class="no-sort">Role</th><th class="no-sort">Created</th></tr></thead>
+        <tbody>
+        <?php foreach ($u['latest'] as $r): ?>
+          <tr><td><div class="who"><span class="avatar"><?= e(mb_strtoupper(mb_substr($r['full_name'], 0, 1))) ?></span><b><?= e($r['full_name']) ?></b></div></td><td><?= e($r['email']) ?></td><td><?= e($r['governorate']) ?></td><td><span class="badge <?= $roleBadge[$r['role']] ?? 'b-gray' ?>"><?= e(ucfirst(strtolower($r['role']))) ?></span></td><td><?= e(date('d M Y', strtotime($r['created_at']))) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table></div>
       <?php endif; ?>
     </div>
     <!-- accounts per governorate -->

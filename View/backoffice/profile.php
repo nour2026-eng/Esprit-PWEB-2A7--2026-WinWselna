@@ -1,6 +1,6 @@
 <?php
 /**
- * View/admin/profile.php — own profile for ADMIN / AGENT (Read / Update / change password / Delete).
+ * View/backoffice/profile.php — own profile of the ADMIN (Read / Update / change password / Delete).
  * Expects: $user (UserModel), $errors, $old, $openTab, $csrfToken, $governorates
  */
 $page = 'profile'; $title = 'My profile';
@@ -24,7 +24,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
   <div class="page-title">
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>My profile</span></div>
-      <h1><span class="avatar" style="width:44px;height:44px;background:linear-gradient(135deg,var(--navy),var(--teal))"><?= e($user->getInitials()) ?></span><?= e($user->getFullName()) ?></h1>
+      <h1><?= avatar($user->getId(), $user->getImage(), $user->getInitials(), 'width:44px;height:44px;background:linear-gradient(135deg,var(--navy),var(--teal))') ?><?= e($user->getFullName()) ?></h1>
       <p><?= e(ucfirst(strtolower($user->getRole()))) ?> · member since <?= e(date('d M Y', strtotime($user->getCreatedAt()))) ?></p>
     </div>
   </div>
@@ -33,6 +33,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
     <div class="panel">
       <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-user"/></svg>Personal information</h3></div>
       <div class="panel-body">
+        <?php require __DIR__ . '/../frontoffice/includes/photo-form.php'; ?>
         <form method="POST" action="<?= e(url('profile_update')) ?>" data-validate data-server novalidate>
           <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
           <div class="field<?= $fe('full_name') ?>"><label>Full name <span class="req">*</span></label><input name="full_name" class="input" required data-name data-min="3" data-max="100" value="<?= $val('full_name', $user->getFullName()) ?>"><span class="err">3 to 100 letters</span><?= $fm('full_name') ?></div>

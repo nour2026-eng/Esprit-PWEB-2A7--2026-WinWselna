@@ -1,8 +1,8 @@
 <?php
 /**
  * View/backoffice/tickets.php — Win Transport, entity 2: tickets (JOIN transport_lines + users).
- * ADMIN: Create (sell for a client) / Read / Update / Delete + check on board + statistics + PDF.
- * AGENT: Read + check a ticket on board by its QR code (→ USED) + PDF.
+ * ADMIN only (the back office is reserved to administrators): Create (sell for a client) / Read / Update / Delete,
+ * check by QR code, statistics, PDF. Agents check tickets on board from their agent space (agent.php → agent_ticket_check).
  * Expects: $user, $tickets (TicketModel[]), $ticketStats, $lineOptions, $clientOptions, $filters, $errors, $old, $csrfToken
  */
 $page = 'tickets'; $title = 'Tickets';
@@ -38,7 +38,7 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Win Transport</span><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Tickets</span></div>
       <h1><span class="m-dot"></span>Tickets</h1>
-      <p>Entity 2 of Win Transport · bought by clients (user_id) for a line (line_id). <?= $isAdmin ? 'The total is always computed by the server (fare × quantity).' : 'Check the tickets on board with their QR code.' ?></p>
+      <p>Entity 2 of Win Transport · bought by clients (user_id) for a line (line_id). The total is always computed by the server (fare × quantity). Agents check them on board with the QR code from their agent space.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
       <?php if ($isAdmin): ?><a class="btn btn-ghost" href="<?= e(url('admin_lines')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-transport"/></svg>Lines</a><?php endif; ?>

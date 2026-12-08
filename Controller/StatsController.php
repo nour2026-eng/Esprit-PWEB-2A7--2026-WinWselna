@@ -110,6 +110,37 @@ class StatsController
     }
 
     // ==============================================================
+    // AGENT SPACE — the work queues of a municipal agent (front office)
+    // ==============================================================
+    public function agentSpace(int $agentId): array
+    {
+        return [
+            'safe' => [
+                'byStatus'  => $this->countBy('reclamations', 'status', ['SENT', 'ONGOING', 'DONE']),
+                'answered'  => $this->count('SELECT COUNT(*) FROM responses WHERE agent_id = :a', ['a' => $agentId]),
+                'queue'     => $this->rows("SELECT r.id, r.type, r.location, r.status, r.created_at, u.full_name AS client,
+                                            (SELECT COUNT(*) FROM responses s WHERE s.reclamation_id = r.id) AS responses
+                                            FROM reclamations r JOIN users u ON u.id = r.user_id
+                                            WHERE r.status <> 'DONE' ORDER BY r.created_at ASC LIMIT 20"),
+            ],
+            'transport' => [
+                'byStatus'  => $this->countBy('tickets', 'status', ['VALID', 'USED', 'CANCELED']),
+                'today'     => $this->rows("SELECT t.id, t.qr_code, t.quantity, t.status, l.name AS line, l.departure, l.arrival, u.full_name AS client
+                                            FROM tickets t JOIN transport_lines l ON l.id = t.line_id JOIN users u ON u.id = t.user_id
+                                            WHERE t.travel_date = CURDATE() ORDER BY l.name, t.id LIMIT 20"),
+            ],
+            'projects' => [
+                'total'     => $this->count('SELECT COUNT(*) FROM milestones'),
+                'done'      => $this->count('SELECT COUNT(*) FROM milestones WHERE is_done = 1'),
+                'late'      => $this->count('SELECT COUNT(*) FROM milestones WHERE is_done = 0 AND due_date < CURDATE()'),
+                'upcoming'  => $this->rows('SELECT m.id, m.title, m.due_date, p.title AS project
+                                            FROM milestones m JOIN projects p ON p.id = m.project_id
+                                            WHERE m.is_done = 0 ORDER BY m.due_date ASC LIMIT 20'),
+            ],
+        ];
+    }
+
+    // ==============================================================
     // CLIENT "MY SPACE" — the client's own activity in every module
     // ==============================================================
     public function mySpace(int $userId): array

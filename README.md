@@ -108,7 +108,7 @@ The project follows the **MVC (Model – View – Controller)** pattern.
 ```
 winwselna/
 ├── index.php               # single entry point (front controller): index.php?action=...
-├── Config/                 # database.php: constants, PDO connection (singleton), display helpers
+├── Config/                 # database.php (constants, PDO singleton, helpers) · secrets.example.php → secrets.php (private keys, git-ignored)
 ├── Controller/             # AuthController · UserController · StatsController (all the business logic)
 ├── Model/                  # UserModel (attributes, getters/setters only)
 ├── View/                   # user interface (opening View/ lists only frontoffice/ and backoffice/)
@@ -216,18 +216,43 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 
 | Page | URL |
 |---|---|
-| Choose a space (lists `frontoffice/` and `backoffice/`) | [http://localhost/winwselna/](http://localhost/winwselna/) → `View/` |
+| Project folder (lists `View/` and `index.php`, no redirect) | [http://localhost/winwselna/](http://localhost/winwselna/) |
+| Website home page | [http://localhost/winwselna/index.php](http://localhost/winwselna/index.php) |
 | Website (front office) | [http://localhost/winwselna/View/frontoffice/](http://localhost/winwselna/View/frontoffice/) |
 | Back office (login required) | [http://localhost/winwselna/View/backoffice/](http://localhost/winwselna/View/backoffice/) |
 | Log in (every role) | [http://localhost/winwselna/index.php?action=login](http://localhost/winwselna/index.php?action=login) |
 | Sign up | [http://localhost/winwselna/index.php?action=register](http://localhost/winwselna/index.php?action=register) |
-| Dashboard (admin / agent) | [http://localhost/winwselna/index.php?action=admin](http://localhost/winwselna/index.php?action=admin) |
+| Agent space (agent) | [http://localhost/winwselna/index.php?action=agent](http://localhost/winwselna/index.php?action=agent) |
+| Dashboard (admin) | [http://localhost/winwselna/index.php?action=admin](http://localhost/winwselna/index.php?action=admin) |
 
-* **One login page for everyone.** After login the role stored in the database decides where the user goes: `ADMIN` and `AGENT` → dashboard, `CLIENT` → website and "My space".
+* **One login page for everyone.** After login the role stored in the database decides where the user goes: `ADMIN` → dashboard, `AGENT` → "Agent space" on the website, `CLIENT` → website and "My space".
 * **First administrator:** sign up normally (the role is always `CLIENT`), then in phpMyAdmin set `role = 'ADMIN'` for that user in the `users` table and log in again. That admin can then create agents and other admins in **Users & roles**.
-* **Access rules:** an agent sees the dashboard, milestones, reclamations and tickets; only an admin manages users and the other modules. Any other page answers **403 Access denied**.
+* **Access rules:** the dashboard is for administrators only (users and every module). Agents work from their **Agent space** on the website: reclamations to answer, tickets to check on board, milestones to follow, and their own profile. Any other page answers **403 Access denied**.
 * **Security:** passwords hashed with `password_hash()`, prepared statements (PDO), CSRF token on every form, `session_regenerate_id()` at login, session cookie `HttpOnly` + `SameSite=Lax`, 30-minute inactivity timeout, security headers (CSP, X-Frame-Options…), view files not reachable directly.
 * PHP pages must be opened through Apache (`http://localhost/...`), not by double-clicking the file.
+
+### Password reset by email
+
+"Forgot password?" on the login page → enter the account email → a 6-digit code is emailed (valid 15 min, 5 tries) → enter it with the new password twice. The email is sent from a Gmail account through Gmail's SMTP server with a Google **App password** (no extra library).
+
+1. Use a Gmail account for the team (e.g. a dedicated one) and open [myaccount.google.com/security](https://myaccount.google.com/security).
+2. Turn on **2-Step Verification** (App passwords only exist when it is on).
+3. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), type a name such as `Win Wselna`, click **Create** and copy the 16-character password.
+4. Copy `Config/secrets.example.php` to `Config/secrets.php` and fill `MAIL_USERNAME` (the Gmail address) and `MAIL_PASSWORD` (the App password).
+5. `Config/secrets.php` is listed in `.gitignore`: it stays on your computer and is never pushed. If a password ever leaks, delete it on the App passwords page and create a new one.
+
+### Profile photo & face login
+
+Every role (client, agent, admin) can add, replace or remove a **profile photo** from their profile page (`users.image`, JPG/PNG/WEBP, 2 MB max). Photos are stored in `uploads/users/` (blocked by `.htaccess`, ignored by Git) and only shown to their owner and to administrators.
+
+**Log in with my face** (login page): email + a photo taken by the camera → compared on the server with the profile photo by the [Face++](https://www.faceplusplus.com/) *Compare* API → same session as a password login. 5 attempts per 10 minutes; the camera photo is never stored.
+
+1. Create a free account on [console.faceplusplus.com/register](https://console.faceplusplus.com/register) and confirm your email.
+2. In the console: **Apps → API Key → Get API Key**, choose **Free** and create the key.
+3. Copy the **API Key** and **API Secret** into `Config/secrets.php` (`FACEPP_API_KEY`, `FACEPP_API_SECRET`).
+4. The free key uses the international server `api-us.faceplusplus.com` (already set in `Config/database.php`). Strictness: `FACE_THRESHOLD` (`1e-3` lenient, `1e-4` balanced, `1e-5` strict).
+
+> Face login compares two photos only: it does not detect a printed photo held in front of the camera, so the password stays the main way to log in.
 
 ### Win Transport (`TransportLine` → `Ticket`)
 
@@ -237,9 +262,11 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 | Client | same page, block **My tickets** | buy a ticket (date + passengers, total computed by the server, QR code), change it, cancel it, remove a canceled one |
 | Admin | `admin_lines` | CRUD of the lines, statistics (by type, by status, top lines by revenue), live search / sort, **Export PDF** |
 | Admin | `admin_tickets` | sell a ticket for a client, edit, delete, statistics (per month, by status, revenue), **Export PDF** |
-| Agent + admin | `admin_tickets` → *Check a ticket on board* | type the QR code → the ticket becomes **used** (valid + today + line not suspended) |
+| Agent | agent space `index.php?action=agent` → tab **Tickets** | type / scan the QR code (or click *Validate* on a ticket of today) → the ticket becomes **used** (valid + today + line not suspended) |
+| Admin | `admin_tickets` → *Check a ticket on board* | same check from the back office |
 
 Business rules: unique line name per governorate · departure ≠ arrival · fare 0.100–100 TND · a suspended line sells no ticket and suspending it cancels its upcoming valid tickets · a line with upcoming valid tickets cannot be deleted · travel date from today to +60 days · 1–10 passengers · one valid ticket per client, line and day · a used ticket can never be reused or modified.
+
 
 ---
 
