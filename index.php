@@ -50,6 +50,8 @@ require_once __DIR__ . '/Controller/UserController.php';
 require_once __DIR__ . '/Controller/StatsController.php';
 require_once __DIR__ . '/Controller/PasswordResetController.php';
 require_once __DIR__ . '/Controller/FaceController.php';
+require_once __DIR__ . '/Controller/ReclamationController.php';   // Win Safe, entity 1
+require_once __DIR__ . '/Controller/ResponseController.php';      // Win Safe, entity 2
 
 $authController = new AuthController();
 $authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
@@ -58,9 +60,10 @@ $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $governorates = AuthController::GOVERNORATES;
 
 /** Redirect helper */
-function go(string $action, array $params = []): void
+function go(string $action, array $params = [], string $tab = ''): void
 {
-    header('Location: ' . url($action, $params));
+    // $tab: id of a tab to open on arrival (e.g. "t-milestones" → index.php?action=agent#t-milestones)
+    header('Location: ' . url($action, $params) . ($tab !== '' && preg_match('/^[a-z0-9-]+$/', $tab) ? '#' . $tab : ''));
     exit;
 }
 
@@ -70,7 +73,6 @@ $adminModulePages = [
     'admin_articles'       => ['file' => 'articles.php',       'roles' => ['ADMIN']],
     'admin_projects'       => ['file' => 'projects.php',       'roles' => ['ADMIN']],
     'admin_milestones'     => ['file' => 'milestones.php',     'roles' => ['ADMIN']],
-    'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN']],
     'admin_lines'          => ['file' => 'lines.php',          'roles' => ['ADMIN']],
     'admin_tickets'        => ['file' => 'tickets.php',        'roles' => ['ADMIN']],
     'admin_events'         => ['file' => 'events.php',         'roles' => ['ADMIN']],
@@ -79,7 +81,7 @@ $adminModulePages = [
     'admin_applications'   => ['file' => 'applications.php',   'roles' => ['ADMIN']],
 ];
 // Public pages of the site (no login needed to read them)
-$publicPages = ['news', 'article', 'projects', 'project', 'reclamations', 'transport', 'events', 'jobs'];
+$publicPages = ['news', 'article', 'projects', 'project', 'transport', 'events', 'jobs'];
 
 // --------------------------------------------------------------
 // 5. Routing
@@ -337,6 +339,14 @@ switch ($action) {
         AuthController::requireRole(['AGENT']);
         $user = $authController->currentUser();
         $work = (new StatsController())->agentSpace($user->getId());
+        // Win Safe: reclamations to process (live search / filters / sort) + the responses already written
+        $safeFilters = ReclamationController::readFilters($_GET);
+        if (!isset($_GET['sort'])) {
+            $safeFilters['sort'] = 'priority';                // SOS and oldest open reclamations first
+        }
+        $safeFilters['open'] = true;
+        $safeQueue = (new ReclamationController())->getReclamations($safeFilters, null, 50);
+        $safeThreads = (new ResponseController())->threadsFor(array_map(fn($r) => $r->getId(), $safeQueue));
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         $openTab = $_SESSION['open_tab'] ?? '';
@@ -426,6 +436,208 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_users');
+
+    // ==============================================================
+    // WIN SAFE — Reclamation (entity 1) → Response (entity 2)
+    // ==============================================================
+
+    // ---------------- Website: submit + follow my reclamations (visitors see the public figures) ----------------
+    case 'reclamations':
+        $reclamationController = new ReclamationController();
+        $safeStats = $reclamationController->stats();
+        $filters = ReclamationController::readFilters($_GET);
+        $myReclamations = [];
+        $threads = [];
+        if (AuthController::currentRole() === 'CLIENT') {
+            $myReclamations = $reclamationController->getReclamations($filters, (int) $_SESSION['user_id']);
+            $threads = (new ResponseController())->threadsFor(array_map(fn($r) => $r->getId(), $myReclamations));
+        }
+        $projectOptions = $reclamationController->getProjectsForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/reclamations.php';
+        break;
+
+    // ---------------- Photo of a reclamation (owner, agent or admin) ----------------
+    case 'reclamation_photo':
+        AuthController::requireAuth();
+        (new ReclamationController())->streamPhoto((int) ($_GET['id'] ?? 0));
+        break;
+
+    // ---------------- Client: Create (empty id) / Update own / Cancel own (POST) ----------------
+    case 'reclamation_save':
+    case 'reclamation_cancel':
+        AuthController::requireRole(['CLIENT']);
+        if (!$isPost) {
+            go('reclamations');
+        }
+        $reclamationController = new ReclamationController();
+        $userId = (int) $_SESSION['user_id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'reclamation_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['photo' => 'The photo must be smaller than 2 MB.'];     // bigger than post_max_size: $_POST is empty
+        } elseif ($action === 'reclamation_cancel') {
+            $errors = $reclamationController->cancelOwn($id, $_POST, $userId);
+            $ok = 'Your reclamation has been canceled.';
+        } elseif ($id > 0) {
+            $errors = $reclamationController->updateOwn($id, $_POST, $_FILES, $userId);
+            $ok = 'Your reclamation has been updated.';
+        } else {
+            $errors = $reclamationController->create($_POST, $_FILES, $userId);
+            $ok = 'Your reclamation has been sent. An agent will answer you soon.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'reclamation_cancel' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('reclamations', [], 'my-reclamations');
+
+    // ---------------- Agent space: answer a reclamation / edit or delete own response (POST) ----------------
+    case 'agent_response_save':
+    case 'agent_response_delete':
+        AuthController::requireRole(['AGENT']);
+        if (!$isPost) {
+            go('agent', [], 't-reclamations');
+        }
+        $responseController = new ResponseController();
+        $userId = (int) $_SESSION['user_id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'agent_response_delete') {
+            $errors = $responseController->delete($id, $_POST, $userId, 'AGENT');
+            $ok = 'Your response has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $responseController->update($id, $_POST, $userId, 'AGENT');
+            $ok = 'Your response has been updated.';
+        } else {
+            $errors = $responseController->create($_POST, $userId);
+            $ok = ($_POST['status'] ?? '') === 'DONE' ? 'Response sent: the reclamation is now Done.' : 'Response sent: the reclamation is now In progress.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'agent_response_delete' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]) + ['safe_form' => 1];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('agent', [], 't-reclamations');
+
+    // ---------------- Back office: reclamations (Read + statistics) ----------------
+    case 'admin_reclamations':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $reclamationController = new ReclamationController();
+        $filters = ReclamationController::readFilters($_GET);
+        $reclamations = $reclamationController->getReclamations($filters);
+        $safeStats = $reclamationController->stats();
+        $projectOptions = $reclamationController->getProjectsForSelect();
+        $clientOptions = $reclamationController->getClientsForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/reclamations.php';
+        break;
+
+    case 'admin_reclamations_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $reclamationController = new ReclamationController();
+        $filters = ReclamationController::readFilters($_GET);
+        $reclamations = $reclamationController->getReclamations($filters);
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->reclamationsReport($reclamations, $filters, $reclamationController->getProjectsForSelect(), $user->getFullName());
+        exit;
+
+    // ---------------- Back office: reclamation Create / Update / Delete (POST) ----------------
+    case 'admin_reclamation_save':
+    case 'admin_reclamation_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_reclamations');
+        }
+        $reclamationController = new ReclamationController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_reclamation_delete';
+        if (!$deleting && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['form' => 'The photo must be smaller than 2 MB.'];
+            $deleting = true;                                  // nothing to refill
+        } elseif ($deleting) {
+            $errors = $reclamationController->delete($id, $_POST);
+            $ok = 'The reclamation and its responses have been deleted.';
+        } elseif ($id > 0) {
+            $errors = $reclamationController->adminUpdate($id, $_POST, $_FILES);
+            $ok = 'The reclamation has been updated.';
+        } else {
+            $errors = $reclamationController->adminCreate($_POST, $_FILES);
+            $ok = 'The reclamation has been recorded.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_reclamations');
+
+    // ---------------- Back office: responses (Read) ----------------
+    case 'admin_responses':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $responseController = new ResponseController();
+        $filters = ResponseController::readFilters($_GET);
+        $responses = $responseController->getResponses($filters);
+        $authorOptions = $responseController->getAuthors();
+        $openReclamations = $responseController->getOpenReclamations();
+        $focus = $filters['reclamation'] !== '' ? (new ReclamationController())->getById((int) $filters['reclamation']) : null;
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/responses.php';
+        break;
+
+    case 'admin_responses_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = ResponseController::readFilters($_GET);
+        $responses = (new ResponseController())->getResponses($filters);
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->responsesReport($responses, $filters, $user->getFullName());
+        exit;
+
+    // ---------------- Back office: response Create / Update / Delete (POST) ----------------
+    case 'admin_response_save':
+    case 'admin_response_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_responses');
+        }
+        $responseController = new ResponseController();
+        $userId = (int) $_SESSION['user_id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_response_delete';
+        if ($deleting) {
+            $errors = $responseController->delete($id, $_POST, $userId, 'ADMIN');
+            $ok = 'The response has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $responseController->update($id, $_POST, $userId, 'ADMIN');
+            $ok = 'The response has been updated.';
+        } else {
+            $errors = $responseController->create($_POST, $userId);
+            $ok = 'The response has been sent and the reclamation status updated.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        $back = ctype_digit((string) ($_POST['back_reclamation'] ?? '')) ? ['reclamation' => $_POST['back_reclamation']] : [];
+        go('admin_responses', $back);
 
     default:
         // Module pages of the back office (template only for now)

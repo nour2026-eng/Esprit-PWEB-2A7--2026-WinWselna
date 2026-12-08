@@ -254,6 +254,14 @@ Every role (client, agent, admin) can add, replace or remove a **profile photo**
 
 > Face login compares two photos only: it does not detect a printed photo held in front of the camera, so the password stays the main way to log in.
 
+### Win Safe (Reclamation → Response)
+
+- **Citizen** (`index.php?action=reclamations`): submit a reclamation (type, location, description, optional project, optional photo), follow it with live search / filters / sort, read the responses, edit or cancel it while it is still *Sent* and unanswered.
+- **Agent** (agent space, tab *Reclamations*): open reclamations (SOS first), answer with a message + new status (*In progress* / *Done*), edit or delete his own responses while the reclamation is not *Done*.
+- **Admin** (back office *Win Safe → Reclamations / Responses*): statistics, full CRUD of both entities, PDF export of the filtered list.
+- Rules: first response → *In progress*; *Done* needs ≥ 1 response; no answer on a *Done* reclamation; last response deleted → back to *Sent*; no duplicate open reclamation (same type + location); 5 open reclamations max per citizen.
+- Photos are stored in `uploads/reclamations/` (blocked by `.htaccess`, ignored by Git) and served only to the citizen, agents and admins.
+
 ---
 
 ## Contributing

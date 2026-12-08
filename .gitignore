@@ -4,3 +4,7 @@ Config/secrets.php
 # Profile photos uploaded by users (personal data, used for face login)
 uploads/users/*
 !uploads/users/.htaccess
+
+# Photos of the reclamations (Win Safe): personal data, served only through index.php
+uploads/reclamations/*
+!uploads/reclamations/.htaccess
