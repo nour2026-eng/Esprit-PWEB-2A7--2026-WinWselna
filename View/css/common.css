@@ -28,6 +28,7 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
 body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.6;color:var(--body);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,h5{font-family:var(--f-head);color:var(--ink);margin:0 0 .4em;line-height:1.2;letter-spacing:-.01em}
 p{margin:0 0 1em}
@@ -183,3 +184,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ask-box p:empty{display:none}
 .ask-actions{display:flex;gap:10px;justify-content:center}
 .ask-actions .btn{min-width:120px}
+
+/* live results outside a table (website card lists) */
+[data-live-results]{transition:opacity .15s}
+[data-live-results].is-loading{opacity:.45}

@@ -64,6 +64,14 @@ const WW = (() => {
     else if (v && el.type === 'number' && ((el.min !== '' && +v < +el.min) || (el.max !== '' && +v > +el.max))) ok = false;
     else if (v && el.type === 'date' && el.dataset.future !== undefined && new Date(v) < new Date(new Date().toDateString())) ok = false;
     else if (el.dataset.match) { const o = el.form.querySelector(`[name="${el.dataset.match}"]`); if (o && o.value !== v) ok = false; }
+    /* data-after="otherDate": this date must be on or after the other date field (when both are filled) */
+    else if (v && el.dataset.after) { const o = el.form.querySelector(`[name="${el.dataset.after}"]`); if (o && o.value && v < o.value) ok = false; }
+    /* file: data-max-mb="2" + accept="image/jpeg,image/png" → size and type of the chosen file */
+    else if (el.type === 'file' && el.files.length) {
+      const file = el.files[0], types = (el.accept || '').split(',').map(t => t.trim()).filter(Boolean);
+      if (el.dataset.maxMb && file.size > +el.dataset.maxMb * 1024 * 1024) ok = false;
+      else if (types.length && !types.includes(file.type)) ok = false;
+    }
     f.classList.toggle('invalid', !ok);
     return ok;
   }
@@ -123,9 +131,73 @@ const WW = (() => {
     if (!f.dataset.confirm || f._confirmed) { if (f) f._confirmed = false; return; }
     if (f.matches('form[data-validate]') && !validateForm(f)) return;                // let the validation handler show the errors
     e.preventDefault(); e.stopImmediatePropagation();
-    ask({ title: f.dataset.confirmTitle || 'Please confirm', message: f.dataset.confirm, ok: f.dataset.confirmOk || 'Yes, continue' })
+    ask({ title: f.dataset.confirmTitle || 'Please confirm', message: f.dataset.confirm, ok: f.dataset.confirmOk || 'Yes, continue', danger: f.dataset.confirmSafe === undefined })
       .then(yes => { if (yes) { f._confirmed = true; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
   }, true);
+
+  /* ---------- live search / filters / sort: <form data-live [data-live-target="#results"]> ----------
+     No "Apply" button and no page reload: the same URL is fetched in the background; PHP filters and sorts
+     (prepared statements, sort whitelist) and only the results, the counter [data-live-count], the PDF link
+     [data-export] and the address bar are updated. Default target: the <tbody> of the surrounding [data-table]. */
+  $$('form[data-live]').forEach(lf => {
+    const panel = lf.closest('[data-table]'), sel = lf.dataset.liveTarget || null;
+    const target = sel ? $(sel) : (panel && $('tbody', panel)); if (!target) return;
+    const exp = $('[data-export]'), reset = $('[data-reset]', lf), count = $('[data-live-count]', lf), apply = $('[type=submit]', lf);
+    if (apply) apply.hidden = true;                                   // the results follow the fields directly
+    const defaults = {}; $$('select', lf).forEach(s => { defaults[s.name] = s.dataset.default ?? ''; });
+    let timer = null, ctrl = null;
+    const query = () => {
+      const p = new URLSearchParams();
+      for (const [k, v] of new FormData(lf)) if (v !== '' && v !== defaults[k]) p.set(k, v);
+      return p;
+    };
+    async function load() {
+      const p = query(), url = lf.getAttribute('action') + '?' + p.toString();
+      if (ctrl) ctrl.abort();                                         // only the latest search counts
+      ctrl = new AbortController();
+      (panel || target).classList.add('is-loading');
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, credentials: 'same-origin' });
+        if (!res.url.includes('action=' + (lf.elements['action'] ? lf.elements['action'].value : ''))) { location.href = res.url; return; }   // session expired → login
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const nt = sel ? $(sel, doc) : $('[data-table] tbody', doc);
+        if (!nt) { location.href = url; return; }
+        target.innerHTML = nt.innerHTML;
+        const ne = $('[data-export]', doc), nc = $('[data-live-count]', doc);
+        if (exp && ne) exp.setAttribute('href', ne.getAttribute('href'));
+        if (count && nc) count.textContent = nc.textContent;
+        if (reset) reset.hidden = [...p.keys()].length <= 1;            // only "action" left = nothing to reset
+        history.replaceState(null, '', url);                         // the URL can still be shared / reloaded
+        if (panel) panel.dispatchEvent(new Event('ww:rows'));        // table pagination back to page 1
+        animateIn(target);                                           // progress bars of the new results
+      } catch (e) {
+        if (e.name !== 'AbortError') toast('The list could not be refreshed. Please try again.', 'bad');
+      } finally {
+        (panel || target).classList.remove('is-loading');
+      }
+    }
+    lf.addEventListener('input', e => { if (e.target.matches('[type=search]')) { clearTimeout(timer); timer = setTimeout(load, 300); } });
+    lf.addEventListener('change', e => { if (e.target.matches('select')) load(); });
+    lf.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); load(); });   // Enter in the search box
+    if (reset) reset.addEventListener('click', e => {
+      e.preventDefault();
+      $$('input[type=search], select', lf).forEach(el => { el.value = el.tagName === 'SELECT' ? (defaults[el.name] ?? '') : ''; });
+      load();
+    });
+  });
+
+  /* ---------- profile photo: preview before saving (data: URL, allowed by the CSP) ---------- */
+  $$('[data-photo-input]').forEach(inp => inp.addEventListener('change', () => {
+    const block = inp.closest('.photo-block'), file = inp.files[0], save = $('[data-photo-save]', block), img = $('.photo-new', block);
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('Only JPG, PNG or WEBP photos are accepted.', 'bad'); inp.value = ''; return; }
+    if (file.size > 2 * 1024 * 1024) { toast('The photo must be smaller than 2 MB.', 'bad'); inp.value = ''; return; }
+    const r = new FileReader();
+    r.onload = () => { img.src = r.result; img.hidden = false; };
+    r.readAsDataURL(file);
+    $('[data-photo-label]', block).textContent = file.name.length > 22 ? file.name.slice(0, 20) + '…' : file.name;
+    save.disabled = false;
+  }));
 
   /* ---------- dropzones ---------- */
   $$('.dropzone').forEach(dz => {

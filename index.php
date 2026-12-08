@@ -54,6 +54,9 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
 require_once __DIR__ . '/Controller/AuthController.php';
 require_once __DIR__ . '/Controller/UserController.php';
 require_once __DIR__ . '/Controller/StatsController.php';
+require_once __DIR__ . '/Controller/TransportLineController.php';   // Win Transport, entity 1
+require_once __DIR__ . '/Controller/TicketController.php';          // Win Transport, entity 2
+require_once __DIR__ . '/Controller/TransportPdfController.php';    // Win Transport, PDF exports
 
 $authController = new AuthController();
 $csrfToken = $authController->getCsrfToken();
@@ -61,9 +64,10 @@ $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $governorates = AuthController::GOVERNORATES;
 
 /** Redirect helper */
-function go(string $action, array $params = []): void
+function go(string $action, array $params = [], string $tab = ''): void
 {
-    header('Location: ' . url($action, $params));
+    // $tab: id of a block / tab to open on arrival (e.g. "my-tickets" → index.php?action=transport#my-tickets)
+    header('Location: ' . url($action, $params) . ($tab !== '' && preg_match('/^[a-z0-9-]+$/', $tab) ? '#' . $tab : ''));
     exit;
 }
 
@@ -74,15 +78,13 @@ $adminModulePages = [
     'admin_projects'       => ['file' => 'projects.php',       'roles' => ['ADMIN']],
     'admin_milestones'     => ['file' => 'milestones.php',     'roles' => ['ADMIN', 'AGENT']],
     'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN', 'AGENT']],
-    'admin_lines'          => ['file' => 'lines.php',          'roles' => ['ADMIN']],
-    'admin_tickets'        => ['file' => 'tickets.php',        'roles' => ['ADMIN', 'AGENT']],
     'admin_events'         => ['file' => 'events.php',         'roles' => ['ADMIN']],
     'admin_participations' => ['file' => 'participations.php', 'roles' => ['ADMIN']],
     'admin_job_offers'     => ['file' => 'job-offers.php',     'roles' => ['ADMIN']],
     'admin_applications'   => ['file' => 'applications.php',   'roles' => ['ADMIN']],
 ];
 // Public pages of the site (no login needed to read them)
-$publicPages = ['news', 'article', 'projects', 'project', 'reclamations', 'transport', 'events', 'jobs'];
+$publicPages = ['news', 'article', 'projects', 'project', 'reclamations', 'events', 'jobs'];
 
 // --------------------------------------------------------------
 // 5. Routing
@@ -259,6 +261,194 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_users');
+
+    // ==============================================================
+    // WIN TRANSPORT — entity 1: transport lines · entity 2: tickets (JOIN lines + users)
+    // ==============================================================
+
+    // ---------------- FRONT: lines (public, live search / filters / sort) + "My tickets" (client) ----------------
+    case 'transport':
+        if (AuthController::isAuthenticated()) {
+            $user = $authController->currentUser();                  // also re-reads the role from the database
+        }
+        $lineController = new TransportLineController();
+        $filters = TransportLineController::readFilters($_GET);
+        $lines = $lineController->getLines($filters);
+        $lineOptions = $lineController->getLineOptions();            // name + fare of a line when a form re-opens
+        $isClient = AuthController::currentRole() === 'CLIENT';
+        $myTickets = $isClient ? (new TicketController())->getUserTickets((int) $_SESSION['user_id']) : [];
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/transport.php';
+        break;
+
+    // ---------------- FRONT: client buys / changes / cancels / removes HIS tickets (POST) ----------------
+    case 'ticket_buy':
+    case 'ticket_update':
+    case 'ticket_cancel':
+    case 'ticket_delete':
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'Please log in with a citizen account to buy a ticket.');
+            go('login');
+        }
+        AuthController::requireRole(['CLIENT']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('transport');
+        }
+        $ticketController = new TicketController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'ticket_buy') {
+            $errors = $ticketController->buy($user->getId(), $_POST);
+            $ok = 'Your ticket has been bought. Your QR code: ' . $ticketController->lastQr . ' — show it to the agent on board.';
+        } elseif ($action === 'ticket_update') {
+            $errors = $ticketController->clientUpdate($user->getId(), $id, $_POST);
+            $ok = 'Your ticket has been updated (the total was recalculated).';
+        } elseif ($action === 'ticket_cancel') {
+            $errors = $ticketController->clientCancel($user->getId(), $id, $_POST);
+            $ok = 'Your ticket has been canceled.';
+        } else {
+            $errors = $ticketController->clientDelete($user->getId(), $id, $_POST);
+            $ok = 'The ticket has been removed from your history.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]) + ['_form' => $action];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('transport', [], 'my-tickets');
+
+    // ---------------- BACK: lines — Read (search / filters / sort) + statistics (ADMIN) ----------------
+    case 'admin_lines':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $lineController = new TransportLineController();
+        $filters = TransportLineController::readFilters($_GET);
+        $lines = $lineController->getLines($filters);
+        $lineStats = $lineController->stats();
+        $projectOptions = $lineController->getProjectOptions();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/lines.php';
+        break;
+
+    // ---------------- BACK: lines — Create (empty id) / Update / Delete (ADMIN, POST) ----------------
+    case 'admin_line_save':
+    case 'admin_line_delete':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_lines');
+        }
+        $lineController = new TransportLineController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_line_delete';
+        if ($deleting) {
+            $errors = $lineController->delete($id, $_POST);
+            $ok = 'The line has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $lineController->update($id, $_POST);
+            $n = $lineController->canceledTickets;
+            $ok = 'The line has been updated.' . ($n > 0 ? ' Line suspended: ' . $n . ' upcoming ticket' . ($n > 1 ? 's were' : ' was') . ' canceled.' : '');
+        } else {
+            $errors = $lineController->create($_POST);
+            $ok = 'The line has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_lines');
+
+    // ---------------- BACK: lines — PDF export of what is on screen (ADMIN) ----------------
+    case 'admin_lines_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = TransportLineController::readFilters($_GET);
+        $lines = (new TransportLineController())->getLines($filters);
+        (new TransportPdfController())->linesReport($lines, $filters, $user->getFullName());
+        exit;
+
+    // ---------------- BACK: tickets — Read + statistics (ADMIN: full CRUD · AGENT: read + check on board) ----------------
+    case 'admin_tickets':
+        AuthController::requireRole(AuthController::STAFF_ROLES);
+        $user = $authController->currentUser();
+        $ticketController = new TicketController();
+        $filters = TicketController::readFilters($_GET);
+        $tickets = $ticketController->getTickets($filters);
+        $ticketStats = $ticketController->stats();
+        $lineOptions = (new TransportLineController())->getLineOptions();
+        $clientOptions = $user->getRole() === 'ADMIN' ? $ticketController->getClientOptions() : [];
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/tickets.php';
+        break;
+
+    // ---------------- BACK: tickets — sell for a client / correct / delete (ADMIN, POST) ----------------
+    case 'admin_ticket_save':
+    case 'admin_ticket_delete':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_tickets');
+        }
+        $ticketController = new TicketController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_ticket_delete';
+        if ($deleting) {
+            $errors = $ticketController->adminDelete($id, $_POST);
+            $ok = 'The ticket has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $ticketController->adminUpdate($id, $_POST);
+            $ok = 'The ticket has been updated.';
+        } else {
+            $errors = $ticketController->adminCreate($_POST);
+            $ok = 'The ticket has been sold. QR code: ' . $ticketController->lastQr . '.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_tickets');
+
+    // ---------------- BACK: check a ticket on board by its QR code → USED (AGENT + ADMIN, POST) ----------------
+    case 'admin_ticket_check':
+        AuthController::requireRole(AuthController::STAFF_ROLES);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_tickets');
+        }
+        $ticketController = new TicketController();
+        $errors = $ticketController->checkQr($_POST);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = ['check' => 1, 'qr_code' => (string) ($_POST['qr_code'] ?? '')];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ticketController->checkMessage);
+        }
+        go('admin_tickets', ['when' => 'today'], 'qr-check');
+
+    // ---------------- BACK: tickets — PDF export of what is on screen (ADMIN + AGENT) ----------------
+    case 'admin_tickets_pdf':
+        AuthController::requireRole(AuthController::STAFF_ROLES);
+        $user = $authController->currentUser();
+        $filters = TicketController::readFilters($_GET);
+        $tickets = (new TicketController())->getTickets($filters);
+        $lineOptions = (new TransportLineController())->getLineOptions();
+        (new TransportPdfController())->ticketsReport($tickets, $filters, $lineOptions, $user->getFullName());
+        exit;
 
     default:
         // Module pages of the back office (template only for now)

@@ -37,7 +37,48 @@
         render();
       });
     });
+    /* new rows loaded without reloading the page (live search): back to page 1, server order */
+    panel.addEventListener('ww:rows', () => { page = 1; sortIdx = -1; $$('th', panel).forEach(x => x.classList.remove('asc', 'desc')); render(); });
     render();
+  });
+
+  /* (live search / filters / sort: moved to common.js, shared with the website) */
+
+  /* ---------- generic CRUD modal (one form for Create and Update) ----------
+     <button data-crud-add="modal-id" data-title="Add …">          → empty form (hidden id = '' → create)
+     <button data-crud-edit="modal-id" data-title="Edit …" data-row='{"id":3,"title":"…"}'> → form filled → update
+     Inside the modal: [data-edit-only] shown only when editing, [data-create-only] only when creating.
+     The modal re-opens by itself after a server error (data-reopen="1", values refilled by PHP). */
+  const crudMode = (m, editing, titleText) => {
+    $$('[data-edit-only]', m).forEach(n => n.hidden = !editing);
+    $$('[data-create-only]', m).forEach(n => n.hidden = editing);
+    const t = $('[data-modal-title]', m); if (t && titleText) t.textContent = titleText;
+  };
+  const crudClear = form => { $$('.field', form).forEach(f => f.classList.remove('invalid', 'has-error')); $$('.err-srv, .alert', form).forEach(n => n.remove()); };
+  document.addEventListener('click', e => {
+    const add = e.target.closest('[data-crud-add]'), edit = e.target.closest('[data-crud-edit]');
+    if (!add && !edit) return;
+    const m = document.getElementById((add || edit).dataset[add ? 'crudAdd' : 'crudEdit']); if (!m) return;
+    const form = $('form', m); crudClear(form); form.reset();
+    $$('input:not([type=hidden]):not([type=checkbox]):not([type=file]), select, textarea', form).forEach(el => { el.value = el.dataset.default ?? ''; });
+    $$('input[type=checkbox]', form).forEach(el => { el.checked = false; });
+    if (form.elements['id']) form.elements['id'].value = '';
+    if (edit) {
+      const row = JSON.parse(edit.dataset.row || '{}');
+      Object.entries(row).forEach(([k, v]) => {
+        const el = form.elements[k]; if (!el || el.type === 'file') return;
+        if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+      });
+    }
+    crudMode(m, !!edit, (add || edit).dataset.title);
+    m.dispatchEvent(new CustomEvent('ww:crud-open', { detail: { editing: !!edit } }));
+    openModal(m.id);
+  });
+  $$('.modal[data-reopen="1"]').forEach(m => {
+    const form = $('form', m), editing = !!(form && form.elements['id'] && form.elements['id'].value);
+    crudMode(m, editing, editing ? m.dataset.titleEdit : m.dataset.titleAdd);
+    m.dispatchEvent(new CustomEvent('ww:crud-open', { detail: { editing } }));
+    openModal(m.id);
   });
 
   /* ---------- module templates not connected yet: the "Add" button opens their form ---------- */
@@ -56,14 +97,16 @@
       form.querySelector('[name=is_verified]').checked = false;
       title.textContent = 'Add a user'; setMode(false); openModal('user-modal');
     }));
-    $$('.act.edit[data-user]').forEach(b => b.addEventListener('click', () => {
+    /* delegated: also works for rows loaded later by the live search */
+    document.addEventListener('click', e => {
+      const b = e.target.closest('.act.edit[data-user]'); if (!b) return;
       const u = JSON.parse(b.dataset.user); form.reset(); clearErrors();
       form.elements['id'].value = u.id; form.full_name.value = u.full_name; form.email.value = u.email; form.phone.value = u.phone;
       form.governorate.value = u.governorate; role.value = u.role; form.is_verified.checked = !!u.is_verified;
       pw.value = ''; form.password_confirm.value = '';
       selfNote.hidden = !u.self;
       title.textContent = 'Edit user #' + u.id; setMode(true); openModal('user-modal');
-    }));
+    });
     if (um.dataset.reopen === '1') openModal('user-modal');
   }
 

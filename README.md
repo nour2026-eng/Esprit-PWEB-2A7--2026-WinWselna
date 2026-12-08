@@ -229,6 +229,18 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 * **Security:** passwords hashed with `password_hash()`, prepared statements (PDO), CSRF token on every form, `session_regenerate_id()` at login, session cookie `HttpOnly` + `SameSite=Lax`, 30-minute inactivity timeout, security headers (CSP, X-Frame-Options…), view files not reachable directly.
 * PHP pages must be opened through Apache (`http://localhost/...`), not by double-clicking the file.
 
+### Win Transport (`TransportLine` → `Ticket`)
+
+| Who | Page | What |
+|---|---|---|
+| Everybody | `index.php?action=transport` | lines with status, route, fare, frequency · live search, filters (type, status, governorate), sort |
+| Client | same page, block **My tickets** | buy a ticket (date + passengers, total computed by the server, QR code), change it, cancel it, remove a canceled one |
+| Admin | `admin_lines` | CRUD of the lines, statistics (by type, by status, top lines by revenue), live search / sort, **Export PDF** |
+| Admin | `admin_tickets` | sell a ticket for a client, edit, delete, statistics (per month, by status, revenue), **Export PDF** |
+| Agent + admin | `admin_tickets` → *Check a ticket on board* | type the QR code → the ticket becomes **used** (valid + today + line not suspended) |
+
+Business rules: unique line name per governorate · departure ≠ arrival · fare 0.100–100 TND · a suspended line sells no ticket and suspending it cancels its upcoming valid tickets · a line with upcoming valid tickets cannot be deleted · travel date from today to +60 days · 1–10 passengers · one valid ticket per client, line and day · a used ticket can never be reused or modified.
+
 ---
 
 ## Contributing
