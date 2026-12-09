@@ -264,6 +264,27 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 * Input checks (browser **and** server): title 5–150 characters, governorate from the list, budget 1 000 – 999 999 999 999 TND, progress 0–100, planned end ≥ start date, description ≤ 3 000 characters, photo JPG/PNG/WEBP ≤ 2 MB; a milestone's due date must stay between its project's start and planned end.
 * Deleting a project also deletes its milestones and job offers; articles, reclamations, transport lines and events only lose the link (the confirm dialog says how many).
 
+#### Win Projects AI (advanced feature)
+
+1. **Delay prediction — our own machine-learning model** (`ai/`, Python 3 + scikit-learn + Flask)
+   * Two Random Forests trained on 4,000 simulated past projects: the **risk of finishing late** (%) and the **expected delay in days** (→ estimated real end date), with the **main factors** of the risk. Test scores are shown on the project page (about 75 % accuracy, ROC-AUC 0.85).
+   * Features computed from the database: budget, planned duration, time elapsed, progress, *behind schedule* gap, number of milestones, late milestones.
+   * **Always up to date in the background**: the result is stored in `project_predictions` and recalculated as soon as a project or one of its milestones changes (admin or agent), and when project pages are opened on a new day. Only the projects whose model inputs changed are sent to the model. Optional daily refresh of everything: `C:\xampp\php\php.exe ai\refresh_predictions.php` (Windows Task Scheduler).
+   * **Shown only on click**: button *Calculate the delay risk* on each public project page (animated ring gauge, estimated end, "Why?") and *AI risk* button in the admin projects table; *Calculate again* asks the model afresh. If the service is off, the last known result is shown with its date.
+   * Runs locally on `http://127.0.0.1:5005` (never exposed). Without it the site works normally and says the prediction is off.
+2. **AI summaries & reports — Groq API (LLM)**
+   * On each project page: choose the language (**English, Français, العربية**) and ask for a short **summary** for citizens or a **full report** (overview, progress, budget, risks & delay prediction, recommendations). The AI only receives the project's real data.
+   * Every text receives the **final stored prediction of our model**; the report's *Risks and delay prediction* section must state the risk %, the level, the expected delay, the estimated end vs. the planned end, the main factors and the calculation date.
+   * Texts are cached in `project_ai_texts` and rewritten only when the project data or its prediction changes (saves the free quota); visitors are limited to 8 new texts / 10 min; admins can force a new version. Default model `openai/gpt-oss-120b`, with automatic fallback to other Groq models if one is retired. The report downloads as a PDF in English or French.
+
+**Setup (each computer)**
+1. Install [Python 3.10+](https://www.python.org/downloads/) (tick *Add python.exe to PATH*).
+2. Double-click **`ai/setup.bat`** (private environment `ai/.venv`, libraries, simulated dataset, training), then **`ai/start-ai.bat`** and keep its window open while using the site.
+3. phpMyAdmin → SQL → run **`ai/project_ai_texts.sql`** (2 tables: `project_ai_texts` and `project_predictions`).
+4. Free Groq key: [console.groq.com](https://console.groq.com) → *API Keys* → *Create API Key*, then in `Config/secrets.php` (git-ignored): `define('GROQ_API_KEY', 'gsk_...');`. Optional: `define('GROQ_MODEL', '...');` if the default model is retired.
+
+`ai/.venv/`, `ai/data/`, `ai/model/` and `Config/secrets.php` are in `.gitignore`: only the Python source code is pushed.
+
 ### Password reset by email
 
 "Forgot password?" on the login page → enter the account email → a 6-digit code is emailed (valid 15 min, 5 tries) → enter it with the new password twice. The email is sent from a Gmail account through Gmail's SMTP server with a Google **App password** (no extra library).

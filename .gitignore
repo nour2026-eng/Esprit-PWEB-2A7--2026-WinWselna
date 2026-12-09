@@ -21,3 +21,9 @@ uploads/cvs/*
 storage/mails/
 storage/sms/
 storage/reminders.last
+
+# Win Projects AI (Python): private environment, generated dataset and trained model (rebuilt by ai/setup.bat)
+ai/.venv/
+ai/__pycache__/
+ai/data/
+ai/model/

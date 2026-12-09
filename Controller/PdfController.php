@@ -169,6 +169,88 @@ class PdfController
         ]);
     }
 
+    /**
+     * Win Projects AI: the report written by the AI (Groq) for one project, with the delay prediction of our model.
+     * Text blocks: "## title", "- bullet", paragraphs; long reports continue on the next pages.
+     */
+    public function projectAiReport(ProjectModel $p, ProjectAiTextModel $t, ?array $prediction, string $langLabel): void
+    {
+        $W = self::W - 2 * self::M;
+        $bottom = 56;
+        $risk = isset($prediction['risk'])
+            ? [round($prediction['risk'] * 100) . ' %  (' . $prediction['level'] . ')', $prediction['level'] === 'high' ? self::RED : ($prediction['level'] === 'medium' ? self::AMBER : self::TEAL)]
+            : ['not available', self::GRAY];
+        $estEnd = isset($prediction['estimated_end']) && $prediction['estimated_end']
+            ? date('d/m/Y', strtotime($prediction['estimated_end'])) . ($prediction['delay_days'] > 0 ? '  (+' . $prediction['delay_days'] . ' d)' : '')
+            : ($p->getPlannedEnd() ? date('d/m/Y', strtotime($p->getPlannedEnd())) : '-');
+
+        $pages = [];
+        $newPage = function () use (&$pages) {
+            if ($this->cur !== '') {
+                $pages[] = $this->cur;
+            }
+            $this->cur = '';
+            $this->brandHeader('Win Projects  ·  AI project report');
+            return self::H - 84;
+        };
+        $y = $newPage();
+        // title block + 4 key figures
+        $this->text(self::M, self::H - 98, $this->fit($p->getTitle(), 18, true, $W), 18, true, self::NAVY);
+        $this->text(self::M, self::H - 116, $this->fit('AI report in ' . $langLabel . '  ·  written by ' . $t->getModel() . ' on '
+            . date('d M Y \a\t H:i', strtotime($t->getCreatedAt())) . '  ·  ' . $p->getGovernorate() . '  ·  Project #' . $p->getId(), 9, false, $W), 9, false, self::GRAY);
+        $cards = [['Status', $p->getStatusLabel(), self::NAVY], ['Progress', $p->getProgress() . ' %', self::NAVY],
+                  ['AI risk of delay', $risk[0], $risk[1]], ['Estimated end (AI)', $estEnd, self::NAVY]];
+        $cy = self::H - 130; $gap = 10; $cw = ($W - 3 * $gap) / 4;
+        foreach ($cards as $k => [$label, $value, $color]) {
+            $x = self::M + $k * ($cw + $gap);
+            $this->rect($x, $cy - 38, $cw, 38, self::SAND);
+            $this->rect($x, $cy - 38, 3, 38, self::TEAL);
+            $this->text($x + 12, $cy - 14, strtoupper($label), 7, true, self::GRAY);
+            $this->text($x + 12, $cy - 30, $this->fit($value, 12, true, $cw - 20), 12, true, $color);
+        }
+        $y = $cy - 62;
+
+        // body
+        foreach (preg_split('/\R/u', $t->getContent()) as $raw) {
+            $raw = trim($raw);
+            if ($raw === '') {
+                $y -= 4;
+                continue;
+            }
+            if (preg_match('/^#{1,3}\s*(.+)$/u', $raw, $m)) {
+                [$txt, $size, $bold, $color, $indent, $before] = [$m[1], 12, true, self::NAVY, 0, 10];
+            } elseif (preg_match('/^[-•*]\s+(.+)$/u', $raw, $m)) {
+                [$txt, $size, $bold, $color, $indent, $before] = [$m[1], 9.5, false, self::INK, 14, 2];
+            } else {
+                [$txt, $size, $bold, $color, $indent, $before] = [$raw, 9.5, false, self::INK, 0, 3];
+            }
+            $y -= $before;
+            foreach ($this->wrap($txt, $size, $bold, $W - $indent, 200) as $i => $line) {
+                if ($y - $size * 1.45 < $bottom) {
+                    $y = $newPage();
+                }
+                $y -= $size * 1.45;
+                if ($indent && $i === 0) {
+                    $this->text(self::M + 3, $y, '•', $size, true, self::TEAL);
+                }
+                $this->text(self::M + $indent, $y, $line, $size, $bold, $color);
+            }
+        }
+        $pages[] = $this->cur;
+
+        // footer with "Page x / y" once the number of pages is known
+        $total = count($pages);
+        foreach ($pages as $i => $stream) {
+            $this->cur = $stream;
+            $this->line(self::M, 38, self::W - self::M, 38, self::LINE);
+            $this->text(self::M, 24, 'Win Wselna?  ·  Written by an AI from the project data and our delay-prediction model: check it before any official use', 8, false, self::GRAY);
+            $label = 'Page ' . ($i + 1) . ' / ' . $total;
+            $this->text(self::W - self::M - $this->width($label, 8, false), 24, $label, 8, false, self::GRAY);
+            $this->pages[] = $this->cur;
+        }
+        $this->output('winwselna-project-' . $p->getId() . '-ai-report-' . $t->getLang() . '.pdf', 'Win Wselna - AI report - ' . $p->getTitle());
+    }
+
     /** "Exported on … by …  ·  N items  ·  Filters: …  ·  Sort: …" */
     private function meta(string $by, int $n, string $noun, array $filters, string $sort): string
     {
@@ -557,9 +639,9 @@ class PdfController
     private function wrap(string $s, float $size, bool $bold, float $max, int $maxLines): array
     {
         $lines = [];
-        foreach (preg_split('/\R/', trim($s)) as $para) {
+        foreach (preg_split('/\R/u', trim($s)) as $para) {          // /u: never cut inside a UTF-8 letter
             $line = '';
-            foreach (preg_split('/\s+/', trim($para)) as $word) {
+            foreach (preg_split('/\s+/u', trim($para)) as $word) {
                 $try = $line === '' ? $word : $line . ' ' . $word;
                 if ($this->width($try, $size, $bold) <= $max) {
                     $line = $try;

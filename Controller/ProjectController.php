@@ -253,7 +253,16 @@ class ProjectController extends AuthController
         $stmt->execute(['t' => $c['title'], 'd' => $c['description'] !== '' ? $c['description'] : null, 'g' => $c['governorate'],
                         'b' => $c['budget'], 'p' => $c['progress'], 's' => $c['status'],
                         'sd' => $c['start_date'] ?: null, 'pe' => $c['planned_end'] ?: null, 'img' => $image]);
+        $this->aiRefresh((int) $this->db->lastInsertId());
         return [];
+    }
+
+    /** Win Projects AI: recalculates the stored delay prediction of the project in the background (if the AI is installed). */
+    private function aiRefresh(int $projectId): void
+    {
+        if (class_exists('ProjectAiController')) {
+            ProjectAiController::onProjectChanged($projectId);
+        }
     }
 
     public function update(int $id, array $post, array $files): array
@@ -289,6 +298,7 @@ class ProjectController extends AuthController
         $stmt->execute(['t' => $c['title'], 'd' => $c['description'] !== '' ? $c['description'] : null, 'g' => $c['governorate'],
                         'b' => $c['budget'], 'p' => $c['progress'], 's' => $c['status'],
                         'sd' => $c['start_date'] ?: null, 'pe' => $c['planned_end'] ?: null, 'img' => $image, 'id' => $id]);
+        $this->aiRefresh($id);
         return [];
     }
 
@@ -328,6 +338,7 @@ class ProjectController extends AuthController
         if ($total === 0) {
             // last milestone removed: back to 0 % (a finished project keeps its 100 %)
             $this->db->prepare("UPDATE projects SET progress = 0 WHERE id = :id AND status <> 'DONE'")->execute(['id' => $projectId]);
+            $this->aiRefresh($projectId);
             return;
         }
         // progress = done / total · a Done project with an open milestone goes back to In progress ·
@@ -337,5 +348,6 @@ class ProjectController extends AuthController
                               WHEN :started = 1 AND status = 'PLANNED' THEN 'ACTIVE' ELSE status END
                 WHERE id = :id")
              ->execute(['p' => (int) round($done * 100 / $total), 'open1' => $done < $total ? 1 : 0, 'started' => $done > 0 ? 1 : 0, 'id' => $projectId]);
+        $this->aiRefresh($projectId);                    // every milestone change (admin or agent) ends here
     }
 }

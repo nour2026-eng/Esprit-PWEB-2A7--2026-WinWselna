@@ -42,7 +42,7 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
     </div>
   </div>
 
-  <div class="panel" data-table>
+  <div class="panel" data-table data-ai-url="<?= e(url('project_predict')) ?>" data-ai-csrf="<?= e($csrfToken) ?>">
     <!-- live search / filters / sort (common.js): no Apply button, no page reload -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_projects">
@@ -75,7 +75,7 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
             <td data-v="<?= e(mb_strtolower($p->getTitle())) ?>"><div class="who"><span class="thumb"><img src="<?= e(projectImage($p->getImageUrl())) ?>" alt=""></span><div class="who-txt"><b><?= e($p->getTitle()) ?></b><small><?= e($p->getGovernorate()) ?> · #<?= $p->getId() ?></small></div></div></td>
             <td data-v="<?= $p->getBudget() ?>"><?= e($money($p->getBudget())) ?></td>
             <td data-v="<?= $p->getProgress() ?>"><div class="cell-2" style="min-width:84px"><div class="mini-progress" style="min-width:84px"><div class="progress"><i data-v="<?= $p->getProgress() ?>"></i></div><b><?= $p->getProgress() ?>%</b></div><small><?= $p->getMilestonesDone() ?> / <?= $p->getMilestonesTotal() ?> milestones</small></div></td>
-            <td data-v="<?= e($p->getStatus()) ?>"><div class="cell-2"><span class="badge <?= $statusBadge[$p->getStatus()] ?? 'b-gray' ?>"><?= e($p->getStatusLabel()) ?></span><?php if ($p->isLate()): ?><small style="color:var(--red);font-weight:600">Late</small><?php endif; ?></div></td>
+            <td data-v="<?= e($p->getStatus()) ?>"><div class="cell-2"><span class="badge <?= $statusBadge[$p->getStatus()] ?? 'b-gray' ?>"><?= e($p->getStatusLabel()) ?></span><?php if ($p->isLate()): ?><small style="color:var(--red);font-weight:600">Late</small><?php endif; ?><button type="button" class="ai-btn" data-ai-risk="<?= $p->getId() ?>" title="Calculate this project's risk of delay with our AI model"><svg class="ico"><use href="img/icons.svg#i-chart"/></svg>AI risk</button></div></td>
             <td data-v="<?= e($p->getPlannedEnd() ?? '9999') ?>"><div class="cell-2"><span><?= e($fmtDate($p->getStartDate())) ?></span><small>→ <?= e($fmtDate($p->getPlannedEnd())) ?></small></div></td>
             <td><div class="row-actions">
               <a class="act view" title="Milestones of this project" href="<?= e(url('admin_milestones', ['project' => $p->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-flag"/></svg></a>
@@ -132,5 +132,6 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
 </div>
 
 <?php require __DIR__ . '/includes/scripts.php'; ?>
+<script src="js/ai-risk.js?v=<?= filemtime(__DIR__ . '/../js/ai-risk.js') ?>"></script>
 </body>
 </html>

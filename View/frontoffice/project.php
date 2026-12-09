@@ -2,8 +2,11 @@
 /**
  * View/frontoffice/project.php — public page of ONE project: key figures, description,
  * milestones timeline (joined data), open job offers of the project and its PDF sheet.
- * Expects: $project (?ProjectModel), $milestones (MilestoneModel[]), $jobs (array)
+ * Expects: $project (?ProjectModel), $milestones (MilestoneModel[]), $jobs (array),
+ *          AI: $aiTexts (ProjectAiTextModel[] "KIND-lang"), $csrfToken  (the delay risk is calculated on demand: js/ai-risk.js)
  */
+$aiTexts = $aiTexts ?? [];
+$firstText = $aiTexts['SUMMARY-en'] ?? (reset($aiTexts) ?: null);       // a text already written is shown at once
 $page = 'projects'; $title = $project ? $project->getTitle() : 'Project not found';
 $statusBadge = ['PLANNED' => 'b-info', 'ACTIVE' => 'b-warn', 'DONE' => 'b-ok'];
 $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : 'not set';
@@ -24,6 +27,7 @@ $nextDone = false;                      // the first milestone still to do is th
   <?php if (!$project): ?>
     <div class="empty m-projects"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-projects"/></svg></div><h3>Project not found</h3><p>This project does not exist or has been removed.</p><a class="btn btn-module btn-sm m-projects" href="<?= e(url('projects')) ?>">Back to the projects</a></div>
   <?php else: ?>
+  <?php require __DIR__ . '/includes/flash.php'; ?>
 
   <div class="card project-hero m-projects">
     <div class="ph-img"><img src="<?= e(projectImage($project->getImageUrl())) ?>" alt=""></div>
@@ -40,6 +44,89 @@ $nextDone = false;                      // the first milestone still to do is th
       <a class="btn btn-navy btn-sm" href="<?= e(url('project_pdf', ['id' => $project->getId()])) ?>" style="align-self:flex-start"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Download the project sheet (PDF)</a>
     </div>
   </div>
+
+  <!-- ===== AI insights: our delay-prediction model (Python) + AI summaries / reports (Groq) ===== -->
+  <section class="card ai-panel m-projects" aria-label="AI insights">
+    <!-- delay prediction ON DEMAND: button → POST project_predict → animated result (js/ai-risk.js) -->
+    <div class="ai-col ai-predict" data-ai-predict="<?= $project->getId() ?>" data-url="<?= e(url('project_predict')) ?>" data-csrf="<?= e($csrfToken) ?>" data-milestones="<?= $project->getMilestonesTotal() ?>">
+      <span class="kicker ai-kicker"><svg class="ico ico-sm"><use href="img/icons.svg#i-chart"/></svg>AI · Delay prediction</span>
+
+      <!-- 1. idle -->
+      <div class="aip-idle" data-step="idle">
+        <div class="aip-orb"><svg class="ico"><use href="img/icons.svg#i-chart"/></svg></div>
+        <p>Will this project finish on time? Our machine-learning model compares its progress, its milestones and the time already used with thousands of past projects.</p>
+        <button type="button" class="btn btn-primary aip-go" data-ai-go><svg class="ico ico-sm"><use href="img/icons.svg#i-chart"/></svg>Calculate the delay risk</button>
+      </div>
+
+      <!-- 2. analysing -->
+      <div class="aip-scan" data-step="scan" hidden>
+        <div class="aip-radar"><i></i><i></i><i></i></div>
+        <ul class="aip-steps">
+          <li>Reading <b data-ms>0</b> milestones and the project dates</li>
+          <li>Comparing time used and work done</li>
+          <li>Running the Random Forest (200 decision trees)</li>
+        </ul>
+        <div class="aip-bar"><i></i></div>
+      </div>
+
+      <!-- 3. result -->
+      <div class="aip-result" data-step="result" hidden>
+        <div class="aip-top">
+          <div class="aip-ring">
+            <svg viewBox="0 0 140 140" aria-hidden="true"><circle class="bg" cx="70" cy="70" r="58"/><circle class="fg" cx="70" cy="70" r="58" data-ring/></svg>
+            <div class="aip-num"><b data-num>0</b><span>%</span></div>
+          </div>
+          <div class="aip-verdict">
+            <b data-label></b>
+            <p data-end></p>
+          </div>
+        </div>
+        <h4 class="ai-sub" data-why-title hidden>Why?</h4>
+        <ul class="ai-factors" data-factors></ul>
+        <p class="muted ai-note" data-model></p>
+        <button type="button" class="btn btn-ghost btn-sm" data-ai-go><svg class="ico ico-sm"><use href="img/icons.svg#i-chart"/></svg>Calculate again</button>
+      </div>
+
+      <!-- message (finished project, missing dates, service off) -->
+      <div class="aip-msg" data-step="msg" hidden>
+        <p data-msg></p>
+        <button type="button" class="btn btn-ghost btn-sm" data-ai-go>Try again</button>
+      </div>
+    </div>
+
+    <div class="ai-col" data-ai data-id="<?= $project->getId() ?>" data-url="<?= e(url('project_ai')) ?>" data-csrf="<?= e($csrfToken) ?>">
+      <span class="kicker ai-kicker"><svg class="ico ico-sm"><use href="img/icons.svg#i-news"/></svg>AI · Summary &amp; report</span>
+      <?php if (!ProjectAiController::groqConfigured() && !$firstText): ?>
+        <p class="muted ai-note">The AI texts are not configured on this server yet (Groq API key missing).</p>
+      <?php else: ?>
+      <?php if (!ProjectAiController::groqConfigured()): ?>
+        <p class="muted ai-note">New AI texts cannot be written right now (Groq API key missing): the last saved text is shown.</p>
+      <?php else: ?>
+      <div class="ai-tools">
+        <select class="select" data-ai-lang aria-label="Language of the AI text">
+          <?php foreach (ProjectAiController::LANGS as $code => [$label]): ?><option value="<?= $code ?>" <?= $firstText && $firstText->getLang() === $code ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+        </select>
+        <button type="button" class="btn btn-teal btn-sm" data-ai-kind="summary"><svg class="ico ico-sm"><use href="img/icons.svg#i-chat"/></svg>Summary</button>
+        <button type="button" class="btn btn-navy btn-sm" data-ai-kind="report"><svg class="ico ico-sm"><use href="img/icons.svg#i-file"/></svg>Full report</button>
+        <?php if (AuthController::currentRole() === 'ADMIN'): ?>
+          <label class="check ai-force" title="Ask the AI for a new version even if the data did not change"><input type="checkbox" data-ai-force>New version</label>
+        <?php endif; ?>
+      </div>
+      <?php endif; ?>
+      <div class="ai-out" data-ai-out aria-live="polite"<?= $firstText ? ' lang="' . e($firstText->getLang()) . '" dir="' . ProjectAiController::LANGS[$firstText->getLang()][2] . '"' : '' ?>>
+        <?php if ($firstText): ?>
+          <?= ProjectAiController::toHtml($firstText->getContent()) ?>
+        <?php else: ?>
+          <p class="muted">Choose a language, then ask the AI for a short <b>summary</b> for citizens or a <b>full report</b> (situation, milestones, budget, risks, recommendations). It only uses this page's data.</p>
+        <?php endif; ?>
+      </div>
+      <div class="ai-meta">
+        <small class="muted" data-ai-meta><?= $firstText ? e('Written by ' . $firstText->getModel() . ' on ' . date('d M Y \a\t H:i', strtotime($firstText->getCreatedAt()))) : '' ?></small>
+        <a class="btn btn-ghost btn-sm" data-ai-pdf href="<?= $firstText && $firstText->getKind() === 'REPORT' && in_array($firstText->getLang(), ProjectAiController::PDF_LANGS, true) ? e(url('project_ai_pdf', ['id' => $project->getId(), 'lang' => $firstText->getLang()])) : '#' ?>"<?= $firstText && $firstText->getKind() === 'REPORT' && in_array($firstText->getLang(), ProjectAiController::PDF_LANGS, true) ? '' : ' hidden' ?>><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Report (PDF)</a>
+      </div>
+      <?php endif; ?>
+    </div>
+  </section>
 
   <div class="with-aside" style="margin-top:22px">
     <div class="card card-pad">
@@ -79,5 +166,7 @@ $nextDone = false;                      // the first milestone still to do is th
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
 <?php require __DIR__ . '/includes/scripts.php'; ?>
+<?php if ($project): ?><script src="js/project-ai.js?v=<?= filemtime(__DIR__ . '/../js/project-ai.js') ?>"></script>
+<script src="js/ai-risk.js?v=<?= filemtime(__DIR__ . '/../js/ai-risk.js') ?>"></script><?php endif; ?>
 </body>
 </html>

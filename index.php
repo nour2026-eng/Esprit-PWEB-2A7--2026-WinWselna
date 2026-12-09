@@ -52,6 +52,7 @@ require_once __DIR__ . '/Controller/PasswordResetController.php';
 require_once __DIR__ . '/Controller/FaceController.php';
 require_once __DIR__ . '/Controller/ProjectController.php';
 require_once __DIR__ . '/Controller/MilestoneController.php';
+require_once __DIR__ . '/Controller/ProjectAiController.php';
 require_once __DIR__ . '/Controller/JobOfferController.php';
 require_once __DIR__ . '/Controller/ApplicationController.php';
 require_once __DIR__ . '/Controller/EventController.php';          // Win Event (+ ParticipationController, EventNotifier)
@@ -671,6 +672,7 @@ switch ($action) {
     case 'projects':
         $filters = ProjectController::readFilters($_GET);
         $projects = (new ProjectController())->getProjects($filters);
+        (new ProjectAiController())->refresh(array_map(fn($p) => $p->getId(), $projects));   // AI: keep the stored risks up to date (not shown here)
         require __DIR__ . '/View/frontoffice/projects.php';
         break;
 
@@ -683,8 +685,123 @@ switch ($action) {
         if (!$project) {
             http_response_code(404);
         }
+        // AI: the stored delay risk is refreshed in the background (shown only after a click: project_predict)
+        //     + the texts already written by the AI
+        $aiTexts = [];
+        if ($project) {
+            $aiController = new ProjectAiController();
+            $aiController->refresh([$project->getId()]);
+            $aiTexts = $aiController->cachedTexts($project->getId());
+        }
         require __DIR__ . '/View/frontoffice/project.php';
         break;
+
+    // ---------------- AI delay prediction of ONE project, on demand (button), answered in JSON ----------------
+    case 'project_predict':
+        header('Content-Type: application/json; charset=utf-8');
+        $send = function (array $data, int $code = 200) {
+            http_response_code($code);
+            echo json_encode($data, JSON_UNESCAPED_UNICODE);
+            exit;
+        };
+        if (!$isPost) {
+            $send(['ok' => false, 'error' => 'POST only.'], 405);
+        }
+        if (!$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            $send(['ok' => false, 'error' => 'Invalid security token: reload the page and try again.'], 400);
+        }
+        $project = (new ProjectController())->getProject((int) ($_POST['id'] ?? 0));
+        if (!$project) {
+            $send(['ok' => false, 'error' => 'Unknown project.'], 404);
+        }
+        // the stored prediction (kept up to date in the background); "Calculate again" forces a new calculation
+        $aiController = new ProjectAiController();
+        $pr = $aiController->prediction($project->getId(), !empty($_POST['force']));
+        if ($pr === null) {
+            $send(['ok' => true, 'state' => 'offline', 'message' => AuthController::currentRole() === 'ADMIN'
+                ? 'The AI service is not running: start ai/start-ai.bat, then try again.'
+                : 'The AI prediction is not available right now. Please try again later.']);
+        }
+        if ($pr['state'] !== 'RISK') {
+            $send(['ok' => true, 'state' => $pr['state'] === 'DONE' ? 'done' : 'dates', 'message' => $pr['state'] === 'DONE'
+                ? 'Project finished: no delay risk.'
+                : 'A start date and a planned end date are needed to predict a delay for this project.']);
+        }
+        $info = $aiController->health();
+        $fmt = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '';
+        $send([
+            'ok'            => true,
+            'state'         => 'risk',
+            'computed'      => 'Calculated on ' . date('d M Y \a\t H:i', strtotime($pr['computed_at'])) . ($pr['fresh'] ? '' : ' (last known result: the AI service is off)'),
+            'risk'          => (int) round($pr['risk'] * 100),
+            'level'         => $pr['level'],
+            'label'         => ['low' => 'Low risk', 'medium' => 'Medium risk', 'high' => 'High risk'][$pr['level']] . ' of finishing late',
+            'delay_days'    => $pr['delay_days'],
+            'estimated_end' => $fmt($pr['estimated_end']),
+            'planned_end'   => $fmt($project->getPlannedEnd()),
+            'factors'       => array_map(fn($f) => ['label' => $f['label'], 'points' => (int) round($f['impact'] * 100)], $pr['factors']),
+            'milestones'    => $project->getMilestonesTotal(),
+            'model'         => $info ? 'Random Forest model (scikit-learn) trained on ' . ((int) $info['metrics']['train_size'] + (int) $info['metrics']['test_size'])
+                                     . ' simulated past projects · tested accuracy ' . (int) round($info['metrics']['accuracy'] * 100) . '% (ROC-AUC ' . $info['metrics']['roc_auc'] . '). An estimate, not a promise.' : '',
+        ]);
+
+    // ---------------- AI summary / report of a project (Groq), asked by the page in the background (JSON) ----------------
+    case 'project_ai':
+        header('Content-Type: application/json; charset=utf-8');
+        $reply = function (array $data, int $code = 200) {
+            http_response_code($code);
+            echo json_encode($data, JSON_UNESCAPED_UNICODE);
+            exit;
+        };
+        if (!$isPost) {
+            $reply(['ok' => false, 'error' => 'POST only.'], 405);
+        }
+        if (!$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            $reply(['ok' => false, 'error' => 'Invalid security token: reload the page and try again.'], 400);
+        }
+        $kind = ProjectAiController::KINDS[(string) ($_POST['kind'] ?? '')] ?? null;
+        $lang = (string) ($_POST['lang'] ?? '');
+        $project = (new ProjectController())->getProject((int) ($_POST['id'] ?? 0));
+        if (!$project || !$kind || !ProjectAiController::langOk($lang)) {
+            $reply(['ok' => false, 'error' => 'Unknown project, text type or language.'], 400);
+        }
+        $aiController = new ProjectAiController();
+        $milestones = (new MilestoneController())->getForProject($project->getId());
+        $prediction = $aiController->prediction($project->getId());     // final stored risk of our model, always given to Groq
+        $force = !empty($_POST['force']) && AuthController::currentRole() === 'ADMIN';   // "Regenerate": admins only
+        $res = $aiController->generate($project, $milestones, $prediction, $kind, $lang, $force);
+        if (isset($res['error'])) {
+            $reply(['ok' => false, 'error' => $res['error']], 200);
+        }
+        $t = $res['text'];
+        $reply([
+            'ok'      => true,
+            'html'    => ProjectAiController::toHtml($t->getContent()),
+            'lang'    => $lang,
+            'dir'     => ProjectAiController::LANGS[$lang][2],
+            'cached'  => $res['cached'],
+            'meta'    => 'Written by ' . $t->getModel() . ' on ' . date('d M Y \a\t H:i', strtotime($t->getCreatedAt())) . ($res['cached'] ? ' (saved copy, data unchanged)' : ''),
+            'pdf'     => $kind === 'REPORT' && in_array($lang, ProjectAiController::PDF_LANGS, true) ? url('project_ai_pdf', ['id' => $project->getId(), 'lang' => $lang]) : null,
+        ]);
+
+    // ---------------- AI report of a project as a PDF (English / French: the PDF fonts have no Arabic letters) ----------------
+    case 'project_ai_pdf':
+        $project = (new ProjectController())->getProject((int) ($_GET['id'] ?? 0));
+        $lang = (string) ($_GET['lang'] ?? 'en');
+        if (!$project) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        $aiController = new ProjectAiController();
+        $report = in_array($lang, ProjectAiController::PDF_LANGS, true) ? $aiController->cachedText($project->getId(), 'REPORT', $lang) : null;
+        if (!$report) {
+            flash('error', 'Generate the AI report in English or French first, then download it.');
+            go('project', ['id' => $project->getId()]);
+        }
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->projectAiReport($project, $report, $aiController->prediction($project->getId()), ProjectAiController::LANGS[$lang][1]);
+        exit;
 
     // ---------------- Public PDF sheet of one project ----------------
     case 'project_pdf':
@@ -709,6 +826,7 @@ switch ($action) {
         foreach ($projects as $p) {
             $linked[$p->getId()] = $projectController->linkedCounts($p->getId());
         }
+        (new ProjectAiController())->refresh(array_map(fn($p) => $p->getId(), $projects));   // AI: stored risks kept up to date (shown on click)
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);

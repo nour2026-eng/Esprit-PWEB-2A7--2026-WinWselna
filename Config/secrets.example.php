@@ -19,3 +19,7 @@ define('FACEPP_API_SECRET', '');
 // define('TWILIO_SID', '');
 // define('TWILIO_TOKEN', '');
 // define('SMS_FROM', '+15005550006'); // your Twilio number
+
+// Win Projects AI — Groq (console.groq.com → API Keys → Create API Key, free): AI summaries and reports
+define('GROQ_API_KEY', '');
+// define('GROQ_MODEL', 'openai/gpt-oss-120b');       // optional: preferred Groq chat model (default; others are tried if retired)

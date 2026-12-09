@@ -1,0 +1,2 @@
+# The AI folder holds Python code and the trained model: never served by Apache.
+Require all denied
