@@ -19,7 +19,7 @@ require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/CategoryController.php';
 require_once dirname(__DIR__) . '/Model/ArticleModel.php';
 
-class ArticleController extends AuthController
+class ArticleController extends AuthController 
 {
     /** Back-office sorts: key in the URL => [label, ORDER BY] (whitelist) */
     public const SORTS = [
