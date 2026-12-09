@@ -92,7 +92,7 @@ $page = 'events'; $title = $event->getTitle();
           <?php if ($myReg->isAttended()): ?>
             <span class="badge b-ok">Checked in<?= $myReg->getCheckedInAt() ? ' at ' . e(date('H:i', strtotime($myReg->getCheckedInAt()))) : '' ?></span>
           <?php else: ?>
-            <p class="muted" style="font-size:13px;margin:6px 0 10px">Show this QR code at the entrance (on your phone or printed). It was also sent to <?= e($user->getEmail()) ?>.</p>
+            <p class="muted" style="font-size:13px;margin:6px 0 10px">Show this QR code at the entrance (on your phone or printed).</p>
           <?php endif; ?>
           <div class="ev-actions" style="margin:8px 0 0">
             <a class="btn btn-primary btn-sm" href="<?= e(url('event_ticket', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Ticket (PDF)</a>

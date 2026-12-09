@@ -55,13 +55,13 @@ class EventNotifier
             return;
         }
         $this->notifications->add($p->getUserId(), 'REGISTERED', 'Registration confirmed',
-            'You are registered to "' . $p->getEventTitle() . '". Your ticket with its QR code was sent by mail and can be downloaded.', $link);
+            'You are registered to "' . $p->getEventTitle() . '". Your ticket with its QR code is ready on the event page.', $link);
         $this->mail($p, 'Your ticket — ' . $p->getEventTitle(), 'Your registration is confirmed',
             '<p>Hello ' . e($p->getUserName()) . ',</p><p>You are registered to <b>' . e($p->getEventTitle()) . '</b>'
             . ($p->getSeats() > 1 ? ' with ' . ($p->getSeats() - 1) . ' guest(s)' : '') . '. See you there!</p>'
             . $this->eventFacts($p) . '<p><b>Your ticket is attached (PDF).</b> Show its QR code at the entrance: it confirms your attendance.</p>', true);
         $this->sms($p, 'registration confirmed for "' . $this->short($p) . '", ' . $this->when($p) . ', ' . $p->getEventPlace()
-            . '. ' . $this->seatsText($p) . 'Ticket ' . EventDocuments::prettyCode((string) $p->getTicketCode()) . ' (QR code sent by mail).');
+            . '. ' . $this->seatsText($p) . 'Ticket ' . EventDocuments::prettyCode((string) $p->getTicketCode()) . ' (QR code on the event page).');
     }
 
     /** @param int[] $participationIds groups that just got their places from the waiting list */
@@ -80,7 +80,7 @@ class EventNotifier
                 . 'so you are now <b>registered</b>' . ($p->getSeats() > 1 ? ' with your ' . ($p->getSeats() - 1) . ' guest(s)' : '') . '.</p>'
                 . $this->eventFacts($p) . '<p><b>Your ticket is attached (PDF).</b> If you cannot come any more, please cancel on the website so the next citizen gets the place.</p>', true);
             $this->sms($p, 'good news! A place was freed: you are now registered to "' . $this->short($p) . '", ' . $this->when($p) . ', '
-                . $p->getEventPlace() . '. Ticket ' . EventDocuments::prettyCode((string) $p->getTicketCode()) . ' (QR code sent by mail).');
+                . $p->getEventPlace() . '. Ticket ' . EventDocuments::prettyCode((string) $p->getTicketCode()) . ' (QR code on the event page).');
         }
     }
 

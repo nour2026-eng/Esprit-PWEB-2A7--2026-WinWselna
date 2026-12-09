@@ -1167,7 +1167,7 @@ switch ($action) {
             go('admin_event_stats');
         }
         $count = (new EventNotifier())->sendDueReminders();
-        flash('success', $count > 0 ? "$count reminder(s) sent (site + mail)." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
+        flash('success', $count > 0 ? "$count reminder(s) sent (site + SMS)." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
         go('admin_event_stats');
 
     default:
