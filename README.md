@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Views/assets/img/logo.svg" alt="Win Wselna? logo" width="110">
+  <img src="View/img/logo.svg" alt="Win Wselna? logo" width="110">
 </p>
 
 # Win Wselna? – Citizen Platform for Public Services
@@ -107,48 +107,31 @@ The project follows the **MVC (Model – View – Controller)** pattern.
 
 ```
 winwselna/
-├── index.php               # single entry point (front controller / router): index.php?action=...
-├── routes.php              # table of the routes: action → [Controller, method]
-├── Config/
-│   └── database.php        # constants (site, mails, SMS), PDO connection (singleton), helpers
-├── Controllers/
-│   ├── Controller.php      # base of the pages: render() = page + layout
-│   ├── AdminController.php # base of the back-office pages: checks the session and the role
-│   ├── AuthController.php · UserController.php · StatsController.php · ErrorController.php
-│   ├── event/              # Win Event logic (CRUD + business rules, no page):
-│   │                       #   EventController · ParticipationController · InvitationController · NotificationController
-│   ├── frontoffice/        # one controller per website page
-│   │   └── event/          #   EventsController (list, details, form, ticket, certificate…)
-│   └── backoffice/         # one controller per dashboard page
-│       └── event/          #   AdminEvents · AdminParticipations · AdminCheckin · AdminEventStats
-├── Models/
-│   ├── UserModel.php
-│   └── event/              # EventModel · ParticipationModel · GuestModel · InvitationModel · NotificationModel
-├── Services/
-│   └── event/              # tools of Win Event: EventNotifier (site + mail + SMS), Mailer, SmsSender,
-│                           #   QrCode, PdfDocument, EventDocuments (ticket and certificate PDF)
-├── Views/                  # user interface (opening Views/ lists only frontoffice/ and backoffice/)
-│   ├── assets/             # css/ · js/ · img/ · lib/ (jsQR: QR scanner with the webcam)
-│   ├── frontoffice/
-│   │   ├── includes/       # shared blocks: head, spinner, navbar, footer, flash, scripts
-│   │   └── pages/          # home, news, projects, reclamations, transport, jobs, login, register, account…
-│   │       └── event/      #   events (list) · event (details + ticket) · event-join (form) · event-action (buttons)
-│   ├── backoffice/
-│   │   ├── partials/       # shared blocks: head, sidebar, header, footer, scripts
-│   │   └── pages/          # dashboard, users, profile + one page per module entity
-│   │       └── event/      #   events · participations · checkin (QR scan) · statistics
+├── index.php               # single entry point (front controller): index.php?action=...
+├── Config/                 # database.php (constants, PDO singleton, helpers) · secrets.example.php → secrets.php (private keys, git-ignored)
+├── Controller/             # AuthController · UserController · StatsController · one controller per entity (all the business logic)
+│   └── event/              # Win Event tools: EventNotifier (site + mail + SMS), Mailer, SmsSender, QrCode, PdfDocument, EventDocuments
+├── Model/                  # UserModel (attributes, getters/setters only)
+├── View/                   # user interface (opening View/ lists only frontoffice/ and backoffice/)
+│   ├── frontoffice/        # website: home, news, projects, reclamations, transport, events, jobs, login, register, account
+│   │   └── includes/       # shared parts: head, spinner, navbar, footer, flash, scripts
+│   ├── backoffice/         # dashboard, users, profile + one page per module entity
+│   │   └── includes/       # shared parts: head, sidebar, topbar, footer, scripts
 │   ├── errors/             # 403 (access denied) · 404 (page not found)
-│   ├── layout.php          # front-office layout: head, spinner, navbar, $content, footer, scripts
-│   └── layout_admin.php    # back-office layout: head, sidebar, header, $content, footer, scripts
-├── cron/send_reminders.php # optional scheduled task: reminders of the day before
-├── storage/                # generated files (not public): mails/*.eml, sms/*.txt
-├── winwselna.sql           # THE whole database in one file: 17 tables + team accounts + Win Event demo
+│   ├── css/                # common.css (design system) · style.css (front) · admin.css (back)
+│   ├── js/                 # common.js · main.js (front) · admin.js (back)
+│   ├── img/                # logo, icons, illustrations
+│   └── lib/                # third-party libraries
+├── cron/                   # send_reminders.php (Win Event reminders from a scheduled task, command line only)
+├── storage/                # mails / SMS saved by Win Event (git-ignored, denied by .htaccess)
+├── winwselna.sql           # database schema (16 tables, foreign keys)
+├── winwselna-event-demo.sql # optional Win Event demo data
 └── README.md
 ```
 
-**Template integration.** The common blocks are written once in `includes/` (front) and `partials/` (back). Each layout (`layout.php`, `layout_admin.php`) assembles them in the right order with `require` and injects the page content (`$content`) in the middle. Pages in `pages/` contain only their own HTML and set `$title` and `$currentPage` (so the navbar / sidebar highlights the active link). The base `Controller::render($view, $data)` captures the page in `$content`, then includes the matching layout.
+**Template integration.** Every page assembles the common blocks (`head`, `spinner`, `navbar`, `footer`, `scripts`) with `require_once`. Each page sets a `$page` variable so the navbar highlights the active link.
 
-**Database (17 tables: 12 for the 6 modules, users, password_resets, and 3 more for Win Event: participation_guests, event_invitations, notifications).**
+**Database (13 tables).**
 
 ```
 users ─┬─< reclamations >─┬─ projects ─┬─< milestones
@@ -226,8 +209,7 @@ Developed at **Esprit School of Engineering – Tunisia**
 3. **Create the database:**
    * open [http://localhost/phpmyadmin](http://localhost/phpmyadmin)
    * click **Import**, choose `winwselna.sql`, then click **Go**
-   * the `winwselna` database is created with its 17 tables, all foreign keys and the Win Event demo data
-   * ⚠ importing it again re-creates every table (the data you added is replaced)
+   * the `winwselna` database is created with its 13 empty tables and all foreign keys
 4. **Configure the connection** in `Config/` (host `localhost`, user `root`, empty password by default on XAMPP, database `winwselna`).
 
 ---
@@ -238,26 +220,90 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 
 | Page | URL |
 |---|---|
-| Choose a space (lists `frontoffice/` and `backoffice/`) | [http://localhost/winwselna/](http://localhost/winwselna/) → `Views/` |
-| Website (front office) | [http://localhost/winwselna/Views/frontoffice/](http://localhost/winwselna/Views/frontoffice/) |
-| Back office (login required) | [http://localhost/winwselna/Views/backoffice/](http://localhost/winwselna/Views/backoffice/) |
+| Project folder (lists `View/` and `index.php`, no redirect) | [http://localhost/winwselna/](http://localhost/winwselna/) |
+| Website home page | [http://localhost/winwselna/index.php](http://localhost/winwselna/index.php) |
+| Website (front office) | [http://localhost/winwselna/View/frontoffice/](http://localhost/winwselna/View/frontoffice/) |
+| Back office (login required) | [http://localhost/winwselna/View/backoffice/](http://localhost/winwselna/View/backoffice/) |
 | Log in (every role) | [http://localhost/winwselna/index.php?action=login](http://localhost/winwselna/index.php?action=login) |
 | Sign up | [http://localhost/winwselna/index.php?action=register](http://localhost/winwselna/index.php?action=register) |
-| Dashboard (admin / agent) | [http://localhost/winwselna/index.php?action=admin](http://localhost/winwselna/index.php?action=admin) |
+| Agent space (agent) | [http://localhost/winwselna/index.php?action=agent](http://localhost/winwselna/index.php?action=agent) |
+| Dashboard (admin) | [http://localhost/winwselna/index.php?action=admin](http://localhost/winwselna/index.php?action=admin) |
 
-* **One login page for everyone.** After login the role stored in the database decides where the user goes: `ADMIN` and `AGENT` → dashboard, `CLIENT` → website and "My space".
+* **One login page for everyone.** After login the role stored in the database decides where the user goes: `ADMIN` → dashboard, `AGENT` → "Agent space" on the website, `CLIENT` → website and "My space".
 * **First administrator:** sign up normally (the role is always `CLIENT`), then in phpMyAdmin set `role = 'ADMIN'` for that user in the `users` table and log in again. That admin can then create agents and other admins in **Users & roles**.
-* **Access rules:** an agent sees the dashboard, milestones, reclamations and tickets; only an admin manages users and the other modules. Any other page answers **403 Access denied**.
+* **Access rules:** the dashboard is for administrators only (users and every module). Agents work from their **Agent space** on the website: reclamations to answer, tickets to check on board, milestones to follow, and their own profile. Any other page answers **403 Access denied**.
 * **Security:** passwords hashed with `password_hash()`, prepared statements (PDO), CSRF token on every form, `session_regenerate_id()` at login, session cookie `HttpOnly` + `SameSite=Lax`, 30-minute inactivity timeout, security headers (CSP, X-Frame-Options…), view files not reachable directly.
 * PHP pages must be opened through Apache (`http://localhost/...`), not by double-clicking the file.
 
-### Win Event module (events, waiting list, QR tickets, reminders, statistics)
+### Win Projects (Project → Milestone)
 
-1. Database: import **`winwselna.sql`** (one file: structure + demo data). Demo accounts `admin@demo.tn`, `sarra@demo.tn`… password `Demo1234`; the fixed ticket numbers to test the check-in are listed at the top of the file. Import it again at any time to get a fresh demo.
-2. **Mails** (`Config/database.php`): by default `MAIL_TRANSPORT = 'file'`: every mail (confirmation, ticket PDF, waiting list, place freed, reminder, event canceled, invitation) is saved in `storage/mails/*.eml` — open it with Outlook / Thunderbird. Set `'smtp'` + `SMTP_USER` / `SMTP_PASS` (e.g. a Gmail app password) to really send them.
-3. **SMS** (`Config/database.php`): the same messages (confirmation with the ticket number, waiting list, place freed, reminder the day before, event canceled) are sent by SMS to the phone typed in the registration form (Tunisian number, normalised to `+216XXXXXXXX`). By default `SMS_TRANSPORT = 'file'`: every SMS is saved in `storage/sms/*.txt`. Set `'twilio'` + `TWILIO_SID` / `TWILIO_TOKEN` / `SMS_FROM` (your Twilio number; a free trial only sends to verified numbers) to really send them, or `'off'` to disable SMS.
-4. **Reminders** of the day before are sent automatically while the site is used (checked every 10 minutes), with the **Send due reminders now** button (Back office → Win Event → Statistics), or by a scheduled task running `php cron/send_reminders.php`.
-5. **Scanning tickets:** Back office → Win Event → **Check-in (scan)** uses the webcam (`Views/assets/lib/jsQR.js`, Apache-2.0). To scan with a phone camera, start the site on the network (`php -S 0.0.0.0:8000`) and set `APP_URL` to the address of the PC (e.g. `http://192.168.1.20:8000/`) so the QR codes point to it.
+| Who | Page | What |
+|---|---|---|
+| Everyone | `index.php?action=projects` | Project cards with live search, status / governorate filters and sort (no page reload) |
+| Everyone | `index.php?action=project&id=N` | Key figures, description, milestones timeline, open jobs of the project, **PDF project sheet** |
+| Admin | `index.php?action=admin_projects` | Projects CRUD (photo upload), live search / filters / sort, **Export PDF** of the list |
+| Admin | `index.php?action=admin_milestones` | Milestones CRUD joined with their project, done / to do toggle, filters (project, state), **Export PDF** |
+| Agent | Agent space → *Milestones* | "Mark as done" |
+
+* **Progress is computed from the milestones** (done ÷ total) after every change; without milestones the admin types it. A project can only be *Done* at 100 %.
+* Input checks (browser **and** server): title 5–150 characters, governorate from the list, budget 1 000 – 999 999 999 999 TND, progress 0–100, planned end ≥ start date, description ≤ 3 000 characters, photo JPG/PNG/WEBP ≤ 2 MB; a milestone's due date must stay between its project's start and planned end.
+* Deleting a project also deletes its milestones and job offers; articles, reclamations, transport lines and events only lose the link (the confirm dialog says how many).
+
+### Password reset by email
+
+"Forgot password?" on the login page → enter the account email → a 6-digit code is emailed (valid 15 min, 5 tries) → enter it with the new password twice. The email is sent from a Gmail account through Gmail's SMTP server with a Google **App password** (no extra library).
+
+1. Use a Gmail account for the team (e.g. a dedicated one) and open [myaccount.google.com/security](https://myaccount.google.com/security).
+2. Turn on **2-Step Verification** (App passwords only exist when it is on).
+3. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), type a name such as `Win Wselna`, click **Create** and copy the 16-character password.
+4. Copy `Config/secrets.example.php` to `Config/secrets.php` and fill `MAIL_USERNAME` (the Gmail address) and `MAIL_PASSWORD` (the App password).
+5. `Config/secrets.php` is listed in `.gitignore`: it stays on your computer and is never pushed. If a password ever leaks, delete it on the App passwords page and create a new one.
+
+### Profile photo & face login
+
+Every role (client, agent, admin) can add, replace or remove a **profile photo** from their profile page (`users.image`, JPG/PNG/WEBP, 2 MB max). Photos are stored in `uploads/users/` (blocked by `.htaccess`, ignored by Git) and only shown to their owner and to administrators.
+
+**Log in with my face** (login page): email + a photo taken by the camera → compared on the server with the profile photo by the [Face++](https://www.faceplusplus.com/) *Compare* API → same session as a password login. 5 attempts per 10 minutes; the camera photo is never stored.
+
+1. Create a free account on [console.faceplusplus.com/register](https://console.faceplusplus.com/register) and confirm your email.
+2. In the console: **Apps → API Key → Get API Key**, choose **Free** and create the key.
+3. Copy the **API Key** and **API Secret** into `Config/secrets.php` (`FACEPP_API_KEY`, `FACEPP_API_SECRET`).
+4. The free key uses the international server `api-us.faceplusplus.com` (already set in `Config/database.php`). Strictness: `FACE_THRESHOLD` (`1e-3` lenient, `1e-4` balanced, `1e-5` strict).
+
+> Face login compares two photos only: it does not detect a printed photo held in front of the camera, so the password stays the main way to log in.
+
+### Win Jobs (job offers → applications)
+
+| Who | Route | What |
+|---|---|---|
+| Everyone | `?action=jobs` · `?action=job&id=…` | Offers whose deadline is not passed (search, contract, governorate, sort) and the detail of an offer |
+| Client | `?action=job_apply&id=…` (POST) | Apply with a **CV (PDF, 2 MB max)** + a motivation (20–2000 characters) |
+| Client | "My space" → *My activity* | View my CV, **edit** (motivation, new CV) or **cancel** an application while it is *Sent* |
+| Admin | `?action=admin_job_offers` | Create / edit / delete offers (project, CDD/CDI, 1–500 positions, salary 460–99 999 TND, deadline today or later) |
+| Admin | `?action=admin_applications[&offer_id=…]` | Applications of every offer or one offer: view the CV, accept, refuse, set back to *Sent*, delete |
+
+* An offer is **open** while its deadline is today or later **and** accepted applications < positions. Accepting is refused when every position is filled; positions can never be set below the accepted applications.
+* One application per offer per client (`UNIQUE` key). Agents and admins cannot apply.
+* CVs are checked on the server (`.pdf` extension, content starting with `%PDF-`, MIME `application/pdf`, 2 MB), stored under a random name in `uploads/cvs/` (blocked by `.htaccess`, ignored by Git) and only sent by `?action=job_cv&id=…` to the owner or an admin. Deleting an offer, an application or cancelling also deletes the CV files.
+* Job offers need an existing project: projects are only read from **Win Projects**.
+
+### Win Event (events → participations, waiting list, QR tickets, reminders, statistics)
+
+| Who | Route | What |
+|---|---|---|
+| Everyone | `?action=events` · `?action=event&id=…` | Upcoming / past events (search, type), details, places left, waiting list size |
+| Client | `?action=event_join&id=…` → `event_register` (POST) | Registration **form** (phone, note, accessibility, up to 3 guests): a place, or the **waiting list** when the group does not fit |
+| Client | `event_cancel` · `event_invite` · `event_invitation_decline` (POST) | Cancel my registration (places go to the waiting list), invite someone by email, decline an invitation |
+| Client | `?action=event_ticket&id=…` · `?action=event_certificate&id=…` | My **ticket** (PDF with QR code) · my **certificate** of participation (only once attendance is confirmed) |
+| Admin | `?action=admin_events` | Create / edit / cancel / delete events (project, date ≥ 1 h from now, capacity 1–5000, no two events at the same place < 2 h apart) |
+| Admin | `?action=admin_participations[&event=…]` | Participants (guests, notes), confirm attendance, **CSV** sign-in sheet |
+| Admin | `?action=admin_checkin` · `?action=admin_event_stats` | **Check-in** by scanning the QR ticket (webcam, `View/lib/jsQR.js`, Apache-2.0) · statistics + *Send due reminders now* |
+
+1. Optional demo data: import **`winwselna-event-demo.sql`** after `winwselna.sql` (accounts `admin@demo.tn`, `sarra@demo.tn`… password `Demo1234`; fixed ticket numbers listed at the top of the file).
+2. **Mails**: by default `MAIL_TRANSPORT = 'file'`: every event mail (ticket PDF, waiting list, place freed, reminder, event canceled, invitation) is saved in `storage/mails/*.eml`. Add `define('MAIL_TRANSPORT', 'smtp');` in `Config/secrets.php` to really send them with the Gmail account `MAIL_USERNAME` / `MAIL_PASSWORD`.
+3. **SMS**: same messages saved in `storage/sms/*.txt` (`SMS_TRANSPORT = 'file'`). `'twilio'` + `TWILIO_SID` / `TWILIO_TOKEN` / `SMS_FROM` in `Config/secrets.php` really sends them; `'off'` disables SMS.
+4. **Reminders** of the day before are sent automatically while the site is used (checked every 10 minutes), by the *Send due reminders now* button, or by a scheduled task running `php cron/send_reminders.php` (set `APP_URL` for the links).
+5. **Scanning with a phone**: set `APP_URL` to the address of the PC (e.g. `http://192.168.1.20/winwselna/`) so the QR codes point to it.
 
 ---
 
@@ -279,7 +325,7 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
    ```
 5. Open a **Pull Request** describing what you changed.
 
-Each team member works on the branch of their own module; changes to shared files (`includes/`, `partials/`, `css/common.css`, `User`) are discussed with the team first.
+Each team member works on the branch of their own module; changes to shared files (`includes/`, `css/common.css`, `User`) are discussed with the team first.
 
 ---
 

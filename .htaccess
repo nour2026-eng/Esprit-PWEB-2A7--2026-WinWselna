@@ -1,0 +1,14 @@
+# ------------------------------------------------------------------
+# Project root — http://localhost/winwselna/ lists EVERY file and folder of the project (no automatic redirect).
+# The website itself starts at index.php (e.g. index.php?action=home).
+# ------------------------------------------------------------------
+Options +Indexes
+DirectoryIndex disabled
+# ShowForbidden: protected folders (Config, Controller, Model, uploads) are listed too; opening them still answers 403
+IndexOptions FancyIndexing HTMLTable SuppressDescription SuppressLastModified SuppressSize NameWidth=* ShowForbidden FoldersFirst
+# forget XAMPP's default hidden list (it hides README*), then hide only the Git folder and this file
+IndexIgnoreReset ON
+IndexIgnore .git .htaccess
+
+# The Git folder is never served (its history could contain old private keys)
+RedirectMatch 404 /\.git(/|$)

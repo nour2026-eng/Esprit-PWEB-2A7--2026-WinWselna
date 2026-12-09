@@ -1,10 +1,19 @@
+# Private keys of each computer (Gmail App password, Face++ key) — copy Config/secrets.example.php instead
+Config/secrets.php
+
+# Profile photos uploaded by users (personal data, used for face login)
+uploads/users/*
+!uploads/users/.htaccess
+
+# Project photos uploaded by the administrators
+uploads/projects/*
+!uploads/projects/.htaccess
+
+# CVs uploaded with the job applications (personal data, Win Jobs)
+uploads/cvs/*
+!uploads/cvs/.htaccess
+
 # Files generated while the site runs (Win Event): mails, SMS, reminder throttle
 storage/mails/
 storage/sms/
 storage/reminders.last
-
-# Editors / OS
-.vscode/
-.idea/
-Thumbs.db
-.DS_Store

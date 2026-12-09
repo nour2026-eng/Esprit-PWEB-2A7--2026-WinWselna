@@ -1,0 +1,21 @@
+<?php
+/**
+ * Config/secrets.example.php — TEMPLATE of the private keys (this file IS pushed, with empty values).
+ * 1. Copy it to Config/secrets.php (that copy is in .gitignore and never pushed)
+ * 2. Fill in your own values. An empty value simply disables the feature.
+ */
+
+// Gmail account that sends the password-reset codes (Google App password, 16 characters)
+define('MAIL_USERNAME', '');   // e.g. 'winwselna.team@gmail.com'
+define('MAIL_PASSWORD', '');   // e.g. 'abcd efgh ijkl mnop'
+
+// Face++ (faceplusplus.com → Console → API Key) — face login
+define('FACEPP_API_KEY', '');
+define('FACEPP_API_SECRET', '');
+
+// Win Event (optional — defaults in Config/database.php keep mails and SMS in storage/, offline)
+// define('MAIL_TRANSPORT', 'smtp');   // also send the event mails (ticket PDF attached) with the Gmail account above
+// define('SMS_TRANSPORT', 'twilio');  // also send the event SMS with Twilio (twilio.com → Account SID / Auth Token)
+// define('TWILIO_SID', '');
+// define('TWILIO_TOKEN', '');
+// define('SMS_FROM', '+15005550006'); // your Twilio number

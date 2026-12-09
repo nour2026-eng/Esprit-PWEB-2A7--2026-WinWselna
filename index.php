@@ -6,14 +6,7 @@
  */
 declare(strict_types=1);
 
-// --------------------------------------------------------------
-// 0. No action given (e.g. http://localhost/winwselna/) → no page is shown directly:
-//    the visitor is sent to Views/, which only lists the frontoffice/ and backoffice/ folders.
-// --------------------------------------------------------------
-if (!isset($_GET['action'])) {
-    header('Location: Views/');
-    exit;
-}
+// http://localhost/winwselna/ shows the folder list (.htaccess); index.php without ?action= opens the home page.
 
 // --------------------------------------------------------------
 // 1. Secure session configuration (ini_set BEFORE session_start)
@@ -44,39 +37,1153 @@ $_SESSION['last_activity'] = time();
 header('X-Frame-Options: DENY');                                   // anti clickjacking
 header('X-Content-Type-Options: nosniff');                         // no MIME sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');   // camera only for face login, on this site
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
      . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
      . "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
 
 // --------------------------------------------------------------
-// 4. Routing: index.php?action=KEY → controller found in routes.php
+// 4. Controllers
 // --------------------------------------------------------------
-// Loads a class from its file the first time it is used: new EventModel() → Models/event/EventModel.php
-// Every module keeps its files in its own sub-folder (event/ = Win Event) of Controllers, Models, Services.
-spl_autoload_register(function (string $class): void {
-    foreach ([
-        'Controllers', 'Controllers/frontoffice', 'Controllers/backoffice',      // shared + page controllers
-        'Controllers/event', 'Controllers/frontoffice/event', 'Controllers/backoffice/event',   // Win Event
-        'Models', 'Models/event',
-        'Services/event',
-    ] as $dir) {
-        $file = __DIR__ . '/' . $dir . '/' . $class . '.php';
-        if (is_file($file)) {
-            require_once $file;
-            return;
-        }
-    }
-});
+require_once __DIR__ . '/Controller/AuthController.php';
+require_once __DIR__ . '/Controller/UserController.php';
+require_once __DIR__ . '/Controller/StatsController.php';
+require_once __DIR__ . '/Controller/PasswordResetController.php';
+require_once __DIR__ . '/Controller/FaceController.php';
+require_once __DIR__ . '/Controller/ProjectController.php';
+require_once __DIR__ . '/Controller/MilestoneController.php';
+require_once __DIR__ . '/Controller/JobOfferController.php';
+require_once __DIR__ . '/Controller/ApplicationController.php';
+require_once __DIR__ . '/Controller/EventController.php';          // Win Event (+ ParticipationController, EventNotifier)
+require_once __DIR__ . '/Controller/InvitationController.php';
+require_once __DIR__ . '/Controller/NotificationController.php';
+
+$authController = new AuthController();
+$authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
+$csrfToken = $authController->getCsrfToken();
+$isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$governorates = AuthController::GOVERNORATES;
 
 // Win Event: the reminders of the day before are sent automatically (checked at most every 10 minutes;
 // a scheduled task can also run cron/send_reminders.php)
 EventNotifier::remindersIfDue();
 
-$routes = require __DIR__ . '/routes.php';
-$action = (string) $_GET['action'];
+/** Redirect helper */
+function go(string $action, array $params = [], string $tab = ''): void
+{
+    // $tab: id of a tab to open on arrival (e.g. "t-milestones" → index.php?action=agent#t-milestones)
+    header('Location: ' . url($action, $params) . ($tab !== '' && preg_match('/^[a-z0-9-]+$/', $tab) ? '#' . $tab : ''));
+    exit;
+}
 
-// Unknown action → 404 page
-[$controllerClass, $method] = $routes[$action] ?? [ErrorController::class, 'notFound'];
+// ---------------- Win Event helpers ----------------
+/** Logged-in viewer (or null) + his registrations: [user, eventId => ParticipationModel (not canceled), all of them]. */
+function eventViewer(AuthController $auth): array
+{
+    if (!AuthController::isAuthenticated()) {
+        return [null, [], []];
+    }
+    $user = $auth->currentUser();
+    $mine = $user->getRole() === 'CLIENT' ? (new ParticipationController())->getForUser($user->getId()) : [];
+    $map = [];
+    foreach ($mine as $p) {
+        if ($p->getStatus() !== 'CANCELED') {
+            $map[$p->getEventId()] = $p;
+        }
+    }
+    return [$user, $map, $mine];
+}
 
-$controller = new $controllerClass();   // back-office controllers check the role here (AdminController)
-$controller->$method();
+/** Back to the page an event form came from (details page or list). */
+function eventBack(int $eventId): void
+{
+    if (($_POST['from'] ?? $_GET['from'] ?? 'event') === 'event' && $eventId > 0) {
+        go('event', ['id' => $eventId]);
+    }
+    go('events');
+}
+
+/** Every action of a citizen on Win Event: logged in, CLIENT role, and for a POST a valid CSRF token. */
+function eventClient(AuthController $auth, int $eventId, bool $post = true): UserModel
+{
+    if (!AuthController::isAuthenticated()) {
+        flash('error', 'Please log in to take part in an event.');
+        go('login');
+    }
+    $user = $auth->currentUser();
+    if ($user->getRole() !== 'CLIENT') {
+        flash('error', 'Registrations and invitations are reserved to citizen (client) accounts.');
+        eventBack($eventId);
+    }
+    if ($post && (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !$auth->verifyCsrfToken($_POST['csrf_token'] ?? null))) {
+        flash('error', 'Invalid security token. Please try again.');
+        eventBack($eventId);
+    }
+    return $user;
+}
+
+// Back-office pages that only render their template for now (each module owner connects them later)
+$adminModulePages = [
+    'admin_categories'     => ['file' => 'categories.php',     'roles' => ['ADMIN']],
+    'admin_articles'       => ['file' => 'articles.php',       'roles' => ['ADMIN']],
+    'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN']],
+    'admin_lines'          => ['file' => 'lines.php',          'roles' => ['ADMIN']],
+    'admin_tickets'        => ['file' => 'tickets.php',        'roles' => ['ADMIN']],
+    'admin_job_offers'     => ['file' => 'job-offers.php',     'roles' => ['ADMIN']],
+    'admin_applications'   => ['file' => 'applications.php',   'roles' => ['ADMIN']],
+];
+// Public pages of the site (no login needed to read them)
+$publicPages = ['news', 'article', 'reclamations', 'transport'];
+
+// --------------------------------------------------------------
+// 5. Routing
+// --------------------------------------------------------------
+$action = (string) ($_GET['action'] ?? 'home');
+
+switch ($action) {
+
+    // ---------------- HOME (public) ----------------
+    case 'home':
+        $home = (new StatsController())->home();
+        require __DIR__ . '/View/frontoffice/home.php';
+        break;
+
+    // ---------------- REGISTER (Create) ----------------
+    case 'register':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        $errors = [];
+        $old = [];
+        if ($isPost) {
+            $errors = $authController->register($_POST);
+            $old = ['full_name' => $_POST['full_name'] ?? '', 'email' => $_POST['email'] ?? '',
+                    'phone' => $_POST['phone'] ?? '', 'governorate' => $_POST['governorate'] ?? ''];
+            if (!$errors) {
+                flash('success', 'Account created successfully, you can now log in.');
+                go('login', ['registered' => 1]);
+            }
+        }
+        require __DIR__ . '/View/frontoffice/register.php';
+        break;
+
+    // ---------------- LOGIN (one login page for every role) ----------------
+    case 'login':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        $errors = [];
+        $old = [];
+        // banned popup: wrong attempt to log in, or logged out because an admin banned the account
+        $bannedPopup = !empty($_SESSION['banned_popup']);
+        unset($_SESSION['banned_popup']);
+        if ($isPost) {
+            $errors = $authController->login($_POST);
+            $old = ['email' => $_POST['email'] ?? ''];
+            if (!$errors) {
+                // Win Event: a ticket QR code scanned with a phone that was not logged in → back to the check-in page
+                $next = $_SESSION['after_login'] ?? null;
+                unset($_SESSION['after_login']);
+                if ($next && ($_SESSION['role'] ?? '') === 'ADMIN') {
+                    go('admin_checkin', $next);
+                }
+                // role read from the database → admin to the dashboard, agent to the agent space, client to the site
+                go(AuthController::homeFor($_SESSION['role'] ?? null));
+            }
+            $bannedPopup = isset($errors['banned']);
+        }
+        $csrfToken = $authController->getCsrfToken();
+        require __DIR__ . '/View/frontoffice/login.php';
+        break;
+
+    // ---------------- FACE LOGIN: email + camera photo compared with the profile photo (Face++) ----------------
+    case 'face_login':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        $errors = [];
+        $old = [];
+        $bannedPopup = false;
+        if ($isPost) {
+            $errors = (new FaceController())->faceLogin($_POST);
+            $old = ['email' => $_POST['email'] ?? ''];
+            if (!$errors) {
+                flash('success', 'Welcome back, ' . explode(' ', $_SESSION['full_name'] ?? '')[0] . '! You are logged in with your face.');
+                go(AuthController::homeFor($_SESSION['role'] ?? null));
+            }
+            $bannedPopup = isset($errors['banned']);
+        }
+        $csrfToken = $authController->getCsrfToken();
+        $faceReady = FaceController::isConfigured();
+        require __DIR__ . '/View/frontoffice/face-login.php';
+        break;
+
+    // ---------------- PROFILE PHOTO: show (owner or admin) / upload / delete (every role) ----------------
+    case 'user_photo':
+        AuthController::requireAuth();
+        (new FaceController())->streamPhoto((int) ($_GET['id'] ?? 0));
+        break;
+
+    case 'profile_photo':
+    case 'profile_photo_delete':
+        AuthController::requireAuth();
+        $user = $authController->currentUser();
+        $back = AuthController::spaceFor(AuthController::currentRole());
+        if (!$isPost) {
+            go($back);
+        }
+        $faceController = new FaceController();
+        // a file bigger than post_max_size empties $_POST: handled as "too big" instead of "bad token"
+        if ($action === 'profile_photo' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['photo' => 'The photo must be smaller than 2 MB.'];
+        } elseif ($action === 'profile_photo') {
+            $errors = $faceController->savePhoto($user, $_POST, $_FILES);
+        } else {
+            $errors = $faceController->deletePhoto($user, $_POST);
+        }
+        $_SESSION['open_tab'] = 'profile_update';
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            flash('error', reset($errors));
+        } else {
+            flash('success', $action === 'profile_photo' ? 'Your profile photo has been updated.' : 'Your profile photo has been removed.');
+        }
+        go($back);
+
+    // ---------------- FORGOT PASSWORD: step 1, email → 6-digit code sent by Gmail ----------------
+    case 'forgot_password':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        $errors = [];
+        $old = [];
+        $bannedPopup = false;
+        if ($isPost) {
+            $errors = (new PasswordResetController())->requestCode($_POST);
+            $old = ['email' => $_POST['email'] ?? ''];
+            if (!$errors) {
+                flash('success', 'A 6-digit code has been sent to your email address.');
+                go('reset_password');
+            }
+            $bannedPopup = isset($errors['banned']);
+            // a code was already sent a moment ago → continue to step 2
+            if (isset($errors['form']) && !empty($_SESSION['reset_user_id']) && str_contains($errors['form'], 'less than a minute')) {
+                flash('error', $errors['form']);
+                go('reset_password');
+            }
+        }
+        require __DIR__ . '/View/frontoffice/forgot-password.php';
+        break;
+
+    // ---------------- FORGOT PASSWORD: step 2, the code received by email ----------------
+    case 'reset_password':
+    case 'reset_resend':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        if (empty($_SESSION['reset_user_id'])) {
+            flash('error', 'Enter your email first to receive a code.');
+            go('forgot_password');
+        }
+        $resetController = new PasswordResetController();
+        $errors = [];
+        if ($isPost && $action === 'reset_resend') {
+            $errors = $resetController->resendCode($_POST);
+            flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'A new code has been sent to your email address.');
+            go('reset_password');
+        }
+        if ($isPost) {
+            $errors = $resetController->verifyCode($_POST);
+            if (!$errors) {
+                flash('success', 'Code confirmed. You can now choose your new password.');
+                go('new_password');                          // the next page opens ONLY with a correct code
+            }
+        }
+        $maskedEmail = $_SESSION['reset_email'] ?? '';
+        require __DIR__ . '/View/frontoffice/reset-password.php';
+        break;
+
+    // ---------------- FORGOT PASSWORD: step 3, new password twice (only after a correct code) ----------------
+    case 'new_password':
+        if (AuthController::isAuthenticated()) {
+            go(AuthController::homeFor(AuthController::currentRole()));
+        }
+        if (!PasswordResetController::isVerified()) {
+            if (!empty($_SESSION['reset_user_id'])) {
+                flash('error', 'Enter the code received by email first.');
+                go('reset_password');
+            }
+            flash('error', 'Enter your email first to receive a code.');
+            go('forgot_password');
+        }
+        $errors = [];
+        if ($isPost) {
+            $errors = (new PasswordResetController())->setNewPassword($_POST);
+            if (!$errors) {
+                flash('success', 'Your password has been reset. You can now log in with your new password.');
+                go('login');
+            }
+            if (isset($errors['expired'])) {
+                flash('error', $errors['expired']);
+                go('forgot_password');
+            }
+        }
+        require __DIR__ . '/View/frontoffice/new-password.php';
+        break;
+
+    // ---------------- LOGOUT ----------------
+    case 'logout':
+        $authController->logout();
+        session_start();
+        flash('success', 'You have been logged out.');
+        go('login');
+
+    // ---------------- MY SPACE (client: Read own account + activity) ----------------
+    case 'account':
+        AuthController::requireAuth();
+        if (AuthController::isStaff()) {
+            go(AuthController::spaceFor(AuthController::currentRole()));
+        }
+        $user = $authController->currentUser();
+        $activity = (new StatsController())->mySpace($user->getId());
+        $myApplications = (new ApplicationController())->getForUser($user->getId());   // Win Jobs: CV link, edit, cancel
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        $openTab = $_SESSION['open_tab'] ?? '';
+        $openApp = (int) ($_SESSION['open_app'] ?? 0);                                // application whose edit form failed
+        unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab'], $_SESSION['open_app']);
+        require __DIR__ . '/View/frontoffice/account.php';
+        break;
+
+    // ---------------- PROFILE: Update / change password / Delete (every role) ----------------
+    case 'profile_update':
+    case 'password_update':
+    case 'account_delete':
+        AuthController::requireAuth();
+        $user = $authController->currentUser();
+        $back = AuthController::spaceFor(AuthController::currentRole());
+        if (!$isPost) {
+            go($back);
+        }
+        if ($action === 'profile_update') {
+            $errors = $authController->updateProfile($user, $_POST);
+            $ok = 'Your profile has been updated.';
+        } elseif ($action === 'password_update') {
+            $errors = $authController->changePassword($user, $_POST);
+            $ok = 'Your password has been changed.';
+        } else {
+            $errors = $authController->deleteAccount($user, $_POST);
+            if (!$errors) {
+                session_start();
+                flash('success', 'Your account has been deleted. Goodbye!');
+                go('home');
+            }
+            $ok = '';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, array_flip(['password', 'password_confirm', 'current_password', 'new_password', 'new_password_confirm', 'delete_password', 'csrf_token']));
+            $_SESSION['open_tab'] = $action;
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go($back);
+
+    // ---------------- AGENT SPACE (AGENT only, on the website) ----------------
+    case 'agent':
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'The agent space is reserved to municipal agents: please log in first.');
+            go('login');
+        }
+        AuthController::requireRole(['AGENT']);
+        $user = $authController->currentUser();
+        $work = (new StatsController())->agentSpace($user->getId());
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        $openTab = $_SESSION['open_tab'] ?? '';
+        unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab']);
+        require __DIR__ . '/View/frontoffice/agent.php';
+        break;
+
+    // ---------------- DASHBOARD (ADMIN only) ----------------
+    case 'admin':
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'The back office is reserved to administrators: please log in first.');
+            go('login');
+        }
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $stats = (new StatsController())->dashboard();
+        require __DIR__ . '/View/backoffice/dashboard.php';
+        break;
+
+    // ---------------- ADMIN PROFILE (ADMIN only) ----------------
+    case 'admin_profile':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        $openTab = $_SESSION['open_tab'] ?? '';
+        unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab']);
+        require __DIR__ . '/View/backoffice/profile.php';
+        break;
+
+    // ---------------- USERS: Read / search (ADMIN only) ----------------
+    case 'admin_users':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $userController = new UserController();
+        $filters = UserController::readFilters($_GET);
+        $users = $userController->getUsers($filters);
+        $counts = ['ALL' => $userController->countAllUsers(), 'CLIENT' => $userController->countByRole('CLIENT'),
+                   'AGENT' => $userController->countByRole('AGENT'), 'ADMIN' => $userController->countByRole('ADMIN'),
+                   'BANNED' => $userController->countBanned()];
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/users.php';
+        break;
+
+    // ---------------- USERS: export the (filtered, sorted) list as a PDF file (ADMIN only) ----------------
+    case 'admin_users_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = UserController::readFilters($_GET);
+        $users = (new UserController())->getUsers($filters);
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->usersReport($users, $filters, $user->getFullName());
+        exit;
+
+    // ---------------- USERS: Create / Update / Delete (ADMIN only, POST) ----------------
+    case 'admin_user_save':
+    case 'admin_user_delete':
+    case 'admin_user_ban':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_users');
+        }
+        $userController = new UserController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_user_delete') {
+            $errors = $userController->delete($id, $_POST, $user->getId());
+            $ok = 'The account has been deleted.';
+        } elseif ($action === 'admin_user_ban') {
+            $errors = $userController->setBanned($id, $_POST, $user->getId());
+            $ok = ($_POST['ban'] ?? '') === '1' ? 'The account has been banned: this user can no longer log in.' : 'The account has been unbanned.';
+            $_POST['delete'] = 1;                         // like delete: a failed ban must not re-open the edit form
+        } elseif ($id > 0) {
+            $errors = $userController->update($id, $_POST, $user->getId());
+            $ok = 'The account has been updated.';
+        } else {
+            $errors = $userController->create($_POST);
+            $ok = 'The account has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, array_flip(['password', 'password_confirm', 'csrf_token']));
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_users');
+
+    // ==============================================================
+    // WIN PROJECTS — projects (entity 1) → milestones (entity 2)
+    // ==============================================================
+
+    // ---------------- Public list + search / filters / sort ----------------
+    case 'projects':
+        $filters = ProjectController::readFilters($_GET);
+        $projects = (new ProjectController())->getProjects($filters);
+        require __DIR__ . '/View/frontoffice/projects.php';
+        break;
+
+    // ---------------- Public project page: details + milestones timeline + open jobs ----------------
+    case 'project':
+        $projectController = new ProjectController();
+        $project = $projectController->getProject((int) ($_GET['id'] ?? 0));
+        $milestones = $project ? (new MilestoneController())->getForProject($project->getId()) : [];
+        $jobs = $project ? $projectController->openJobs($project->getId()) : [];
+        if (!$project) {
+            http_response_code(404);
+        }
+        require __DIR__ . '/View/frontoffice/project.php';
+        break;
+
+    // ---------------- Public PDF sheet of one project ----------------
+    case 'project_pdf':
+        $project = (new ProjectController())->getProject((int) ($_GET['id'] ?? 0));
+        if (!$project) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->projectSheet($project, (new MilestoneController())->getForProject($project->getId()));
+        exit;
+
+    // ---------------- ADMIN: projects list (Read) ----------------
+    case 'admin_projects':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = ProjectController::readFilters($_GET);
+        $projectController = new ProjectController();
+        $projects = $projectController->getProjects($filters);
+        $linked = [];
+        foreach ($projects as $p) {
+            $linked[$p->getId()] = $projectController->linkedCounts($p->getId());
+        }
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/projects.php';
+        break;
+
+    // ---------------- ADMIN: projects Create / Update / Delete (POST) ----------------
+    case 'admin_project_save':
+    case 'admin_project_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_projects');
+        }
+        $projectController = new ProjectController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_project_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['image' => 'The photo must be smaller than 2 MB.'];     // file bigger than post_max_size
+        } elseif ($action === 'admin_project_delete') {
+            $errors = $projectController->delete($id, $_POST);
+            $ok = 'The project has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $projectController->update($id, $_POST, $_FILES);
+            $ok = 'The project has been updated.';
+        } else {
+            $errors = $projectController->create($_POST, $_FILES);
+            $ok = 'The project has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'admin_project_delete' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_projects');
+
+    // ---------------- ADMIN: milestones list (Read, joined with projects) ----------------
+    case 'admin_milestones':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = MilestoneController::readFilters($_GET);
+        $milestones = (new MilestoneController())->getMilestones($filters);
+        $projectOptions = (new ProjectController())->getForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/milestones.php';
+        break;
+
+    // ---------------- ADMIN: milestones Create / Update / Delete / done toggle (POST) ----------------
+    case 'admin_milestone_save':
+    case 'admin_milestone_delete':
+    case 'admin_milestone_toggle':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_milestones');
+        }
+        $milestoneController = new MilestoneController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_milestone_delete') {
+            $errors = $milestoneController->delete($id, $_POST);
+            $ok = 'The milestone has been deleted.';
+        } elseif ($action === 'admin_milestone_toggle') {
+            $done = ($_POST['done'] ?? '') === '1';
+            $errors = $milestoneController->setDone($id, $done, $_POST);
+            $ok = $done ? 'Milestone marked as done: the project progress has been updated.' : 'Milestone set back to "to do".';
+        } elseif ($id > 0) {
+            $errors = $milestoneController->update($id, $_POST);
+            $ok = 'The milestone has been updated.';
+        } else {
+            $errors = $milestoneController->create($_POST);
+            $ok = 'The milestone has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'admin_milestone_save' ? array_diff_key($_POST, ['csrf_token' => 1]) : ['delete' => 1];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_milestones');
+
+    // ---------------- ADMIN: PDF exports (exactly the filtered / sorted list) ----------------
+    case 'admin_projects_pdf':
+    case 'admin_milestones_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        require_once __DIR__ . '/Controller/PdfController.php';
+        if ($action === 'admin_projects_pdf') {
+            $filters = ProjectController::readFilters($_GET);
+            (new PdfController())->projectsReport((new ProjectController())->getProjects($filters), $filters, $user->getFullName());
+        } else {
+            $filters = MilestoneController::readFilters($_GET);
+            (new PdfController())->milestonesReport((new MilestoneController())->getMilestones($filters), $filters, $user->getFullName());
+        }
+        exit;
+
+    // ---------------- AGENT: mark a milestone as done (agent space) ----------------
+    case 'agent_milestone_done':
+        AuthController::requireRole(['AGENT']);
+        if ($isPost) {
+            $errors = (new MilestoneController())->setDone((int) ($_POST['id'] ?? 0), true, $_POST);
+            flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'Milestone marked as done: the project progress has been updated.');
+        }
+        go('agent', [], 't-milestones');
+
+    // ==============================================================
+    // WIN JOBS — job offers (entity 1) and applications (entity 2)
+    // ==============================================================
+
+    // ---------------- JOBS: Read / search / filter (public) ----------------
+    case 'jobs':
+        $filters = JobOfferController::readFrontFilters($_GET);
+        $offers = (new JobOfferController())->getOpenOffers($filters);
+        require __DIR__ . '/View/frontoffice/jobs.php';
+        break;
+
+    // ---------------- JOB DETAIL + apply form / status of my application (public) ----------------
+    case 'job':
+        $offer = (new JobOfferController())->getOffer((int) ($_GET['id'] ?? 0));
+        if (!$offer) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        $myApplication = null;
+        if (AuthController::currentRole() === 'CLIENT') {
+            $myApplication = (new ApplicationController())->getForUserAndOffer((int) $_SESSION['user_id'], $offer->getId());
+        }
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/job.php';
+        break;
+
+    // ---------------- APPLY: Create an application (CLIENT only, POST + CV upload) ----------------
+    case 'job_apply':
+        $offerId = (int) ($_GET['id'] ?? 0);
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'Please log in to apply.');
+            go('login');
+        }
+        AuthController::requireRole(['CLIENT']);
+        if (!$isPost) {
+            go('job', ['id' => $offerId]);
+        }
+        $user = $authController->currentUser();
+        // a file bigger than post_max_size empties $_POST: handled as "CV too big" instead of "bad token"
+        if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['cv' => 'Your CV must be a PDF of 2 MB maximum.'];
+        } else {
+            $errors = (new ApplicationController())->apply($user, $offerId, $_POST, $_FILES);
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = ['motivation' => (string) ($_POST['motivation'] ?? '')];
+            flash('error', reset($errors));
+        } else {
+            flash('success', 'Your application has been sent.');
+        }
+        go('job', ['id' => $offerId]);
+
+    // ---------------- MY APPLICATION: Update / Cancel while SENT (CLIENT only, POST) ----------------
+    case 'job_application_update':
+    case 'job_application_cancel':
+        AuthController::requireRole(['CLIENT']);
+        if (!$isPost) {
+            go('account');
+        }
+        $user = $authController->currentUser();
+        $appId = (int) ($_POST['id'] ?? 0);
+        $applicationController = new ApplicationController();
+        if ($action === 'job_application_update' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['cv' => 'Your CV must be a PDF of 2 MB maximum.'];
+            $appId = (int) ($_GET['id'] ?? 0);
+        } elseif ($action === 'job_application_update') {
+            $errors = $applicationController->updateOwn($user, $appId, $_POST, $_FILES);
+        } else {
+            $errors = $applicationController->cancelOwn($user, $appId, $_POST);
+        }
+        $_SESSION['open_tab'] = 'job_application';
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            if ($action === 'job_application_update') {
+                $_SESSION['form_old'] = ['motivation' => (string) ($_POST['motivation'] ?? '')];
+                $_SESSION['open_app'] = $appId;
+            }
+            flash('error', reset($errors));
+        } else {
+            flash('success', $action === 'job_application_update' ? 'Your application has been updated.' : 'Your application has been cancelled.');
+        }
+        go('account');
+
+    // ---------------- CV: sent only to its owner or to an admin ----------------
+    case 'job_cv':
+        AuthController::requireAuth();
+        (new ApplicationController())->streamCv((int) ($_GET['id'] ?? 0));
+        break;
+
+    // ---------------- JOB OFFERS: Read / search / filter / sort (ADMIN only) ----------------
+    case 'admin_job_offers':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $jobOfferController = new JobOfferController();
+        $filters = JobOfferController::readFilters($_GET);
+        $offers = $jobOfferController->getOffers($filters);
+        $counts = $jobOfferController->getCounts();
+        $projects = $jobOfferController->getProjectsForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/job-offers.php';
+        break;
+
+    // ---------------- JOB OFFERS / APPLICATIONS: export the (filtered, sorted) list as a PDF file (ADMIN only) ----------------
+    case 'admin_job_offers_pdf':
+    case 'admin_applications_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        require_once __DIR__ . '/Controller/PdfController.php';
+        if ($action === 'admin_job_offers_pdf') {
+            $jobOfferController = new JobOfferController();
+            $filters = JobOfferController::readFilters($_GET);
+            (new PdfController())->jobOffersReport($jobOfferController->getOffers($filters), $filters,
+                $jobOfferController->getProjectsForSelect(), $user->getFullName());
+        } else {
+            $filters = ApplicationController::readFilters($_GET);
+            (new PdfController())->applicationsReport((new ApplicationController())->getForAdmin($filters), $filters,
+                (new JobOfferController())->getOffersForSelect(), $user->getFullName());
+        }
+        exit;
+
+    // ---------------- JOB OFFERS: Create / Update / Delete (ADMIN only, POST) ----------------
+    case 'admin_job_offer_save':
+    case 'admin_job_offer_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_job_offers');
+        }
+        $jobOfferController = new JobOfferController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_job_offer_delete') {
+            $errors = $jobOfferController->delete($id, $_POST);
+            $ok = 'The job offer has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $jobOfferController->update($id, $_POST);
+            $ok = 'The job offer has been updated.';
+        } else {
+            $errors = $jobOfferController->create($_POST);
+            $ok = 'The job offer has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_job_offers');
+
+    // ---------------- APPLICATIONS: Read / filter (all offers or one offer) (ADMIN only) ----------------
+    case 'admin_applications':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $applicationController = new ApplicationController();
+        $filters = ApplicationController::readFilters($_GET);
+        $applications = $applicationController->getForAdmin($filters);
+        $counts = $applicationController->getCounts($filters['offer_id'] !== '' ? (int) $filters['offer_id'] : null);
+        $offerOptions = (new JobOfferController())->getOffersForSelect();
+        require __DIR__ . '/View/backoffice/applications.php';
+        break;
+
+    // ---------------- APPLICATIONS: accept / refuse / back to sent, Delete (ADMIN only, POST) ----------------
+    case 'admin_application_status':
+    case 'admin_application_delete':
+        AuthController::requireRole(['ADMIN']);
+        $backOffer = (int) ($_POST['back_offer'] ?? 0);
+        $back = $backOffer > 0 ? ['offer_id' => $backOffer] : [];
+        if (!$isPost) {
+            go('admin_applications', $back);
+        }
+        $applicationController = new ApplicationController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_application_delete') {
+            $errors = $applicationController->delete($id, $_POST);
+            $ok = 'The application has been deleted.';
+        } else {
+            $status = (string) ($_POST['status'] ?? '');
+            $errors = $applicationController->setStatus($id, $status, $_POST);
+            $ok = ['OK' => 'The application has been accepted.', 'REFUSED' => 'The application has been refused.',
+                   'SENT' => 'The application is back to "Sent".'][$status] ?? '';
+        }
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : $ok);
+        go('admin_applications', $back);
+
+    // ==============================================================
+    // WIN EVENT — events (entity 1) → participations (entity 2)
+    // ==============================================================
+
+    // ---------------- EVENTS: browse (public) + my notifications, invitations and registrations (client) ----------------
+    case 'events':
+        $filters = [
+            'q'      => trim((string) ($_GET['q'] ?? '')),
+            'type'   => (string) ($_GET['type'] ?? ''),
+            'period' => ($_GET['period'] ?? '') === 'past' ? 'past' : 'upcoming',
+        ];
+        [$user, $myMap, $mine] = eventViewer($authController);
+        $isClient = $user && $user->getRole() === 'CLIENT';
+        $invitations = $isClient
+            ? array_values(array_filter((new InvitationController())->getReceived($user->getEmail()), fn($i) => $i->isOpen()))
+            : [];
+        $notificationController = new NotificationController();
+        $notifications = $isClient ? $notificationController->getForUser($user->getId()) : [];
+        $unread = $isClient ? $notificationController->unreadCount($user->getId()) : 0;
+        $events = (new EventController())->getEvents($filters);
+        require __DIR__ . '/View/frontoffice/events.php';
+        break;
+
+    // ---------------- EVENT DETAILS + my registration / ticket + invite form ----------------
+    case 'event':
+        $event = (new EventController())->findById((int) ($_GET['id'] ?? 0));
+        if (!$event) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        [$user, $myMap] = eventViewer($authController);
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        $isClient = $user && $user->getRole() === 'CLIENT';
+        $invitationController = new InvitationController();
+        $received = $isClient ? array_values(array_filter($invitationController->getReceived($user->getEmail()), fn($i) => $i->getEventId() === $event->getId())) : [];
+        $invitation = $received[0] ?? null;
+        $sent = $isClient ? $invitationController->getSent($user->getId(), $event->getId()) : [];
+        $mine = $myMap[$event->getId()] ?? null;
+        // A9 — the QR code of my ticket, drawn in SVG by the server (no JavaScript, no external service)
+        $ticketQr = $mine && $mine->hasTicket() ? QrCode::svg(EventDocuments::ticketUrl($mine), 168) : '';
+        require __DIR__ . '/View/frontoffice/event.php';
+        break;
+
+    // ---------------- REGISTRATION FORM (CLIENT): a place or the waiting list ----------------
+    case 'event_join':
+        $eventId = (int) ($_GET['id'] ?? 0);
+        $user = eventClient($authController, $eventId, false);
+        $event = (new EventController())->findById($eventId);
+        if (!$event) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        [, $myMap] = eventViewer($authController);
+        if (isset($myMap[$eventId])) {
+            flash('error', 'You are already registered to this event.');
+            go('event', ['id' => $eventId]);
+        }
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/event-join.php';
+        break;
+
+    // ---------------- REGISTER: Create a participation (Check capacity → ACTIVE or WAITLIST) (CLIENT, POST) ----------------
+    case 'event_register':
+        $eventId = (int) ($_POST['event_id'] ?? 0);
+        $user = eventClient($authController, $eventId);
+        [$errors, $status] = (new ParticipationController())->register($eventId, $user, $_POST);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+            go('event_join', ['id' => $eventId]);
+        }
+        flash('success', $status === 'WAITLIST'
+            ? 'The event is full: you are on the waiting list. You will get your place(s) automatically when they are freed.'
+            : 'You are registered! See you there.');
+        go('event', ['id' => $eventId]);
+
+    // ---------------- CANCEL my registration (and my guests') (CLIENT, POST) ----------------
+    case 'event_cancel':
+        $eventId = (int) ($_POST['event_id'] ?? 0);
+        $user = eventClient($authController, $eventId);
+        [$errors] = (new ParticipationController())->cancel((int) ($_POST['participation_id'] ?? 0), $user->getId());
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'Your registration has been canceled.');
+        eventBack($eventId);
+
+    // ---------------- INVITE someone by email (CLIENT, POST) ----------------
+    case 'event_invite':
+        $eventId = (int) ($_POST['event_id'] ?? 0);
+        $user = eventClient($authController, $eventId);
+        $errors = (new InvitationController())->invite($eventId, $user, $_POST);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', 'Invitation saved: ' . trim((string) ($_POST['invitee_email'] ?? '')) . ' received it by mail and will see it on the Win Event page.');
+        }
+        go('event', ['id' => $eventId]);
+
+    // ---------------- DECLINE an invitation (CLIENT, POST) ----------------
+    case 'event_invitation_decline':
+        $eventId = (int) ($_POST['event_id'] ?? 0);
+        $user = eventClient($authController, $eventId);
+        $errors = (new InvitationController())->decline((int) ($_POST['invitation_id'] ?? 0), $user);
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'Invitation declined.');
+        eventBack($eventId);
+
+    // ---------------- MY TICKET (PDF + QR code) / MY CERTIFICATE (PDF, only when attendance was confirmed) ----------------
+    case 'event_ticket':
+    case 'event_certificate':
+        $user = eventClient($authController, 0, false);
+        $p = (new ParticipationController())->findById((int) ($_GET['id'] ?? 0));
+        if (!$p || $p->getUserId() !== $user->getId()) {            // a citizen only downloads HIS documents
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        if ($action === 'event_ticket') {
+            if (!$p->hasTicket()) {
+                flash('error', $p->getStatus() === 'WAITLIST'
+                    ? 'You are on the waiting list: your ticket will be sent as soon as you get a place.'
+                    : 'This registration has no valid ticket (canceled registration or canceled event).');
+                go('event', ['id' => $p->getEventId()]);
+            }
+            EventDocuments::ticket($p)->output('ticket-' . $p->getEventId() . '-' . $p->getId() . '.pdf', isset($_GET['view']));
+            exit;
+        }
+        if (!$p->canGetCertificate()) {
+            flash('error', 'The certificate of participation is delivered only once your attendance has been confirmed at the event.');
+            go('event', ['id' => $p->getEventId()]);
+        }
+        $event = (new EventController())->findById($p->getEventId());
+        EventDocuments::certificate($p, $event ? $event->getType() : '')->output('certificate-' . $p->getEventId() . '-' . $p->getId() . '.pdf');
+        exit;
+
+    // ---------------- NOTIFICATIONS: mark all mine as read (CLIENT, POST) ----------------
+    case 'notifications_read':
+        $user = eventClient($authController, 0);
+        (new NotificationController())->markAllRead($user->getId());
+        go('events');
+
+    // ---------------- ADMIN: events list (Read + search / filters + indicators) ----------------
+    case 'admin_events':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $eventController = new EventController();
+        $filters = [
+            'q'      => trim((string) ($_GET['q'] ?? '')),
+            'type'   => (string) ($_GET['type'] ?? ''),
+            'period' => in_array($_GET['period'] ?? '', ['upcoming', 'past'], true) ? $_GET['period'] : '',
+            'status' => (string) ($_GET['status'] ?? ''),
+        ];
+        $events = $eventController->getEvents($filters);
+        $stats = $eventController->getStats();
+        $projects = $eventController->getProjects();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/events.php';
+        break;
+
+    // ---------------- ADMIN: events Create / Update / Delete / Cancel (POST) ----------------
+    case 'admin_event_save':
+    case 'admin_event_delete':
+    case 'admin_event_cancel':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_events');
+        }
+        if (!$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_events');
+        }
+        $eventController = new EventController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_event_delete') {
+            $errors = $eventController->delete($id);
+            $ok = 'The event and its registrations have been deleted.';
+        } elseif ($action === 'admin_event_cancel') {
+            // the event is kept (history, statistics), every registration is canceled and each citizen is notified
+            [$errors, $count] = $eventController->cancel($id);
+            $ok = "The event has been canceled ($count registration(s) canceled).";
+        } elseif ($id > 0) {
+            // update() also gives the new places to the waiting list when the capacity grows (A1 / A8)
+            [$errors, $promoted] = $eventController->update($id, $_POST);
+            $ok = 'The event has been updated.' . ($promoted ? " $promoted citizen(s) of the waiting list got a place." : '');
+        } else {
+            $errors = $eventController->create($_POST);
+            $ok = 'The event has been created.';
+        }
+        if ($errors) {
+            if ($action === 'admin_event_save') {               // only a failed save re-opens the form with its values
+                $_SESSION['form_errors'] = $errors;
+                $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            }
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_events');
+
+    // ---------------- ADMIN: participations list (Read, JOIN events + users), filter by event ----------------
+    case 'admin_participations':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $eventController = new EventController();
+        $filters = [
+            'event_id' => (int) ($_GET['event'] ?? 0),
+            'status'   => (string) ($_GET['status'] ?? ''),
+            'q'        => trim((string) ($_GET['q'] ?? '')),
+        ];
+        $participations = (new ParticipationController())->getParticipations($filters);
+        $events = $eventController->getEvents();
+        $selected = $filters['event_id'] ? $eventController->findById($filters['event_id']) : null;
+        $stats = $eventController->getStats();
+        require __DIR__ . '/View/backoffice/participations.php';
+        break;
+
+    // ---------------- ADMIN: confirm attendance by hand (Update, POST) ----------------
+    case 'admin_participation_attendance':
+        AuthController::requireRole(['ADMIN']);
+        $back = array_filter(['event' => (int) ($_POST['event'] ?? 0)]);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_participations', $back);
+        }
+        $attended = ($_POST['attended'] ?? '') === '1';
+        $errors = (new ParticipationController())->setAttendance((int) ($_POST['id'] ?? 0), $attended);
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : ($attended ? 'Attendance confirmed.' : 'Marked as absent.'));
+        go('admin_participations', $back);
+
+    // ---------------- ADMIN: CSV sign-in sheet of one event ----------------
+    case 'admin_participations_export':
+        AuthController::requireRole(['ADMIN']);
+        $event = (new EventController())->findById((int) ($_GET['event'] ?? 0));
+        if (!$event) {
+            flash('error', 'Choose an event to export its participant list.');
+            go('admin_participations');
+        }
+        $name = 'participants-event-' . $event->getId() . '-' . date('Ymd', strtotime($event->getEventDate())) . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");                       // UTF-8 BOM: accents shown correctly in Excel
+        fputcsv($out, [$event->getTitle() . ' — ' . date('d/m/Y H:i', strtotime($event->getEventDate())) . ' — ' . $event->getPlace()], ';');
+        foreach ((new ParticipationController())->exportRows($event->getId()) as $row) {
+            // a cell starting with = + - @ would be read as a formula by Excel (CSV injection): prefix it
+            fputcsv($out, array_map(fn($v) => preg_match('/^[=+\-@]/', (string) $v) ? "'" . $v : $v, $row), ';');
+        }
+        fclose($out);
+        exit;
+
+    // ---------------- ADMIN: check-in at the entrance (scan of the QR ticket) ----------------
+    case 'admin_checkin':
+        if (!AuthController::isAuthenticated()) {
+            // a ticket QR code scanned with a phone that is not logged in yet: back to this page after the login
+            $_SESSION['after_login'] = array_filter(['event' => (string) ($_GET['event'] ?? ''), 'code' => (string) ($_GET['code'] ?? '')],
+                                                    fn($v) => $v !== '' && strlen($v) <= 64);
+            flash('error', 'The check-in is reserved to administrators: please log in first.');
+            go('login');
+        }
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $participationController = new ParticipationController();
+        $eventController = new EventController();
+        $eventId = (int) ($_GET['event'] ?? 0);
+        $code = trim((string) ($_GET['code'] ?? ''));
+        // events that can be checked in: from 12 h ago to the next 7 days (not canceled)
+        $events = array_values(array_filter($eventController->getEvents(['status' => 'SCHEDULED']), function ($e) {
+            $t = strtotime($e->getEventDate());
+            return $t >= time() - ParticipationModel::CHECKIN_CLOSES_HOURS_AFTER * 3600 && $t <= time() + 7 * 86400;
+        }));
+        usort($events, fn($a, $b) => strcmp($a->getEventDate(), $b->getEventDate()));
+        // a ticket opened from its QR code link: shown first, confirmed with one click (no change on a GET)
+        $scanned = $code !== '' ? $participationController->findByTicket($code) : null;
+        if ($scanned && !$eventId) {
+            $eventId = $scanned->getEventId();
+        }
+        $selected = null;
+        $arrivals = [];
+        if ($eventId) {
+            $selected = $eventController->findById($eventId);
+            $arrivals = array_values(array_filter($participationController->getParticipations(['event_id' => $eventId, 'status' => 'ACTIVE']),
+                                                  fn($p) => $p->isAttended()));
+            usort($arrivals, fn($a, $b) => strcmp((string) $b->getCheckedInAt(), (string) $a->getCheckedInAt()));
+        }
+        $present = array_sum(array_map(fn($p) => $p->getSeats(), $arrivals));
+        $arrivals = array_slice($arrivals, 0, 10);
+        // result of the last scan, left by admin_checkin_confirm: shown ONCE
+        $result = $_SESSION['checkin_result'] ?? null;
+        unset($_SESSION['checkin_result']);
+        require __DIR__ . '/View/backoffice/checkin.php';
+        break;
+
+    // ---------------- ADMIN: the scan confirms the attendance (rules C1–C6) (POST) ----------------
+    case 'admin_checkin_confirm':
+        AuthController::requireRole(['ADMIN']);
+        $eventId = (int) ($_POST['event'] ?? 0);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_checkin', array_filter(['event' => $eventId]));
+        }
+        // $type = 'ok' | 'already' (ticket already used) | 'error' (unknown, too early…) · $p = the registration found
+        [$type, $message, $p] = (new ParticipationController())->checkIn((string) ($_POST['code'] ?? ''), $eventId);
+        $_SESSION['checkin_result'] = [
+            'type'    => $type,
+            'message' => $message,
+            'name'    => $p ? $p->getUserName() : '',
+            'event'   => $p ? $p->getEventTitle() : '',
+            'seats'   => $p ? $p->getSeats() : 0,
+            'guests'  => $p ? array_map(fn($g) => $g->getFullName(), $p->getGuests()) : [],
+            'access'  => $p ? $p->needsAccess() : false,
+        ];
+        go('admin_checkin', array_filter(['event' => $eventId]));
+
+    // ---------------- ADMIN: Win Event statistics dashboard ----------------
+    case 'admin_event_stats':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $dash = (new EventController())->getDashboard(6);
+        require __DIR__ . '/View/backoffice/event-stats.php';
+        break;
+
+    // ---------------- ADMIN: send the due reminders now (they are also sent automatically) (POST) ----------------
+    case 'admin_reminders_send':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_event_stats');
+        }
+        $count = (new EventNotifier())->sendDueReminders();
+        flash('success', $count > 0 ? "$count reminder(s) sent (site + mail)." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
+        go('admin_event_stats');
+
+    default:
+        // Module pages of the back office (template only for now)
+        if (isset($adminModulePages[$action])) {
+            AuthController::requireRole($adminModulePages[$action]['roles']);
+            $user = $authController->currentUser();
+            require __DIR__ . '/View/backoffice/' . $adminModulePages[$action]['file'];
+            break;
+        }
+        // Public module pages of the site
+        if (in_array($action, $publicPages, true)) {
+            require __DIR__ . '/View/frontoffice/' . $action . '.php';
+            break;
+        }
+        http_response_code(404);
+        require __DIR__ . '/View/errors/404.php';
+        break;
+}
