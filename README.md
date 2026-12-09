@@ -346,6 +346,14 @@ The "Ask 3am Win" button on every page of the website opens a chat answered by G
 4. **Reminders** of the day before are sent automatically while the site is used (checked every 10 minutes), by the *Send due reminders now* button, or by a scheduled task running `php cron/send_reminders.php` (set `APP_URL` for the links).
 5. **Scanning with a phone**: set `APP_URL` to the address of the PC (e.g. `http://192.168.1.20/winwselna/`) so the QR codes point to it.
 
+### Win Safe (Reclamation → Response)
+
+- **Citizen** (`index.php?action=reclamations`): submit a reclamation (type, location, description, optional project, optional photo), follow it with live search / filters / sort, read the responses, edit or cancel it while it is still *Sent* and unanswered.
+- **Agent** (agent space, tab *Reclamations*): open reclamations (SOS first), answer with a message + new status (*In progress* / *Done*), edit or delete his own responses while the reclamation is not *Done*.
+- **Admin** (back office *Win Safe → Reclamations / Responses*): statistics, full CRUD of both entities, PDF export of the filtered list.
+- Rules: first response → *In progress*; *Done* needs ≥ 1 response; no answer on a *Done* reclamation; last response deleted → back to *Sent*; no duplicate open reclamation (same type + location); 5 open reclamations max per citizen.
+- Photos are stored in `uploads/reclamations/` (blocked by `.htaccess`, ignored by Git) and served only to the citizen, agents and admins.
+
 ---
 
 ## Contributing

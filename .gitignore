@@ -27,3 +27,7 @@ ai/.venv/
 ai/__pycache__/
 ai/data/
 ai/model/
+
+# Photos of the reclamations (Win Safe): personal data, served only through index.php
+uploads/reclamations/*
+!uploads/reclamations/.htaccess

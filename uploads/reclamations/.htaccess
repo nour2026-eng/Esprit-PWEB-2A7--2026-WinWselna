@@ -1,0 +1,3 @@
+# Photos of the reclamations (Win Safe) can show private places or people: never served directly by Apache.
+# They are only sent by index.php?action=reclamation_photo (the citizen who sent it, an agent or an administrator).
+Require all denied

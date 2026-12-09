@@ -503,6 +503,91 @@ class PdfController
             'winwselna-applications-' . date('Y-m-d') . '.pdf');
     }
 
+    // ==============================================================
+    // WIN SAFE — reclamations report (admin_reclamations_pdf) + responses report (admin_responses_pdf)
+    // ==============================================================
+    private function safeStatusColor(string $status): array
+    {
+        return ['SENT' => self::BLUE, 'ONGOING' => self::AMBER, 'DONE' => self::TEAL][$status] ?? self::INK;
+    }
+
+    /** @param ReclamationModel[] $reclamations  The PDF shows exactly the filtered / sorted list of the screen. */
+    public function reclamationsReport(array $reclamations, array $filters, array $projects, string $exportedBy): void
+    {
+        $rows = [];
+        $count = ['SENT' => 0, 'ONGOING' => 0, 'DONE' => 0];
+        $sos = 0;
+        foreach ($reclamations as $r) {
+            $count[$r->getStatus()] = ($count[$r->getStatus()] ?? 0) + 1;
+            if ($r->isUrgent()) $sos++;
+            $rows[] = ['cells' => [(string) $r->getId(), $r->getTypeLabel(), $r->getLocation(), $r->getClientName(),
+                                   $r->getProjectTitle() !== '' ? $r->getProjectTitle() : '-', $r->getStatusLabel(),
+                                   (string) $r->getResponsesCount(), $this->d($r->getCreatedAt())],
+                       'colors' => [0 => self::GRAY, 1 => $r->getType() === 'SOS' ? self::RED : self::INK, 5 => $this->safeStatusColor($r->getStatus())],
+                       'bold' => [2, 5]];
+        }
+        $parts = [];
+        if ($filters['q'] !== '')      $parts[] = 'search "' . $filters['q'] . '"';
+        if ($filters['type'] !== '')   $parts[] = ReclamationModel::TYPES[$filters['type']] ?? $filters['type'];
+        if ($filters['status'] !== '') $parts[] = ReclamationModel::STATUSES[$filters['status']] ?? $filters['status'];
+        if ($filters['project'] === 'none') {
+            $parts[] = 'no project';
+        } elseif ($filters['project'] !== '') {
+            $title = 'project #' . $filters['project'];
+            foreach ($projects as $p) {
+                if ((string) $p['id'] === $filters['project']) $title = $p['title'];
+            }
+            $parts[] = $title;
+        }
+        $n = count($reclamations);
+        $this->report([
+            'title'   => 'Reclamations',
+            'section' => 'Back office  ·  Win Safe',
+            'meta'    => $this->meta($exportedBy, $n, 'reclamation', $parts, ReclamationController::SORTS[$filters['sort']][0] ?? ''),
+            'cards'   => [['Reclamations', (string) $n], ['Sent  /  in progress', $count['SENT'] . '  /  ' . $count['ONGOING']],
+                          ['Done', $count['DONE'] . ($n ? '  (' . round($count['DONE'] * 100 / $n) . ' %)' : '')], ['Open SOS', (string) $sos]],
+            'cols'    => [['#', 34], ['Type', 90], ['Location', 190], ['Citizen', 120], ['Project', 130], ['Status', 70], ['Answers', 56], ['Sent', 80]],
+            'rows'    => $rows,
+            'empty'   => 'No reclamation matches these filters.',
+            'footer'  => 'Win Wselna?  ·  Win Safe report  ·  Confidential: personal data, for administrators only',
+            'file'    => 'winwselna-reclamations-' . date('Y-m-d') . '.pdf',
+        ]);
+    }
+
+    /** @param ResponseModel[] $responses */
+    public function responsesReport(array $responses, array $filters, string $exportedBy): void
+    {
+        $rows = [];
+        $authors = [];
+        $reclamations = [];
+        foreach ($responses as $s) {
+            $authors[$s->getAgentName()] = true;
+            $reclamations[$s->getReclamationId()] = true;
+            $rows[] = ['cells' => [(string) $s->getId(), '#' . $s->getReclamationId() . '  ' . $s->getReclamationLocation(), $s->getClientName(),
+                                   preg_replace('/\s+/', ' ', $s->getMessage()), $s->getAgentName(),
+                                   ReclamationModel::STATUSES[$s->getReclamationStatus()] ?? '', $this->d($s->getCreatedAt())],
+                       'colors' => [0 => self::GRAY, 5 => $this->safeStatusColor($s->getReclamationStatus())], 'bold' => [1, 4]];
+        }
+        $parts = [];
+        if ($filters['q'] !== '')           $parts[] = 'search "' . $filters['q'] . '"';
+        if ($filters['reclamation'] !== '') $parts[] = 'reclamation #' . $filters['reclamation'];
+        if ($filters['status'] !== '')      $parts[] = 'reclamations ' . strtolower(ReclamationModel::STATUSES[$filters['status']] ?? $filters['status']);
+        if ($filters['author'] !== '')      $parts[] = 'author #' . $filters['author'];
+        $n = count($responses);
+        $this->report([
+            'title'   => 'Responses to the reclamations',
+            'section' => 'Back office  ·  Win Safe',
+            'meta'    => $this->meta($exportedBy, $n, 'response', $parts, ResponseController::SORTS[$filters['sort']][0] ?? ''),
+            'cards'   => [['Responses', (string) $n], ['Reclamations answered', (string) count($reclamations)],
+                          ['Authors', (string) count($authors)], ['Average per reclamation', $reclamations ? (string) round($n / count($reclamations), 1) : '0']],
+            'cols'    => [['#', 34], ['Reclamation', 150], ['Citizen', 100], ['Message', 250], ['Author', 100], ['Status', 60], ['Date', 76]],
+            'rows'    => $rows,
+            'empty'   => 'No response matches these filters.',
+            'footer'  => 'Win Wselna?  ·  Win Safe responses report  ·  Confidential, for administrators only',
+            'file'    => 'winwselna-responses-' . date('Y-m-d') . '.pdf',
+        ]);
+    }
+
     /**
      * Shared table layout of the Win Jobs reports (same look as the users report).
      * $rows = [['cells' => [...], 'colors' => [column => rgb]]], $boldCols = columns written in bold.

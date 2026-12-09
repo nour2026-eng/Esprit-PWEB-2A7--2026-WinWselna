@@ -54,7 +54,7 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
       </div>
     </aside>
 
-    <div>
+    <div style="min-width:0">
       <span class="kicker">Agent space</span>
       <h1 style="font-size:32px;font-weight:800;margin:6px 0 18px">Hello <?= e(explode(' ', $user->getFullName())[0]) ?>, here is your work for today.</h1>
 
@@ -78,15 +78,52 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
         <!-- ===== Reclamations to process (Win Safe) ===== -->
         <div class="tab-panel <?= $tab === 't-reclamations' ? 'active' : '' ?>" id="t-reclamations">
           <div class="flex between wrap" style="margin-bottom:10px"><h3 style="font-size:19px;margin:0">Reclamations to process</h3><span class="badge b-info"><?= (int) $toProcess ?> open</span></div>
-          <?php if (!$work['safe']['queue']): ?>
-            <div class="empty m-safe" style="--m:var(--c-safe)"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></div><h3>No reclamation to process</h3><p>New reclamations sent by citizens will appear here. Open one to answer it and update its status.</p></div>
-          <?php else: foreach ($work['safe']['queue'] as $r): ?>
-            <div class="list-row m-safe"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></span>
-              <div class="grow"><h4>#<?= (int) $r['id'] ?> · <?= e(ucfirst(strtolower($r['type']))) ?> · <?= e($r['location']) ?></h4><small><?= e($r['client']) ?> · <?= e($fmtDate($r['created_at'])) ?> · <?= (int) $r['responses'] ?> response(s)</small></div>
-              <span class="badge <?= $badge[$r['status']] ?? 'b-gray' ?>"><?= e($label[$r['status']] ?? $r['status']) ?></span>
-              <button class="btn btn-module btn-sm" data-open="respond-modal" data-respond="<?= (int) $r['id'] ?>">Respond</button>
+          <!-- live search / filters / sort (common.js): the list below refreshes without reloading -->
+          <form class="toolbar" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live data-live-target="#agent-reclam-results" style="margin-bottom:12px;gap:8px">
+            <input type="hidden" name="action" value="agent">
+            <div class="input-ico" style="flex:1 1 200px;min-width:0"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="#id, place, citizen, word…" value="<?= e($safeFilters['q']) ?>" aria-label="Search reclamations"></div>
+            <div class="flex wrap" style="gap:8px">
+              <select class="select" name="status" aria-label="Filter by status" style="width:auto"><option value="">Open (to process)</option><?php foreach (ReclamationModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $safeFilters['status'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+              <select class="select" name="type" aria-label="Filter by type" style="width:auto"><option value="">All types</option><?php foreach (ReclamationModel::TYPES as $k => $l): ?><option value="<?= $k ?>" <?= $safeFilters['type'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+              <select class="select" name="sort" aria-label="Sort by" data-default="priority" style="width:auto"><?php foreach (ReclamationController::SORTS as $k => [$sl]): ?><option value="<?= $k ?>" <?= $safeFilters['sort'] === $k ? 'selected' : '' ?>><?= e($sl) ?></option><?php endforeach; ?></select>
+              <button class="btn btn-navy btn-sm" type="submit">Search</button>
+              <a class="btn btn-ghost btn-sm" href="<?= e(url('agent')) ?>#t-reclamations" data-reset<?= ($safeFilters['q'] !== '' || $safeFilters['status'] !== '' || $safeFilters['type'] !== '' || $safeFilters['sort'] !== 'priority') ? '' : ' hidden' ?>>Reset</a>
+            </div>
+            <span class="muted" data-live-count aria-live="polite" style="font-size:13px;font-weight:600;width:100%"><?= count($safeQueue) ?> reclamation<?= count($safeQueue) === 1 ? '' : 's' ?></span>
+          </form>
+          <div id="agent-reclam-results" data-live-results style="display:flex;flex-direction:column;gap:12px">
+          <?php if (!$safeQueue): ?>
+            <div class="empty m-safe" style="--m:var(--c-safe)"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></div><h3>No reclamation to process</h3><p>New reclamations sent by citizens will appear here. Answer one to move it to In progress, or close it as Done.</p></div>
+          <?php else: foreach ($safeQueue as $r): $thread = $safeThreads[$r->getId()] ?? []; ?>
+            <div class="list-row m-safe" style="align-items:flex-start;flex-wrap:wrap<?= $r->isUrgent() ? ';border-left:3px solid var(--red)' : '' ?>"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-<?= $r->getType() === 'SOS' ? 'sos' : 'safe' ?>"/></svg></span>
+              <div class="grow" style="min-width:0">
+                <h4 style="overflow-wrap:anywhere">#<?= $r->getId() ?> · <?= e($r->getTypeLabel()) ?> · <?= e($r->getLocation()) ?></h4>
+                <small><?= e($r->getClientName()) ?> · <?= e($fmtDate($r->getCreatedAt())) ?><?= $r->getProjectTitle() !== '' ? ' · ' . e($r->getProjectTitle()) : '' ?> · <?= $r->getResponsesCount() ?> response(s)</small>
+                <p style="margin:8px 0 0;font-size:13.5px;white-space:pre-line;overflow-wrap:anywhere"><?= e($r->getDescription()) ?></p>
+                <?php if ($r->hasPhoto()): ?><a href="<?= e(url('reclamation_photo', ['id' => $r->getId()])) ?>" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px"><img src="<?= e(url('reclamation_photo', ['id' => $r->getId()])) ?>" alt="Photo of the reclamation" style="width:120px;height:80px;object-fit:cover;border-radius:10px;display:block"></a><?php endif; ?>
+                <?php foreach ($thread as $resp): $mine = $resp->getAgentId() === $user->getId(); ?>
+                  <div style="background:<?= $mine ? '#E9F7F6' : 'var(--sand)' ?>;border-left:3px solid <?= $mine ? 'var(--teal)' : 'var(--line)' ?>;border-radius:12px;padding:9px 12px;font-size:13px;margin-top:8px">
+                    <small style="display:block;color:var(--muted);font-weight:600;font-size:11.5px"><?= $mine ? 'You' : e($resp->getAgentName()) ?> · <?= e($fmtDate($resp->getCreatedAt())) ?> <?= date('H:i', strtotime($resp->getCreatedAt())) ?></small>
+                    <span style="white-space:pre-line;overflow-wrap:anywhere"><?= e($resp->getMessage()) ?></span>
+                    <?php if ($mine && $resp->isEditable()): ?>
+                    <div class="flex" style="gap:6px;margin-top:6px">
+                      <button type="button" class="btn btn-ghost btn-sm" data-safe-response="<?= e(json_encode(['id' => $resp->getId(), 'message' => $resp->getMessage(), 'reclamation' => $r->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg>Edit</button>
+                      <form method="POST" action="<?= e(url('agent_response_delete')) ?>" data-confirm="Your response to reclamation #<?= $r->getId() ?> will be deleted.<?= $r->getResponsesCount() === 1 ? ' It is the only one: the reclamation goes back to Sent.' : '' ?>" data-confirm-title="Delete your response?" data-confirm-ok="Yes, delete" style="margin:0">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $resp->getId() ?>">
+                        <button class="btn btn-ghost btn-sm" type="submit" style="color:var(--red)"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg>Delete</button>
+                      </form>
+                    </div>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="flex" style="flex-direction:column;align-items:flex-end;gap:8px">
+                <span class="badge <?= ReclamationModel::STATUS_BADGES[$r->getStatus()] ?? 'b-gray' ?>"><?= e($r->getStatusLabel()) ?></span>
+                <?php if ($r->getStatus() !== 'DONE'): ?><button class="btn btn-module btn-sm" data-open="respond-modal" data-respond="<?= $r->getId() ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-reply"/></svg>Respond</button><?php endif; ?>
+              </div>
             </div>
           <?php endforeach; endif; ?>
+          </div>
         </div>
 
         <!-- ===== Tickets (Win Transport) ===== -->
@@ -185,17 +222,43 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 </section>
 
 <!-- Respond to a reclamation (Response, entity 2 of Win Safe) -->
-<div class="modal" id="respond-modal" aria-hidden="true">
+<?php
+// Win Safe: refill the respond / edit form after a server error ($old['safe_form'] is set by agent_response_save)
+$safeOld = !empty($old['safe_form']) ? $old : [];
+$safeEdit = (int) ($safeOld['id'] ?? 0) > 0;
+$sfe = fn(string $f) => $safeOld && isset($errors[$f]) ? ' has-error' : '';
+$sfm = fn(string $f) => $safeOld && isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
+?>
+<div class="modal" id="respond-modal" aria-hidden="true" data-reopen="<?= $safeOld && !$safeEdit ? '1' : '' ?>">
   <div class="modal-backdrop"></div>
   <div class="modal-box" style="width:min(560px,100%)">
-    <div class="modal-head"><h3>Respond to reclamation <span id="respond-ref"></span></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
-    <form data-validate data-pending novalidate>
-      <input type="hidden" name="reclamation_id" value="">
+    <div class="modal-head"><h3>Respond to reclamation <span id="respond-ref"><?= $safeOld && !$safeEdit ? '#' . (int) ($safeOld['reclamation_id'] ?? 0) : '' ?></span></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+    <form method="POST" action="<?= e(url('agent_response_save')) ?>" data-validate data-server novalidate>
+      <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+      <input type="hidden" name="reclamation_id" value="<?= $safeOld && !$safeEdit ? (int) ($safeOld['reclamation_id'] ?? 0) : '' ?>">
       <div class="modal-body">
-        <div class="field"><label>New status <span class="req">*</span></label><select name="status" class="select" required><option value="">Choose…</option><option value="ONGOING">In progress</option><option value="DONE">Done</option></select><span class="err">Choose a status</span></div>
-        <div class="field"><label>Message to the citizen <span class="req">*</span></label><textarea name="message" class="textarea" rows="4" required data-min="10" data-max="1000"></textarea><span class="err">10 to 1000 characters</span></div>
+        <?php if ($safeOld && !$safeEdit && !empty($errors['form'] ?? $errors['reclamation_id'] ?? '')): ?><div class="alert alert-error"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><span><?= e($errors['form'] ?? $errors['reclamation_id']) ?></span></div><?php endif; ?>
+        <div class="field<?= $safeEdit ? '' : $sfe('status') ?>"><label>New status <span class="req">*</span></label><select name="status" class="select" required><?php foreach (ResponseController::NEXT_STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= ($safeOld['status'] ?? 'ONGOING') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select><span class="err">Choose a status</span><small class="muted">The first response always opens the case (In progress). Choose Done when the problem is solved.</small><?= $safeEdit ? '' : $sfm('status') ?></div>
+        <div class="field<?= $safeEdit ? '' : $sfe('message') ?>"><label>Message to the citizen <span class="req">*</span></label><textarea name="message" class="textarea" rows="4" required data-min="<?= ResponseController::MSG_MIN ?>" data-max="<?= ResponseController::MSG_MAX ?>" maxlength="<?= ResponseController::MSG_MAX ?>"><?= $safeOld && !$safeEdit ? e($safeOld['message'] ?? '') : '' ?></textarea><span class="err"><?= ResponseController::MSG_MIN ?> to <?= ResponseController::MSG_MAX ?> characters</span><?= $safeEdit ? '' : $sfm('message') ?></div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Send the response</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Send the response</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit my response (Update of entity 2) -->
+<div class="modal" id="response-edit-modal" aria-hidden="true" data-reopen="<?= $safeEdit ? '1' : '' ?>">
+  <div class="modal-backdrop"></div>
+  <div class="modal-box" style="width:min(560px,100%)">
+    <div class="modal-head"><h3>Edit my response <span data-safe-resp-ref><?= $safeEdit ? '#' . (int) $safeOld['id'] : '' ?></span></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+    <form method="POST" action="<?= e(url('agent_response_save')) ?>" data-validate data-server novalidate>
+      <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+      <input type="hidden" name="id" value="<?= $safeEdit ? (int) $safeOld['id'] : '' ?>">
+      <div class="modal-body">
+        <?php if ($safeEdit && !empty($errors['form'])): ?><div class="alert alert-error"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><span><?= e($errors['form']) ?></span></div><?php endif; ?>
+        <div class="field<?= $safeEdit ? $sfe('message') : '' ?>"><label>Message to the citizen <span class="req">*</span></label><textarea name="message" class="textarea" rows="5" required data-min="<?= ResponseController::MSG_MIN ?>" data-max="<?= ResponseController::MSG_MAX ?>" maxlength="<?= ResponseController::MSG_MAX ?>"><?= $safeEdit ? e($safeOld['message'] ?? '') : '' ?></textarea><span class="err"><?= ResponseController::MSG_MIN ?> to <?= ResponseController::MSG_MAX ?> characters</span><?= $safeEdit ? $sfm('message') : '' ?></div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save my response</button></div>
     </form>
   </div>
 </div>
@@ -228,5 +291,6 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 <?php require __DIR__ . '/includes/footer.php'; ?>
 <?php require __DIR__ . '/includes/scripts.php'; ?>
 <script src="js/news.js?v=<?= filemtime(__DIR__ . '/../js/news.js') ?>"></script>
+<script src="js/safe.js?v=<?= filemtime(__DIR__ . '/../js/safe.js') ?>"></script>
 </body>
 </html>
