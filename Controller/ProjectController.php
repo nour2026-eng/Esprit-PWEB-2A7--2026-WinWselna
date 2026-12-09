@@ -14,7 +14,7 @@
  */
 require_once __DIR__ . '/AuthController.php';
 require_once dirname(__DIR__) . '/Model/ProjectModel.php';
-
+ 
 class ProjectController extends AuthController
 {
     /** Sort options: key in the URL => [label, ORDER BY] (whitelist: never SQL coming from the URL) */
