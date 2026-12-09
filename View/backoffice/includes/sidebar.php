@@ -11,7 +11,7 @@ if (!function_exists('isActive')) {
 $sbMenu = [
   // section => [route, page, icon, text, module class]
   'Win Account'   => [['admin_users', 'users', 'users', 'Users & roles', 'm-user']],
-  'Win News'      => [['admin_categories', 'categories', 'layers', 'Categories', 'm-news'], ['admin_articles', 'articles', 'news', 'Articles', 'm-news']],
+  'Win News'      => [['admin_categories', 'categories', 'layers', 'Categories', 'm-news'], ['admin_articles', 'articles', 'news', 'Articles', 'm-news'], ['admin_news_stats', 'news-stats', 'chart', 'Statistics', 'm-news']],
   'Win Projects'  => [['admin_projects', 'projects', 'projects', 'Projects', 'm-projects'], ['admin_milestones', 'milestones', 'flag', 'Milestones', 'm-projects']],
   'Win Safe'      => [['admin_reclamations', 'reclamations', 'safe', 'Reclamations', 'm-safe']],
   'Win Transport' => [['admin_lines', 'lines', 'transport', 'Transport lines', 'm-transport'], ['admin_tickets', 'tickets', 'ticket', 'Tickets', 'm-transport']],

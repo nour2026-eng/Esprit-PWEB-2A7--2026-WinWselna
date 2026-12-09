@@ -1,0 +1,9 @@
+# Public article covers (Win News): ONLY image files are served, never scripts, never a folder listing.
+Options -Indexes
+Require all denied
+<FilesMatch "\.(jpe?g|png|webp)$">
+  Require all granted
+</FilesMatch>
+<IfModule php_module>
+  php_flag engine off
+</IfModule>

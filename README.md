@@ -235,6 +235,21 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 * **Security:** passwords hashed with `password_hash()`, prepared statements (PDO), CSRF token on every form, `session_regenerate_id()` at login, session cookie `HttpOnly` + `SameSite=Lax`, 30-minute inactivity timeout, security headers (CSP, X-Frame-Options…), view files not reachable directly.
 * PHP pages must be opened through Apache (`http://localhost/...`), not by double-clicking the file.
 
+### Win News (Category → Article)
+
+| Who | Page | What |
+|---|---|---|
+| Everyone | `index.php?action=news` | Published articles (latest one featured), live search, category filter and sort (no page reload) |
+| Everyone | `index.php?action=article&id=N` | Full article: category, date, reading time, 60-second summary, linked project, more articles of the category |
+| Admin | `index.php?action=admin_categories` | Categories CRUD, live search / usage filter / sort, **Export PDF** |
+| Admin | `index.php?action=admin_articles` | Articles CRUD joined with category + project (cover image upload), publish / unpublish, filters (category, state, project), **Export PDF** |
+| Admin | `index.php?action=admin_news_stats` | Statistics: states, per month, per category, projects covered, scheduled and latest publications |
+| Agent | Agent space → *News drafts* | Write, edit and delete **drafts** (always saved as Draft); the admin reviews and publishes them. Published articles are locked for agents |
+
+* Input checks (browser **and** server): category name 3–60 characters, unique (case ignored), description ≤ 255; article title 5–180 characters and unique, content 50–20 000 characters, existing category (required) and project (optional), cover JPG/PNG/WEBP ≤ 2 MB and ≥ 300 × 150 px.
+* **Publication date set by the server:** publishing without a date = now; a future date (≤ 1 year) = scheduled article; past dates are refused; a draft has no date. Only published articles whose date is reached appear on the website (home page included).
+* A category that still classifies articles cannot be deleted; deleting a project keeps its articles (link removed); deleting an article deletes its cover file (`uploads/articles/`, ignored by Git).
+
 ### Win Projects (Project → Milestone)
 
 | Who | Page | What |

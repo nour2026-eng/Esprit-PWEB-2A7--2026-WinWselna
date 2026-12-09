@@ -88,7 +88,7 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
     <?php else: ?>
     <div class="grid-3">
       <?php foreach ($home['articles'] as $a): ?>
-      <a href="<?= e(url('article', ['id' => $a['id']])) ?>" class="card post lift reveal m-news"><div class="post-img"><img src="<?= $img($a['image_url'], 'img/city.webp') ?>" alt=""><span class="badge b-module"><?= e($a['category']) ?></span></div><div class="post-body"><h3><?= e($a['title']) ?></h3><p><?= e(mb_strimwidth(strip_tags($a['content']), 0, 120, '…')) ?></p><div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e($fmtDate($a['published_at'])) ?></span></div></div></a>
+      <a href="<?= e(url('article', ['id' => $a['id']])) ?>" class="card post lift reveal m-news"><div class="post-img"><img src="<?= e(articleImage($a['image_url'])) ?>" alt=""><span class="badge b-module"><?= e($a['category']) ?></span></div><div class="post-body"><h3><?= e($a['title']) ?></h3><p><?= e(mb_strimwidth(strip_tags($a['content']), 0, 120, '…')) ?></p><div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e($fmtDate($a['published_at'])) ?></span></div></div></a>
       <?php endforeach; ?>
     </div>
     <?php endif; ?>

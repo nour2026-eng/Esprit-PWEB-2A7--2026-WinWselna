@@ -276,6 +276,80 @@ class PdfController
     }
 
     // ==============================================================
+    // WIN NEWS — categories report (admin_categories_pdf)
+    // ==============================================================
+    /** @param CategoryModel[] $categories */
+    public function categoriesReport(array $categories, array $filters, string $exportedBy): void
+    {
+        $rows = [];
+        $articles = $published = 0;
+        foreach ($categories as $c) {
+            $articles += $c->getArticlesTotal();
+            $published += $c->getArticlesPublished();
+            $rows[] = ['cells' => [(string) $c->getId(), $c->getName(), $c->getDescription() !== '' ? $c->getDescription() : '-',
+                                   (string) $c->getArticlesTotal(), (string) $c->getArticlesPublished(), $this->d($c->getCreatedAt())],
+                       'colors' => [0 => self::GRAY, 3 => $c->getArticlesTotal() ? self::INK : self::GRAY], 'bold' => [1]];
+        }
+        $parts = [];
+        if ($filters['q'] !== '')     $parts[] = 'search "' . $filters['q'] . '"';
+        if ($filters['usage'] !== '') $parts[] = CategoryController::USAGES[$filters['usage']] ?? $filters['usage'];
+        $empty = count(array_filter($categories, fn($c) => $c->getArticlesTotal() === 0));
+        $this->report([
+            'title'   => 'News categories',
+            'section' => 'Back office  ·  Win News',
+            'meta'    => $this->meta($exportedBy, count($rows), 'category', $parts, CategoryController::SORTS[$filters['sort']][0] ?? ''),
+            'cards'   => [['Categories', (string) count($categories)], ['Articles', (string) $articles],
+                          ['Published', (string) $published], ['Without article', (string) $empty]],
+            'cols'    => [['#', 40], ['Name', 170], ['Description', 330], ['Articles', 70], ['Published', 70], ['Created', 90]],
+            'rows'    => $rows,
+            'empty'   => 'No category matches these filters.',
+            'footer'  => 'Win Wselna?  ·  Win News  ·  Categories report',
+            'file'    => 'winwselna-categories-' . date('Y-m-d') . '.pdf',
+        ]);
+    }
+
+    // ==============================================================
+    // WIN NEWS — articles report (admin_articles_pdf)
+    // ==============================================================
+    /** @param ArticleModel[] $articles */
+    public function articlesReport(array $articles, array $filters, array $categoryOptions, array $projectOptions, string $exportedBy): void
+    {
+        $stateColor = ['DRAFT' => self::GRAY, 'SCHEDULED' => self::AMBER, 'PUBLISHED' => self::TEAL];
+        $rows = [];
+        $count = ['DRAFT' => 0, 'SCHEDULED' => 0, 'PUBLISHED' => 0];
+        foreach ($articles as $a) {
+            $state = $a->getState();
+            $count[$state]++;
+            $rows[] = ['cells' => [(string) $a->getId(), $a->getTitle(), $a->getCategoryName(), $a->getProjectTitle() ?? '-',
+                                   $a->getStateLabel(), $a->getPublishedAt() ? date('d M Y H:i', strtotime($a->getPublishedAt())) : '-',
+                                   $a->getReadingMinutes() . ' min', $this->d($a->getCreatedAt())],
+                       'colors' => [0 => self::GRAY, 4 => $stateColor[$state]], 'bold' => [1, 4]];
+        }
+        $parts = [];
+        if ($filters['q'] !== '') $parts[] = 'search "' . $filters['q'] . '"';
+        foreach ($categoryOptions as $c) {
+            if ((string) $c['id'] === $filters['category']) $parts[] = 'category "' . $c['name'] . '"';
+        }
+        if ($filters['state'] !== '') $parts[] = ArticleModel::STATES[$filters['state']] ?? $filters['state'];
+        if ($filters['project'] === 'none') $parts[] = 'no project';
+        foreach ($projectOptions as $p) {
+            if ((string) $p['id'] === $filters['project']) $parts[] = 'project "' . $p['title'] . '"';
+        }
+        $this->report([
+            'title'   => 'News articles',
+            'section' => 'Back office  ·  Win News',
+            'meta'    => $this->meta($exportedBy, count($rows), 'article', $parts, ArticleController::SORTS[$filters['sort']][0] ?? ''),
+            'cards'   => [['Articles', (string) count($articles)], ['Published', (string) $count['PUBLISHED']],
+                          ['Scheduled', (string) $count['SCHEDULED']], ['Drafts', (string) $count['DRAFT']]],
+            'cols'    => [['#', 34], ['Title', 220], ['Category', 100], ['Project', 140], ['State', 70], ['Published on', 90], ['Reading', 46], ['Created', 70]],
+            'rows'    => $rows,
+            'empty'   => 'No article matches these filters.',
+            'footer'  => 'Win Wselna?  ·  Win News  ·  Articles report',
+            'file'    => 'winwselna-articles-' . date('Y-m-d') . '.pdf',
+        ]);
+    }
+
+    // ==============================================================
     // WIN JOBS — job offers report (admin_job_offers_pdf)
     // ==============================================================
     /** @param JobOfferModel[] $offers */

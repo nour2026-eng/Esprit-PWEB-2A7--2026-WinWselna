@@ -98,7 +98,7 @@ class StatsController
             ],
             'articles' => $this->rows("SELECT a.id, a.title, a.content, a.image_url, a.published_at, c.name AS category
                                        FROM articles a JOIN categories c ON c.id = a.category_id
-                                       WHERE a.status = 'PUBLISHED' ORDER BY a.published_at DESC LIMIT 3"),
+                                       WHERE a.status = 'PUBLISHED' AND a.published_at <= NOW() ORDER BY a.published_at DESC LIMIT 3"),   // Win News: scheduled articles stay hidden
             'projects' => $this->rows('SELECT id, title, governorate, progress, status, image_url FROM projects ORDER BY created_at DESC LIMIT 3'),
             'events'   => $this->rows('SELECT id, title, type, event_date, place, capacity,
                                        (SELECT COALESCE(SUM(p.seats), 0) FROM participations p WHERE p.event_id = e.id AND p.status = "ACTIVE") AS taken

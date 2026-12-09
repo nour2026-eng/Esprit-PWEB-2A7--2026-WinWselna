@@ -57,6 +57,8 @@ require_once __DIR__ . '/Controller/ApplicationController.php';
 require_once __DIR__ . '/Controller/EventController.php';          // Win Event (+ ParticipationController, EventNotifier)
 require_once __DIR__ . '/Controller/InvitationController.php';
 require_once __DIR__ . '/Controller/NotificationController.php';
+require_once __DIR__ . '/Controller/CategoryController.php';       // Win News (entity 1)
+require_once __DIR__ . '/Controller/ArticleController.php';        // Win News (entity 2)
 
 $authController = new AuthController();
 $authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
@@ -124,8 +126,6 @@ function eventClient(AuthController $auth, int $eventId, bool $post = true): Use
 
 // Back-office pages that only render their template for now (each module owner connects them later)
 $adminModulePages = [
-    'admin_categories'     => ['file' => 'categories.php',     'roles' => ['ADMIN']],
-    'admin_articles'       => ['file' => 'articles.php',       'roles' => ['ADMIN']],
     'admin_reclamations'   => ['file' => 'reclamations.php',   'roles' => ['ADMIN']],
     'admin_lines'          => ['file' => 'lines.php',          'roles' => ['ADMIN']],
     'admin_tickets'        => ['file' => 'tickets.php',        'roles' => ['ADMIN']],
@@ -133,7 +133,7 @@ $adminModulePages = [
     'admin_applications'   => ['file' => 'applications.php',   'roles' => ['ADMIN']],
 ];
 // Public pages of the site (no login needed to read them)
-$publicPages = ['news', 'article', 'reclamations', 'transport'];
+$publicPages = ['reclamations', 'transport'];
 
 // --------------------------------------------------------------
 // 5. Routing
@@ -399,6 +399,11 @@ switch ($action) {
         AuthController::requireRole(['AGENT']);
         $user = $authController->currentUser();
         $work = (new StatsController())->agentSpace($user->getId());
+        // Win News: drafts proposed by the agents (published by the administrator)
+        $newsController = new ArticleController();
+        $newsDrafts = $newsController->getDrafts();
+        $newsCategories = (new CategoryController())->getForSelect();
+        $newsProjects = $newsController->getProjectsForSelect();
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         $openTab = $_SESSION['open_tab'] ?? '';
@@ -488,6 +493,175 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_users');
+
+    // ==============================================================
+    // WIN NEWS — categories (entity 1) → articles (entity 2, + optional project)
+    // ==============================================================
+
+    // ---------------- Public list of the published articles + live search / category / sort ----------------
+    case 'news':
+        $filters = ArticleController::readFrontFilters($_GET);
+        $articles = (new ArticleController())->getPublished($filters);
+        $categoryOptions = (new CategoryController())->getPublicList();
+        require __DIR__ . '/View/frontoffice/news.php';
+        break;
+
+    // ---------------- Public article page (only published + date reached) ----------------
+    case 'article':
+        $articleController = new ArticleController();
+        $article = $articleController->getPublicArticle((int) ($_GET['id'] ?? 0));
+        $related = $article ? $articleController->getRelated($article) : [];
+        if (!$article) {
+            http_response_code(404);
+        }
+        require __DIR__ . '/View/frontoffice/article.php';
+        break;
+
+    // ---------------- ADMIN: categories list (Read) ----------------
+    case 'admin_categories':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = CategoryController::readFilters($_GET);
+        $categories = (new CategoryController())->getCategories($filters);
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/categories.php';
+        break;
+
+    // ---------------- ADMIN: categories Create / Update / Delete (POST) ----------------
+    case 'admin_category_save':
+    case 'admin_category_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_categories');
+        }
+        $categoryController = new CategoryController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_category_delete') {
+            $errors = $categoryController->delete($id, $_POST);
+            $ok = 'The category has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $categoryController->update($id, $_POST);
+            $ok = 'The category has been updated.';
+        } else {
+            $errors = $categoryController->create($_POST);
+            $ok = 'The category has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'admin_category_delete' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_categories');
+
+    // ---------------- ADMIN: articles list (Read, joined with categories + projects) ----------------
+    case 'admin_articles':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = ArticleController::readFilters($_GET);
+        $articleController = new ArticleController();
+        $articles = $articleController->getArticles($filters);
+        $categoryOptions = (new CategoryController())->getForSelect();
+        $projectOptions = $articleController->getProjectsForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/articles.php';
+        break;
+
+    // ---------------- ADMIN: articles Create / Update / Delete / publish toggle (POST) ----------------
+    case 'admin_article_save':
+    case 'admin_article_delete':
+    case 'admin_article_publish':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_articles');
+        }
+        $articleController = new ArticleController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_article_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['image' => 'The image must be smaller than 2 MB.'];      // file bigger than post_max_size
+        } elseif ($action === 'admin_article_delete') {
+            $errors = $articleController->delete($id, $_POST);
+            $ok = 'The article has been deleted.';
+        } elseif ($action === 'admin_article_publish') {
+            $publish = ($_POST['publish'] ?? '') === '1';
+            $errors = $articleController->setPublished($id, $publish, $_POST);
+            $ok = $publish ? 'The article is now published on the website.' : 'The article is back to draft: it is no longer visible on the website.';
+        } elseif ($id > 0) {
+            $errors = $articleController->update($id, $_POST, $_FILES);
+            $ok = 'The article has been updated.';
+        } else {
+            $errors = $articleController->create($_POST, $_FILES);
+            $ok = 'The article has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'admin_article_save' ? array_diff_key($_POST, ['csrf_token' => 1]) : ['delete' => 1];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_articles');
+
+    // ---------------- ADMIN: PDF exports (exactly the filtered / sorted list) ----------------
+    case 'admin_categories_pdf':
+    case 'admin_articles_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        require_once __DIR__ . '/Controller/PdfController.php';
+        if ($action === 'admin_categories_pdf') {
+            $filters = CategoryController::readFilters($_GET);
+            (new PdfController())->categoriesReport((new CategoryController())->getCategories($filters), $filters, $user->getFullName());
+        } else {
+            $filters = ArticleController::readFilters($_GET);
+            $articleController = new ArticleController();
+            (new PdfController())->articlesReport($articleController->getArticles($filters), $filters,
+                (new CategoryController())->getForSelect(), $articleController->getProjectsForSelect(), $user->getFullName());
+        }
+        exit;
+
+    // ---------------- AGENT: write / edit / delete a news DRAFT (agent space, front office) ----------------
+    case 'agent_article_save':
+    case 'agent_article_delete':
+        AuthController::requireRole(['AGENT']);
+        if (!$isPost) {
+            go('agent', [], 't-news');
+        }
+        $articleController = new ArticleController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'agent_article_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['image' => 'The image must be smaller than 2 MB.'];
+        } elseif ($action === 'agent_article_delete') {
+            $errors = $articleController->agentDelete($id, $_POST);
+            $ok = 'The draft has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $articleController->agentUpdate($id, $_POST, $_FILES);
+            $ok = 'The draft has been updated. An administrator will review and publish it.';
+        } else {
+            $errors = $articleController->agentCreate($_POST, $_FILES);
+            $ok = 'Your draft has been saved. An administrator will review and publish it.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'agent_article_save' ? array_diff_key($_POST, ['csrf_token' => 1]) : ['delete' => 1];
+            $_SESSION['open_tab'] = 'agent_news';
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('agent', [], 't-news');
+
+    // ---------------- ADMIN: Win News statistics ----------------
+    case 'admin_news_stats':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $stats = (new ArticleController())->getStats();
+        require __DIR__ . '/View/backoffice/news-stats.php';
+        break;
 
     // ==============================================================
     // WIN PROJECTS — projects (entity 1) → milestones (entity 2)

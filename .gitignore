@@ -9,6 +9,10 @@ uploads/users/*
 uploads/projects/*
 !uploads/projects/.htaccess
 
+# Article covers uploaded by the administrators (Win News)
+uploads/articles/*
+!uploads/articles/.htaccess
+
 # CVs uploaded with the job applications (personal data, Win Jobs)
 uploads/cvs/*
 !uploads/cvs/.htaccess

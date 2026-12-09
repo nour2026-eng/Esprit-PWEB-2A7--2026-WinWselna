@@ -12,14 +12,18 @@ $errors = $errors ?? []; $old = $old ?? [];
 $val = fn(string $f, string $current) => e(array_key_exists($f, $old) ? $old[$f] : $current);
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
-$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete'][$openTab] ?? 't-overview';
+$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete', 'agent_news' => 't-news'][$openTab] ?? 't-overview';
+// Win News drafts: a failed save re-opens the form with its values and the server errors
+$newsDrafts = $newsDrafts ?? []; $newsCategories = $newsCategories ?? []; $newsProjects = $newsProjects ?? [];
+$newsReopen = $openTab === 'agent_news' && $errors && !isset($old['delete']);
+$no = fn(string $f) => e($newsReopen ? ($old[$f] ?? '') : '');
 $badge = ['SENT' => 'b-info', 'ONGOING' => 'b-warn', 'DONE' => 'b-ok', 'VALID' => 'b-ok', 'USED' => 'b-gray', 'CANCELED' => 'b-bad'];
 $label = ['SENT' => 'Sent', 'ONGOING' => 'In progress', 'DONE' => 'Done', 'VALID' => 'Valid', 'USED' => 'Used', 'CANCELED' => 'Canceled'];
 $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
 $rs = $work['safe']['byStatus']; $ts = $work['transport']['byStatus']; $ms = $work['projects'];
 $toProcess = $rs['SENT'] + $rs['ONGOING'];
 $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tickets' => 'Tickets', 't-milestones' => 'Milestones',
-         't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'];
+         't-news' => 'News drafts', 't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -67,7 +71,8 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
           <div class="list-row m-safe"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></span><div class="grow"><h4>Win Safe · reclamations</h4><small><?= (int) $rs['SENT'] ?> sent · <?= (int) $rs['ONGOING'] ?> in progress · <?= (int) $rs['DONE'] ?> done</small></div><button class="btn btn-ghost btn-sm" data-goto="t-reclamations">Open</button></div>
           <div class="list-row m-transport"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-ticket"/></svg></span><div class="grow"><h4>Win Transport · tickets</h4><small><?= (int) $ts['VALID'] ?> valid · <?= (int) $ts['USED'] ?> used · <?= (int) $ts['CANCELED'] ?> canceled</small></div><button class="btn btn-ghost btn-sm" data-goto="t-tickets">Open</button></div>
           <div class="list-row m-projects"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg></span><div class="grow"><h4>Win Projects · milestones</h4><small><?= (int) $ms['done'] ?> / <?= (int) $ms['total'] ?> done · <?= (int) $ms['late'] ?> late</small></div><button class="btn btn-ghost btn-sm" data-goto="t-milestones">Open</button></div>
-          <p class="muted" style="font-size:13px;margin:14px 0 0">Live figures from the database. Users, news, events and jobs are managed by the administrators.</p>
+          <div class="list-row m-news"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></span><div class="grow"><h4>Win News · drafts</h4><small><?= count($newsDrafts) ?> draft<?= count($newsDrafts) === 1 ? '' : 's' ?> waiting for publication by an administrator</small></div><button class="btn btn-ghost btn-sm" data-goto="t-news">Open</button></div>
+          <p class="muted" style="font-size:13px;margin:14px 0 0">Live figures from the database. Users, events and jobs are managed by the administrators; you propose news drafts, they publish them.</p>
         </div>
 
         <!-- ===== Reclamations to process (Win Safe) ===== -->
@@ -112,6 +117,26 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
               <div class="grow"><h4><?= e($m['title']) ?></h4><small><?= e($m['project']) ?> · due <?= e($fmtDate($m['due_date'])) ?></small></div>
               <span class="badge <?= $late ? 'b-bad' : 'b-warn' ?>"><?= $late ? 'Late' : 'To do' ?></span>
               <form method="POST" action="<?= e(url('agent_milestone_done')) ?>" data-confirm="&quot;<?= e($m['title']) ?>&quot; will be marked as done and the progress of <?= e($m['project']) ?> will be updated." data-confirm-title="Mark this milestone as done?" data-confirm-ok="Yes, it's done" data-confirm-safe style="margin:0"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>"><button class="btn btn-ghost btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Mark as done</button></form>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+
+        <!-- ===== News drafts (Win News): agents write drafts, administrators publish them ===== -->
+        <div class="tab-panel <?= $tab === 't-news' ? 'active' : '' ?>" id="t-news">
+          <div class="flex between wrap" style="margin-bottom:10px;gap:10px">
+            <h3 style="font-size:19px;margin:0">News drafts</h3>
+            <button class="btn btn-module btn-sm m-news" type="button" data-draft-add<?= $newsCategories ? '' : ' disabled title="No category yet: ask an administrator to create one"' ?>><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Write a draft</button>
+          </div>
+          <p class="muted" style="font-size:13.5px;margin:0 0 12px">Report what is happening on the ground. Your article is saved as a <b>draft</b>: an administrator reviews it and publishes it on Win News. Once published, it can no longer be changed here.</p>
+          <?php if (!$newsDrafts): ?>
+            <div class="empty m-news"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></div><h3>No draft waiting</h3><p>Click "Write a draft" to propose a news article to the administrators.</p></div>
+          <?php else: foreach ($newsDrafts as $d):
+            $row = ['id' => $d->getId(), 'title' => $d->getTitle(), 'content' => $d->getContent(), 'category_id' => $d->getCategoryId(), 'project_id' => $d->getProjectId() ?? '']; ?>
+            <div class="list-row m-news"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></span>
+              <div class="grow"><h4><?= e($d->getTitle()) ?></h4><small><?= e($d->getCategoryName()) ?><?= $d->getProjectTitle() !== null ? ' · ' . e($d->getProjectTitle()) : '' ?> · written <?= e($fmtDate($d->getCreatedAt())) ?> · <?= $d->getReadingMinutes() ?> min read</small></div>
+              <span class="badge b-gray">Draft</span>
+              <button class="btn btn-ghost btn-sm" type="button" data-draft-edit="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg>Edit</button>
+              <form method="POST" action="<?= e(url('agent_article_delete')) ?>" data-confirm="The draft &quot;<?= e($d->getTitle()) ?>&quot; and its image will be permanently deleted." data-confirm-title="Delete this draft?" data-confirm-ok="Yes, delete" style="margin:0"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $d->getId() ?>"><button class="btn btn-ghost btn-sm" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button></form>
             </div>
           <?php endforeach; endif; ?>
         </div>
@@ -175,7 +200,33 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
   </div>
 </div>
 
+<!-- Write / edit a news draft (Win News, entity 2) — always saved as a DRAFT by the server -->
+<div class="modal" id="draft-modal" aria-hidden="true" data-reopen="<?= $newsReopen ? '1' : '' ?>">
+  <div class="modal-backdrop"></div>
+  <div class="modal-box" style="width:min(680px,100%)">
+    <div class="modal-head"><h3 data-draft-title><?= $newsReopen && (int) ($old['id'] ?? 0) > 0 ? 'Edit draft #' . (int) $old['id'] : 'Write a draft' ?></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+    <form method="POST" action="<?= e(url('agent_article_save')) ?>" enctype="multipart/form-data" data-validate data-server novalidate>
+      <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+      <input type="hidden" name="id" value="<?= $newsReopen && (int) ($old['id'] ?? 0) > 0 ? (int) $old['id'] : '' ?>">
+      <input type="hidden" name="MAX_FILE_SIZE" value="<?= (int) PHOTO_MAX_BYTES ?>">
+      <div class="modal-body">
+        <?php if ($newsReopen && !empty($errors['form'])): ?><div class="alert alert-error"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><span><?= e($errors['form']) ?></span></div><?php endif; ?>
+        <div class="field<?= $newsReopen ? $fe('title') : '' ?>"><label>Title <span class="req">*</span></label><input name="title" class="input" required data-min="5" data-max="180" maxlength="180" placeholder="e.g. Water cut planned on Avenue Habib Bourguiba" value="<?= $no('title') ?>"><span class="err">5 to 180 characters</span><?= $newsReopen ? $fm('title') : '' ?></div>
+        <div class="grid-2">
+          <div class="field<?= $newsReopen ? $fe('category_id') : '' ?>"><label>Category <span class="req">*</span></label><select name="category_id" class="select" required><option value="">Choose…</option><?php foreach ($newsCategories as $co): ?><option value="<?= (int) $co['id'] ?>" <?= $newsReopen && (string) ($old['category_id'] ?? '') === (string) $co['id'] ? 'selected' : '' ?>><?= e($co['name']) ?></option><?php endforeach; ?></select><span class="err">Choose a category</span><?= $newsReopen ? $fm('category_id') : '' ?></div>
+          <div class="field<?= $newsReopen ? $fe('project_id') : '' ?>"><label>Linked project</label><select name="project_id" class="select"><option value="">None</option><?php foreach ($newsProjects as $po): ?><option value="<?= (int) $po['id'] ?>" <?= $newsReopen && (string) ($old['project_id'] ?? '') === (string) $po['id'] ? 'selected' : '' ?>><?= e($po['title']) ?></option><?php endforeach; ?></select><span class="err">Choose a project from the list</span><?= $newsReopen ? $fm('project_id') : '' ?></div>
+        </div>
+        <div class="field<?= $newsReopen ? $fe('content') : '' ?>"><label>Content <span class="req">*</span></label><textarea name="content" class="textarea" rows="7" required data-min="50" data-max="20000" maxlength="20000" placeholder="What happened, where, when, what changes for citizens…"><?= $no('content') ?></textarea><span class="err">50 to 20 000 characters</span><?= $newsReopen ? $fm('content') : '' ?></div>
+        <div class="field<?= $newsReopen ? $fe('image') : '' ?>"><label>Image <small class="muted">(optional · JPG, PNG or WEBP · 2 MB max · at least 300 × 150 px)</small></label><input name="image" type="file" class="input" accept="image/jpeg,image/png,image/webp" data-max-mb="2"><span class="err">JPG, PNG or WEBP of 2 MB maximum</span><small class="muted" data-draft-edit-only hidden>Leave empty to keep the current image.</small><?= $newsReopen ? $fm('image') : '' ?></div>
+        <div class="field" data-draft-edit-only hidden><label class="check"><input type="checkbox" name="remove_image" value="1">Remove the current image</label></div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save the draft</button></div>
+    </form>
+  </div>
+</div>
+
 <?php require __DIR__ . '/includes/footer.php'; ?>
 <?php require __DIR__ . '/includes/scripts.php'; ?>
+<script src="js/news.js?v=<?= filemtime(__DIR__ . '/../js/news.js') ?>"></script>
 </body>
 </html>

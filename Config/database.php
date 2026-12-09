@@ -43,6 +43,7 @@ define('RESET_VERIFIED_LIFETIME', 10);     // minutes to choose the new password
 // --------------------------------------------------------------
 define('UPLOAD_USERS_DIR', dirname(__DIR__) . '/uploads/users');   // outside View/: never served directly
 define('UPLOAD_PROJECTS_DIR', dirname(__DIR__) . '/uploads/projects');   // public project photos (only images are served)
+define('UPLOAD_ARTICLES_DIR', dirname(__DIR__) . '/uploads/articles');   // Win News: public article covers (only images are served)
 define('PHOTO_MAX_BYTES', 2 * 1024 * 1024);                        // 2 MB (also the Face++ limit)
 define('FACEPP_URL', 'https://api-us.faceplusplus.com/facepp/v3/');
 define('FACE_THRESHOLD', '1e-4');          // Face++ threshold level: 1e-3 (lenient) · 1e-4 (balanced) · 1e-5 (strict)
@@ -157,6 +158,13 @@ function flash(?string $type = null, ?string $message = null): ?array
 function projectImage(?string $file, string $fallback = 'img/city.webp'): string
 {
     return $file ? BASE_URL . 'uploads/projects/' . rawurlencode(basename($file)) : $fallback;
+}
+
+/** Win News: public URL of an article cover (uploads/articles/), or the default picture.
+ *  An external link (http…) is never shown: the Content-Security-Policy only allows images of this site. */
+function articleImage(?string $file, string $fallback = 'img/city.webp'): string
+{
+    return ($file && !preg_match('#^[a-z][a-z0-9+.-]*:#i', $file)) ? BASE_URL . 'uploads/articles/' . rawurlencode(basename($file)) : $fallback;
 }
 
 function avatar(int $userId, ?string $image, string $initials, string $style = ''): string
