@@ -469,3 +469,14 @@ body.front{background:var(--sand)}
 .ai-predict .ai-factors i{width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .aip-msg p{margin:0 0 10px;font-size:14px}
 @media (max-width:480px){.aip-top{flex-direction:column;align-items:flex-start}}
+/* ---------- Win Transport: lines + my tickets ---------- */
+.line-card .line-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);font-weight:600}
+.line-card .line-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto}
+.line-card.is-suspended{opacity:.75}
+.ticket .grow small{display:block;color:var(--muted);font-size:12.5px}
+.ticket .tk-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ticket .tk-actions form{margin:0}
+.ticket.is-off{border-left-color:var(--line)}
+.tk-code{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;letter-spacing:.06em;color:var(--navy);font-weight:600}
+.my-tickets{display:flex;flex-direction:column;gap:12px}
+@media (max-width:640px){.ticket{flex-wrap:wrap}.ticket .tk-actions{width:100%;justify-content:flex-start}}

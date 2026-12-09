@@ -354,6 +354,20 @@ The "Ask 3am Win" button on every page of the website opens a chat answered by G
 - Rules: first response → *In progress*; *Done* needs ≥ 1 response; no answer on a *Done* reclamation; last response deleted → back to *Sent*; no duplicate open reclamation (same type + location); 5 open reclamations max per citizen.
 - Photos are stored in `uploads/reclamations/` (blocked by `.htaccess`, ignored by Git) and served only to the citizen, agents and admins.
 
+### Win Transport (`TransportLine` → `Ticket`)
+
+| Who | Page | What |
+|---|---|---|
+| Everybody | `index.php?action=transport` | lines with status, route, fare, frequency · live search, filters (type, status, governorate), sort |
+| Client | same page, block **My tickets** | buy a ticket (date + passengers, total computed by the server, QR code), change it, cancel it, remove a canceled one |
+| Admin | `admin_lines` | CRUD of the lines, statistics (by type, by status, top lines by revenue), live search / sort, **Export PDF** |
+| Admin | `admin_tickets` | sell a ticket for a client, edit, delete, statistics (per month, by status, revenue), **Export PDF** |
+| Agent | agent space `index.php?action=agent` → tab **Tickets** | type / scan the QR code (or click *Validate* on a ticket of today) → the ticket becomes **used** (valid + today + line not suspended) |
+| Admin | `admin_tickets` → *Check a ticket on board* | same check from the back office |
+
+Business rules: unique line name per governorate · departure ≠ arrival · fare 0.100–100 TND · a suspended line sells no ticket and suspending it cancels its upcoming valid tickets · a line with upcoming valid tickets cannot be deleted · travel date from today to +60 days · 1–10 passengers · one valid ticket per client, line and day · a used ticket can never be reused or modified.
+
+
 ---
 
 ## Contributing

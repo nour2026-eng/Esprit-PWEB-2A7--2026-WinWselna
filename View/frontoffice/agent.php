@@ -12,7 +12,7 @@ $errors = $errors ?? []; $old = $old ?? [];
 $val = fn(string $f, string $current) => e(array_key_exists($f, $old) ? $old[$f] : $current);
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
-$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete', 'agent_news' => 't-news'][$openTab] ?? 't-overview';
+$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete', 'agent_news' => 't-news', 'agent_ticket_check' => 't-tickets'][$openTab] ?? 't-overview';
 // Win News drafts: a failed save re-opens the form with its values and the server errors
 $newsDrafts = $newsDrafts ?? []; $newsCategories = $newsCategories ?? []; $newsProjects = $newsProjects ?? [];
 $newsReopen = $openTab === 'agent_news' && $errors && !isset($old['delete']);
@@ -129,10 +129,13 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
         <!-- ===== Tickets (Win Transport) ===== -->
         <div class="tab-panel <?= $tab === 't-tickets' ? 'active' : '' ?>" id="t-tickets">
           <h3 style="font-size:19px">Check a ticket on board</h3>
-          <form data-validate data-pending novalidate class="flex wrap" style="align-items:flex-start;gap:10px;margin-bottom:18px">
-            <div class="field grow" style="margin:0"><input name="qr_code" class="input" required data-min="6" data-max="64" placeholder="Scan or type the QR code" aria-label="QR code"><span class="err">6 to 64 characters</span></div>
+          <!-- Win Transport: real check (TicketController::checkQr) — exists, valid, for today, line not suspended → USED -->
+          <form method="POST" action="<?= e(url('agent_ticket_check')) ?>" data-validate data-server novalidate class="flex wrap" style="align-items:flex-start;gap:10px;margin-bottom:8px">
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+            <div class="field grow<?= $fe('qr_code') ?>" style="margin:0"><input name="qr_code" class="input" required data-qr maxlength="20" autocomplete="off" placeholder="Scan or type the QR code, e.g. WW-3F9A1C7B20" aria-label="QR code" value="<?= e($old['qr_code'] ?? '') ?>"><span class="err">Format: WW- followed by 10 characters (0-9, A-F)</span><?= $fm('qr_code') ?></div>
             <button class="btn btn-teal" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Validate</button>
           </form>
+          <p class="muted" style="font-size:12.5px;margin:0 0 18px">The ticket must be valid, for today, on a line that is not suspended. It then becomes "used" and can never be used again.</p>
           <h4 style="font-size:15px;margin:6px 0 4px">Tickets for today</h4>
           <?php if (!$work['transport']['today']): ?>
             <p class="muted" style="font-size:13.5px;margin:0">No ticket bought for today yet.</p>
@@ -140,6 +143,13 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
             <div class="list-row m-transport"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-ticket"/></svg></span>
               <div class="grow"><h4><?= e($t['line']) ?> · <?= e($t['departure']) ?> → <?= e($t['arrival']) ?></h4><small><?= e($t['client']) ?> · <?= (int) $t['quantity'] ?> × · <?= e($t['qr_code']) ?></small></div>
               <span class="badge <?= $badge[$t['status']] ?? 'b-gray' ?>"><?= e($label[$t['status']] ?? $t['status']) ?></span>
+              <?php if ($t['status'] === 'VALID'): ?>
+              <form method="POST" action="<?= e(url('agent_ticket_check')) ?>" style="margin:0" data-confirm="Mark ticket <?= e($t['qr_code']) ?> (<?= (int) $t['quantity'] ?> passenger(s), <?= e($t['line']) ?>) as used?" data-confirm-title="Check this ticket?" data-confirm-ok="Yes, validate" data-confirm-safe>
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="qr_code" value="<?= e($t['qr_code']) ?>">
+                <button class="btn btn-module btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Validate</button>
+              </form>
+              <?php endif; ?>
             </div>
           <?php endforeach; endif; ?>
         </div>
@@ -292,5 +302,6 @@ $sfm = fn(string $f) => $safeOld && isset($errors[$f]) ? '<span class="err-srv">
 <?php require __DIR__ . '/includes/scripts.php'; ?>
 <script src="js/news.js?v=<?= filemtime(__DIR__ . '/../js/news.js') ?>"></script>
 <script src="js/safe.js?v=<?= filemtime(__DIR__ . '/../js/safe.js') ?>"></script>
+<script src="js/transport.js?v=<?= filemtime(__DIR__ . '/../js/transport.js') ?>"></script>
 </body>
 </html>
