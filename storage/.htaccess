@@ -1,0 +1,3 @@
+# Outbox of Win Event (local mail + SMS files, reminder throttle): names, emails, phone numbers and ticket codes.
+# Personal data: never served directly by Apache.
+Require all denied
