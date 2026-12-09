@@ -28,6 +28,7 @@ defined('FACEPP_API_KEY')    || define('FACEPP_API_KEY', '');
 defined('FACEPP_API_SECRET') || define('FACEPP_API_SECRET', '');
 defined('GROQ_API_KEY')      || define('GROQ_API_KEY', '');                          // Win Projects AI texts (console.groq.com)
 defined('GROQ_MODEL')        || define('GROQ_MODEL', 'openai/gpt-oss-120b');         // preferred Groq chat model (others are tried if it is retired)
+defined('GROQ_CHAT_API_KEY') || define('GROQ_CHAT_API_KEY', '');                     // 3am Win chatbot: its own Groq key (own quota)
 defined('AI_SERVICE_URL')    || define('AI_SERVICE_URL', 'http://127.0.0.1:5005');   // local Python delay model (ai/start-ai.bat)
 
 // --------------------------------------------------------------

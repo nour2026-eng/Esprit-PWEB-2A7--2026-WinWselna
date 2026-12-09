@@ -1118,6 +1118,12 @@ switch ($action) {
             $errors = $applicationController->setStatus($id, $status, $_POST);
             $ok = ['OK' => 'The application has been accepted.', 'REFUSED' => 'The application has been refused.',
                    'SENT' => 'The application is back to "Sent".'][$status] ?? '';
+            // the candidate is emailed automatically after an accept / refuse
+            $ok .= [
+                'sent'   => ' The candidate has been informed by email.',
+                'failed' => ' The email to the candidate could not be sent (see the PHP error log).',
+                'off'    => ' No email was sent: Gmail is not configured in Config/secrets.php.',
+            ][$applicationController->getMailResult()] ?? '';
         }
         flash($errors ? 'error' : 'success', $errors ? reset($errors) : $ok);
         go('admin_applications', $back);
@@ -1461,6 +1467,19 @@ switch ($action) {
         $count = (new EventNotifier())->sendDueReminders();
         flash('success', $count > 0 ? "$count reminder(s) sent (site + SMS)." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
         go('admin_event_stats');
+
+    // ---------------- 3AM WIN: the AI assistant of the website (Groq), asked by main.js in the background (JSON) ----------------
+    case 'chat_ask':
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (!$isPost) {
+            http_response_code(405);
+            echo json_encode(['error' => 'Method not allowed.']);
+            exit;
+        }
+        require_once __DIR__ . '/Controller/ChatbotController.php';
+        echo json_encode((new ChatbotController())->ask($_POST), JSON_UNESCAPED_UNICODE);   // {reply: safe HTML} or {error: text}
+        exit;
 
     default:
         // Module pages of the back office (template only for now)

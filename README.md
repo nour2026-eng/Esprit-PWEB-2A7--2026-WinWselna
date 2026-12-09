@@ -322,6 +322,11 @@ Every role (client, agent, admin) can add, replace or remove a **profile photo**
 * One application per offer per client (`UNIQUE` key). Agents and admins cannot apply.
 * CVs are checked on the server (`.pdf` extension, content starting with `%PDF-`, MIME `application/pdf`, 2 MB), stored under a random name in `uploads/cvs/` (blocked by `.htaccess`, ignored by Git) and only sent by `?action=job_cv&id=…` to the owner or an admin. Deleting an offer, an application or cancelling also deletes the CV files.
 * Job offers need an existing project: projects are only read from **Win Projects**.
+* **Decision email:** when an admin accepts or refuses an application, the candidate automatically receives an email ("accepted" or "not selected" version, `View/emails/application-*.php`), sent with the same Gmail account as the password reset (`MAIL_USERNAME` / `MAIL_PASSWORD`). The flash message tells the admin whether the email left.
+
+### 3am Win — AI assistant (Groq)
+
+The "Ask 3am Win" button on every page of the website opens a chat answered by Groq (same model as the Win Projects AI, `GROQ_MODEL`) with **its own key** `GROQ_CHAT_API_KEY` in `Config/secrets.php`, so it never uses the quota of the AI reports. It answers in English, French or Arabic (also Darija), only about the platform (other questions are politely refused), from a read-only summary of the database: open job offers, projects, upcoming events, news, transport lines and — for a logged-in client — only their own applications, reclamations, registrations and tickets. Limits: 500 characters per question, 20 questions per 10 minutes.
 
 ### Win Event (events → participations, waiting list, QR tickets, reminders, statistics)
 

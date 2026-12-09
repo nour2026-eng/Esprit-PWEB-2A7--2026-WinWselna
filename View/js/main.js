@@ -30,23 +30,50 @@
   /* progress bars that are not inside a scroll-revealed block (e.g. project pages, project cards): fill them now */
   $$('.progress>i[data-v]').forEach(i => { if (!i.closest('.reveal')) requestAnimationFrame(() => i.style.setProperty('--v', i.dataset.v + '%')); });
 
-  /* 3am Win chat */
+  /* 3am Win chat — answered by the server (index.php?action=chat_ask → Groq, with the data of the site).
+     The answer arrives as HTML already escaped by PHP (only our own links are added); the user's text is shown with textContent.
+     The conversation is kept in sessionStorage so it follows the user from page to page. */
   const fab = $('.chat-fab'), panel = $('.chat-panel');
   if (fab && panel) {
-    const body = $('.chat-body', panel), form = $('.chat-form', panel), input = $('input', form);
-    const say = (txt, who = 'bot', ar) => { const m = document.createElement('div'); m.className = 'msg ' + who; if (ar) { const a = document.createElement('span'); a.className = 'ar'; a.textContent = ar; m.appendChild(a); } m.appendChild(document.createTextNode(txt)); body.appendChild(m); body.scrollTop = body.scrollHeight; };
-    const answers = [
-      [/reclam|pothole|complain|chkaya|شكاية/i, 'You can submit a reclamation in Win Safe. Add a photo and the location, then track its status.', 'نجم نعاونك تبعث شكاية'],
-      [/bus|metro|train|louage|ticket|transport|car|كار|تران/i, 'Win Transport shows every line with its status. Buy your ticket online and show the QR code on board.', 'الكار متاعك وين وصل؟'],
-      [/project|road|chantier|site|مشروع/i, 'Open Win Projects to see progress, milestones and linked events or jobs.', 'المشروع هذا وين وصل؟'],
-      [/event|meeting|consult|اجتماع/i, 'Upcoming consultations are in Win Event. Registration takes one click.', 'سجّل روحك في الاجتماع'],
-      [/job|work|khedma|خدمة/i, 'Win Jobs lists offers created by public projects near you. Upload your CV to apply.', 'فما خدمة قريبة منك'],
-    ];
-    const reply = q => { const a = answers.find(r => r[0].test(q)); setTimeout(() => a ? say(a[1], 'bot', a[2]) : say('I can help with news, projects, reclamations, transport, events and jobs. What do you need?', 'bot', 'آش نجم نعاونك؟'), 500); };
-    fab.addEventListener('click', () => { panel.classList.toggle('open'); if (panel.classList.contains('open')) input.focus(); });
+    const body = $('.chat-body', panel), form = $('.chat-form', panel), input = $('input', form), send = $('button', form);
+    const KEY = 'ww-chat', hello = $('.chat-hello', body);
+    let busy = false, log = [];
+    try { log = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { log = []; }
+    const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(log.slice(-20))); } catch (e) { /* private mode */ } };
+    const rtl = t => /[؀-ۿ]/.test(t);
+    const add = (content, who, isHtml = false) => {
+      const m = document.createElement('div');
+      m.className = 'msg ' + who;
+      if (isHtml) m.innerHTML = content; else m.textContent = content;
+      if (rtl(m.textContent)) m.dir = 'rtl';
+      body.appendChild(m); body.scrollTop = body.scrollHeight;
+      return m;
+    };
+    log.forEach(x => add(x.c, x.w, x.w === 'bot'));
+    async function ask(q) {
+      if (busy || !q) return;
+      busy = true; send.disabled = true;
+      add(q, 'me'); log.push({ w: 'me', c: q }); save();
+      const wait = add('…', 'bot chat-typing');
+      try {
+        const res = await fetch(panel.dataset.chatUrl, { method: 'POST', credentials: 'same-origin',
+          body: new URLSearchParams({ message: q, csrf_token: panel.dataset.csrf }) });
+        const data = await res.json();
+        wait.remove();
+        if (data.reply) { add(data.reply, 'bot', true); log.push({ w: 'bot', c: data.reply }); save(); }
+        else add(data.error || '3am Win could not answer. Please try again.', 'bot chat-error');
+      } catch (e) {
+        wait.remove(); add('3am Win cannot be reached right now. Please try again.', 'bot chat-error');
+      } finally { busy = false; send.disabled = false; input.focus(); }
+    }
+    fab.addEventListener('click', () => { panel.classList.toggle('open'); if (panel.classList.contains('open')) { input.focus(); body.scrollTop = body.scrollHeight; } });
     $('.chat-close', panel).addEventListener('click', () => panel.classList.remove('open'));
-    form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); if (!q) return; say(q, 'me'); input.value = ''; reply(q); });
-    $$('.chat-quick button', panel).forEach(b => b.addEventListener('click', () => { say(b.textContent, 'me'); reply(b.textContent); }));
+    $('.chat-reset', panel).addEventListener('click', () => {
+      log = []; save(); $$('.msg', body).forEach(m => { if (m !== hello) m.remove(); });
+      fetch(panel.dataset.chatUrl, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ reset: 1, csrf_token: panel.dataset.csrf }) }).catch(() => {});
+    });
+    form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); input.value = ''; ask(q); });
+    $$('.chat-quick button', panel).forEach(b => b.addEventListener('click', () => ask(b.textContent)));
   }
 
   /* Win Transport: buy a ticket → line name + total = fare × quantity */

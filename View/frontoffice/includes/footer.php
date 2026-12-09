@@ -50,9 +50,10 @@
 
 <!-- 3am Win assistant -->
 <button class="chat-fab" aria-label="Ask 3am Win"><img src="img/mascot.webp" alt="">Ask 3am Win</button>
-<div class="chat-panel" role="dialog" aria-label="3am Win assistant">
-  <div class="chat-head"><img src="img/mascot.webp" alt=""><div class="grow"><b>3am Win</b><small>Online · Darija · العربية · Français</small></div><button class="modal-x chat-close" aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
-  <div class="chat-body"><div class="msg bot"><span class="ar">عسلامة! وين وصلنا اليوم؟</span>Hello! Ask me about a project, a reclamation, a bus line, an event or a job.</div></div>
-  <div class="chat-quick"><button>Where is my bus?</button><button>Report a pothole</button><button>Jobs near me</button></div>
-  <form class="chat-form"><input type="text" placeholder="Type or speak in Darija…" aria-label="Message"><button type="submit" aria-label="Send"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg></button></form>
+<!-- the questions are answered by ChatbotController (index.php?action=chat_ask) with the data of the site -->
+<div class="chat-panel" role="dialog" aria-label="3am Win assistant" data-chat-url="<?= e(url('chat_ask')) ?>" data-csrf="<?= e($csrfToken ?? '') ?>">
+  <div class="chat-head"><img src="img/mascot.webp" alt=""><div class="grow"><b>3am Win</b><small>Online · English · Français · العربية</small></div><button class="modal-x chat-reset" type="button" aria-label="New conversation" title="New conversation"><svg class="ico"><use href="img/icons.svg#i-reply"/></svg></button><button class="modal-x chat-close" aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+  <div class="chat-body" aria-live="polite"><div class="msg bot chat-hello"><span class="ar">عسلامة! وين وصلنا اليوم؟</span>Hello! Ask me about the job offers, projects, events, bus lines, news or your account — in English, French or Arabic.</div></div>
+  <div class="chat-quick"><button type="button">Which jobs are open?</button><button type="button">Où en sont les projets ?</button><button type="button">كيفاش نبعث شكاية؟</button></div>
+  <form class="chat-form"><input type="text" maxlength="500" placeholder="Ask 3am Win…" aria-label="Message" autocomplete="off"><button type="submit" aria-label="Send"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg></button></form>
 </div>

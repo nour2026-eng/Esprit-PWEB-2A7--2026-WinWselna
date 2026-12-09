@@ -11,6 +11,7 @@
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/../Model/ApplicationModel.php';
 require_once __DIR__ . '/JobOfferController.php';
+require_once __DIR__ . '/MailController.php';
 
 class ApplicationController extends AuthController
 {
@@ -358,7 +359,69 @@ class ApplicationController extends AuthController
         }
         $stmt = $this->db->prepare('UPDATE applications SET status = :s WHERE id = :id AND status = :cur');
         $stmt->execute(['s' => $status, 'id' => $id, 'cur' => $current]);
+        // decision taken (accepted / refused): the candidate is told automatically by email
+        $this->mailResult = ($stmt->rowCount() > 0 && in_array($status, ['OK', 'REFUSED'], true))
+            ? $this->notifyDecision($app, $status) : '';
         return [];
+    }
+
+    // ==============================================================
+    // EMAIL to the candidate after the decision (same Gmail sender as the password reset)
+    // ==============================================================
+    /** '' = no email for this change · 'sent' · 'failed' · 'off' (Gmail not configured in Config/secrets.php) */
+    private string $mailResult = '';
+
+    public function getMailResult(): string
+    {
+        return $this->mailResult;
+    }
+
+    /** Builds [subject, html, text] of the "accepted" / "refused" email. */
+    public static function renderDecisionEmail(ApplicationModel $app, ?JobOfferModel $offer, string $status): array
+    {
+        $firstName = explode(' ', trim($app->getUserFullName()))[0] ?: $app->getUserFullName();
+        $offerTitle = $app->getOfferTitle();
+        $projectTitle = $app->getProjectTitle();
+        $governorate = $offer ? $offer->getProjectGovernorate() : '';
+        $contract = $offer ? $offer->getContractType() : '';
+        $salary = $offer ? $offer->getSalary() : null;
+        $appliedAt = date('d M Y', strtotime($app->getAppliedAt()));
+        $offerUrl = absoluteUrl('job', ['id' => $app->getJobOfferId()]);
+        $spaceUrl = absoluteUrl('account') . '#t-activity';
+        $jobsUrl = absoluteUrl('jobs');
+        $accepted = $status === 'OK';
+        ob_start();
+        require dirname(__DIR__) . '/View/emails/' . ($accepted ? 'application-accepted.php' : 'application-refused.php');
+        $html = (string) ob_get_clean();
+        if ($accepted) {
+            $subject = 'Congratulations! Your application for "' . $offerTitle . '" has been accepted';
+            $text = "Hello $firstName,\n\nGood news: your application sent on $appliedAt has been ACCEPTED for the job \"$offerTitle\" "
+                  . "($projectTitle" . ($governorate !== '' ? ", $governorate" : '') . ($contract !== '' ? ", $contract" : '') . ").\n\n"
+                  . "The team in charge of the project will contact you soon to agree on your start date.\n"
+                  . "Follow your applications in My space: $spaceUrl\n\n"
+                  . "Win Wselna? never asks for money or bank details to confirm a job.\n\n— The Win Wselna? team · contact@winwselna.tn";
+        } else {
+            $subject = 'About your application for "' . $offerTitle . '"';
+            $text = "Hello $firstName,\n\nThank you for your application sent on $appliedAt for the job \"$offerTitle\" ($projectTitle).\n"
+                  . "We are sorry: it was not selected for this offer. Many people applied and the positions are limited.\n\n"
+                  . "New jobs are published regularly, we encourage you to apply again: $jobsUrl\n\n— The Win Wselna? team · contact@winwselna.tn";
+        }
+        return [$subject, $html, $text];
+    }
+
+    private function notifyDecision(ApplicationModel $app, string $status): string
+    {
+        if (!MailController::isConfigured()) {
+            return 'off';
+        }
+        $offer = (new JobOfferController())->getOffer($app->getJobOfferId());
+        [$subject, $html, $text] = self::renderDecisionEmail($app, $offer, $status);
+        $mailer = new MailController();
+        if ($mailer->send($app->getUserEmail(), $app->getUserFullName(), $subject, $html, $text)) {
+            return 'sent';
+        }
+        error_log('[Win Wselna] application decision mail failed (application #' . $app->getId() . '): ' . $mailer->getLastError());
+        return 'failed';
     }
 
     // ==============================================================

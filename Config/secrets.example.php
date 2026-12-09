@@ -23,3 +23,7 @@ define('FACEPP_API_SECRET', '');
 // Win Projects AI — Groq (console.groq.com → API Keys → Create API Key, free): AI summaries and reports
 define('GROQ_API_KEY', '');
 // define('GROQ_MODEL', 'openai/gpt-oss-120b');       // optional: preferred Groq chat model (default; others are tried if retired)
+
+// 3am Win chatbot — its OWN Groq key (console.groq.com → API Keys → Create API Key), so the chat never uses
+// the quota of the Win Projects AI texts. Same model as above (GROQ_MODEL). Empty = the chatbot answers "not configured".
+define('GROQ_CHAT_API_KEY', '');
