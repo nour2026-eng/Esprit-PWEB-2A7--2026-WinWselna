@@ -14,7 +14,7 @@
 require_once __DIR__ . '/AuthController.php';
 
 class ChatbotController extends AuthController
-{
+{ 
     private const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
     /** tried after GROQ_MODEL when Groq answers that a model does not exist anymore (same list as the Win Projects AI) */
     private const GROQ_FALLBACKS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
