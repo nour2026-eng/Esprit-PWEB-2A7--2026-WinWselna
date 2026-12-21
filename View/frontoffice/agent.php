@@ -4,7 +4,7 @@
  * The agent's work: answer reclamations (Win Safe), check tickets on board (Win Transport),
  * follow project milestones (Win Projects) + Read / Update / Delete of his own account.
  * Expects: $user (UserModel), $work (array, StatsController::agentSpace), $errors, $old, $openTab,
- *          $csrfToken, $governorates
+ *          $csrfToken, $governorates, $sosAlerts + $sosSig (Win Safe SOS: live alerts, includes/sos-panel.php)
  * Lists are read from the database. Actions of modules not connected yet say so honestly (data-pending).
  */
 $page = 'agent'; $title = 'Agent space';
@@ -12,7 +12,11 @@ $errors = $errors ?? []; $old = $old ?? [];
 $val = fn(string $f, string $current) => e(array_key_exists($f, $old) ? $old[$f] : $current);
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
-$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete', 'agent_news' => 't-news', 'agent_ticket_check' => 't-tickets'][$openTab] ?? 't-overview';
+$tab = ['profile_update' => 't-profile', 'password_update' => 't-security', 'account_delete' => 't-delete', 'agent_news' => 't-news', 'agent_ticket_check' => 't-tickets', 'sos_take' => 't-reclamations'][$openTab] ?? 't-overview';
+// Win Safe SOS: an alert nobody handles yet opens the Reclamations tab directly
+$sosAlerts = $sosAlerts ?? []; $sosViewer = 'AGENT';
+$sosWaiting = count(array_filter($sosAlerts, fn($a) => !$a['handled_by'] && !$a['safe_at']));
+if ($tab === 't-overview' && $openTab === '' && $sosWaiting) { $tab = 't-reclamations'; }
 // Win News drafts: a failed save re-opens the form with its values and the server errors
 $newsDrafts = $newsDrafts ?? []; $newsCategories = $newsCategories ?? []; $newsProjects = $newsProjects ?? [];
 $newsReopen = $openTab === 'agent_news' && $errors && !isset($old['delete']);
@@ -29,6 +33,7 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 <html lang="en">
 <head>
 <?php require __DIR__ . '/includes/head.php'; ?>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body class="front">
 <?php require __DIR__ . '/includes/spinner.php'; ?>
@@ -36,7 +41,7 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 
 <section class="container" style="padding:34px 0 60px">
   <?php require __DIR__ . '/includes/flash.php'; ?>
-  <div class="with-aside" style="grid-template-columns:320px 1fr">
+  <div class="with-aside space-layout">
     <aside class="aside-sticky">
       <div class="card profile-card">
         <?= avatar($user->getId(), $user->getImage(), $user->getInitials()) ?>
@@ -58,7 +63,7 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
       <span class="kicker">Agent space</span>
       <h1 style="font-size:32px;font-weight:800;margin:6px 0 18px">Hello <?= e(explode(' ', $user->getFullName())[0]) ?>, here is your work for today.</h1>
 
-      <div class="tabs" data-tabs style="margin-bottom:18px">
+      <div class="tabs tabs-wrap" data-tabs style="margin-bottom:18px">
         <?php foreach ($tabs as $id => $text): ?>
           <button class="tab <?= $tab === $id ? 'active' : '' ?>" data-tab="<?= $id ?>"><?= $text ?></button>
         <?php endforeach; ?>
@@ -77,6 +82,8 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 
         <!-- ===== Reclamations to process (Win Safe) ===== -->
         <div class="tab-panel <?= $tab === 't-reclamations' ? 'active' : '' ?>" id="t-reclamations">
+          <!-- Win Safe SOS: live alerts (position, numbers to call, nearest help) -->
+          <?php require __DIR__ . '/includes/sos-panel.php'; ?>
           <div class="flex between wrap" style="margin-bottom:10px"><h3 style="font-size:19px;margin:0">Reclamations to process</h3><span class="badge b-info"><?= (int) $toProcess ?> open</span></div>
           <!-- live search / filters / sort (common.js): the list below refreshes without reloading -->
           <form class="toolbar" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live data-live-target="#agent-reclam-results" style="margin-bottom:12px;gap:8px">
@@ -316,6 +323,8 @@ $sfm = fn(string $f) => $safeOld && isset($errors[$f]) ? '<span class="err-srv">
 </div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
+<!-- map of the SOS alerts: Leaflet 1.9.4 (before js/sos-staff.js, loaded by scripts.php) -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <?php require __DIR__ . '/includes/scripts.php'; ?>
 <script src="js/news.js?v=<?= filemtime(__DIR__ . '/../js/news.js') ?>"></script>
 <script src="js/safe.js?v=<?= filemtime(__DIR__ . '/../js/safe.js') ?>"></script>

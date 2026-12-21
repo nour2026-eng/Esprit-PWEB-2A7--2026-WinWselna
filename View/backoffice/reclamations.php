@@ -3,7 +3,7 @@
  * View/backoffice/reclamations.php — Win Safe, entity 1: reclamations (ADMIN). Statistics + Create (on behalf of a
  * citizen) / Read / Update / Delete, live search + filters + sort, PDF export. Data: ReclamationController.
  * Expects: $user, $reclamations (ReclamationModel[]), $safeStats, $filters, $projectOptions, $clientOptions,
- *          $errors, $old, $csrfToken
+ *          $errors, $old, $csrfToken, $sosAlerts + $sosSig (Win Safe SOS live alerts)
  */
 $page = 'reclamations'; $title = 'Reclamations';
 $errors = $errors ?? []; $old = $old ?? [];
@@ -23,6 +23,7 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
 <html lang="en">
 <head>
 <?php require __DIR__ . '/includes/head.php'; ?>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body class="admin">
 <div class="admin-wrap">
@@ -42,6 +43,9 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
       <button class="btn btn-primary" data-crud-add="reclamation-modal" data-title="Record a reclamation"><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Record a reclamation</button>
     </div>
   </div>
+
+  <!-- ===== Win Safe SOS: live alerts (position, citizen's phone, numbers to call, nearest help) ===== -->
+  <?php $sosViewer = 'ADMIN'; require __DIR__ . '/../frontoffice/includes/sos-panel.php'; ?>
 
   <!-- ===== Statistics (computed by ReclamationController::stats()) ===== -->
   <div class="kpis">
@@ -167,6 +171,8 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
   </div>
 </div>
 
+<!-- map of the SOS alerts: Leaflet 1.9.4 (before js/sos-staff.js, loaded by scripts.php) -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <?php require __DIR__ . '/includes/scripts.php'; ?>
 <script src="js/safe.js?v=<?= filemtime(__DIR__ . '/../js/safe.js') ?>"></script>
 </body>

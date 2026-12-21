@@ -49,6 +49,7 @@ $navRole   = AuthController::currentRole();
         <a href="<?= e(url('admin')) ?>" class="btn btn-navy btn-sm"><svg class="ico ico-sm"><use href="img/icons.svg#i-dashboard"/></svg><span>Dashboard</span></a>
         <a href="<?= e(url('logout')) ?>" class="btn btn-ghost btn-sm" title="Log out"><svg class="ico ico-sm"><use href="img/icons.svg#i-logout"/></svg></a>
       <?php elseif ($navRole === 'AGENT'): ?>
+        <?php $sosBellClass = 'btn btn-ghost btn-sm'; require __DIR__ . '/sos-bell.php'; ?>
         <a href="<?= e(url('agent')) ?>" class="btn btn-navy btn-sm <?= isActive('agent') ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-safe"/></svg><span>Agent space</span></a>
         <a href="<?= e(url('logout')) ?>" class="btn btn-ghost btn-sm" title="Log out"><svg class="ico ico-sm"><use href="img/icons.svg#i-logout"/></svg></a>
       <?php else: ?>
