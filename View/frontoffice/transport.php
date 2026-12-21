@@ -51,6 +51,49 @@ $upcoming = array_filter($myTickets, fn($t) => $t->isEditable());
 <section class="container" style="padding-bottom:40px">
   <?php require __DIR__ . '/includes/flash.php'; ?>
 
+  <!-- Live map (advanced feature): stations, vehicles with their speed, stations near you -->
+  <a class="card tm-cta m-transport lift" href="<?= e(url('transport_map')) ?>">
+    <span class="tm-cta-text">
+      <span class="tm-live"><i></i>Live map</span>
+      <b>Where's my metro? See it coming.</b>
+      <small class="muted">Metro, TGM and trains on the map: the vehicles moving with their speed, the next arrivals and the stations closest to you.</small>
+      <span class="btn btn-module btn-sm">Open the live map<svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></span>
+    </span>
+    <!-- mini-map (drawn, not a screenshot): lines, stations, vehicles moving, you + the nearest station -->
+    <span class="tm-cta-map" aria-hidden="true">
+      <svg viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice">
+        <rect width="300" height="170" class="mm-land"/>
+        <path class="mm-street" d="M0 30 L300 48 M0 112 L300 96 M60 0 L48 170 M200 0 L222 170 M0 150 L120 170"/>
+        <path class="mm-water" d="M178 118 C190 96 250 94 282 110 C300 120 292 148 262 150 C226 154 172 142 178 118 Z"/>
+        <g class="mm-lines">
+          <path id="mm-a" style="--c:#2F6FDB" d="M20 140 C80 120 110 90 150 85 S240 60 285 20"/>
+          <path id="mm-b" style="--c:#E8590C" d="M150 165 C150 130 150 100 150 85 S160 30 170 8"/>
+          <path id="mm-c" style="--c:#0F9488" d="M150 85 C190 95 230 110 290 140"/>
+          <path id="mm-d" style="--c:#2F9E44" d="M15 60 C60 70 110 80 150 85"/>
+        </g>
+        <g class="mm-stops">
+          <circle cx="20" cy="140" r="3.4" style="--c:#2F6FDB"/><circle cx="92.5" cy="107" r="3.4" style="--c:#2F6FDB"/>
+          <circle cx="215.6" cy="65.6" r="3.4" style="--c:#2F6FDB"/><circle cx="285" cy="20" r="3.4" style="--c:#2F6FDB"/>
+          <circle cx="150" cy="125" r="3.4" style="--c:#E8590C"/><circle cx="156" cy="49" r="3.4" style="--c:#E8590C"/>
+          <circle cx="212.5" cy="105" r="3.4" style="--c:#0F9488"/><circle cx="290" cy="140" r="3.4" style="--c:#0F9488"/>
+          <circle cx="15" cy="60" r="3.4" style="--c:#2F9E44"/><circle cx="84.4" cy="74.4" r="3.4" style="--c:#2F9E44"/>
+          <circle cx="150" cy="85" r="5.2" class="mm-hub"/>
+        </g>
+        <!-- the vehicles follow the line paths (CSS offset-path) -->
+        <circle class="mm-veh v-a" r="5.2" style="--c:#2F6FDB"/>
+        <circle class="mm-veh v-a2" r="5.2" style="--c:#2F6FDB"/>
+        <circle class="mm-veh v-b" r="5.2" style="--c:#E8590C"/>
+        <circle class="mm-veh v-c" r="5.2" style="--c:#0F9488"/>
+        <circle class="mm-veh v-d" r="5.2" style="--c:#2F9E44"/>
+        <!-- you + the nearest station -->
+        <circle class="mm-near" cx="92.5" cy="107" r="7"/>
+        <circle class="mm-me-ring" cx="108" cy="130" r="7"/>
+        <circle class="mm-me" cx="108" cy="130" r="5"/>
+      </svg>
+      <span class="tm-cta-tag"><svg class="ico ico-sm"><use href="img/icons.svg#i-locate"/></svg>Nearest station: 3 min walk</span>
+    </span>
+  </a>
+
   <!-- live search / filters / sort: the cards below refresh without reloading the page -->
   <form class="toolbar live-toolbar" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live data-live-target="#line-results">
     <input type="hidden" name="action" value="transport">
@@ -113,7 +156,12 @@ $upcoming = array_filter($myTickets, fn($t) => $t->isEditable());
   <div class="my-tickets">
     <?php foreach ($myTickets as $t): ?>
     <div class="card ticket m-transport<?= $t->isEditable() ? '' : ' is-off' ?>">
-      <div class="tk-qr" title="QR code"><svg class="ico"><use href="img/icons.svg#i-qr"/></svg></div>
+      <?php if (isset($ticketQr[$t->getId()])): ?>
+      <!-- real QR code (built by the server, QrCode::svg): the agent scans it on board -->
+      <button class="tk-qr has-qr" type="button" data-open="qr-<?= $t->getId() ?>" aria-label="Show the QR code of ticket <?= e($t->getQrCode()) ?> in big"><?= $ticketQr[$t->getId()] ?></button>
+      <?php else: ?>
+      <div class="tk-qr" title="This ticket can no longer be used"><svg class="ico"><use href="img/icons.svg#i-qr"/></svg></div>
+      <?php endif; ?>
       <div class="grow">
         <h4><?= e($t->getLineName()) ?> · <?= e($t->getDeparture()) ?> → <?= e($t->getArrival()) ?></h4>
         <small><svg class="ico ico-sm" style="vertical-align:-3px"><use href="img/icons.svg#i-calendar"/></svg> <?= e($fmtDate($t->getTravelDate())) ?><?= $t->isToday() ? ' (today)' : '' ?> · <?= $t->getQuantity() ?> passenger<?= $t->getQuantity() > 1 ? 's' : '' ?> · <b><?= e($t->getTotalLabel()) ?> TND</b></small>
@@ -141,6 +189,23 @@ $upcoming = array_filter($myTickets, fn($t) => $t->isEditable());
   </div>
   <?php endif; ?>
 </section>
+
+<!-- QR code of a ticket, in big: shown to the agent on board -->
+<?php foreach ($myTickets as $t): if (!isset($ticketQr[$t->getId()])) continue; ?>
+<div class="modal" id="qr-<?= $t->getId() ?>" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="modal-box" style="width:min(400px,100%)">
+    <div class="modal-head"><h3>My ticket</h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+    <div class="modal-body qr-big">
+      <div class="ticket-qr"><?= $ticketQr[$t->getId()] ?></div>
+      <span class="tk-code"><?= e($t->getQrCode()) ?></span>
+      <p style="margin:0"><b><?= e($t->getLineName()) ?></b> · <?= e($t->getDeparture()) ?> → <?= e($t->getArrival()) ?><br>
+        <small class="muted"><?= e($fmtDate($t->getTravelDate())) ?><?= $t->isToday() ? ' (today)' : '' ?> · <?= $t->getQuantity() ?> passenger<?= $t->getQuantity() > 1 ? 's' : '' ?></small></p>
+      <p class="muted" style="font-size:13px;margin:0">Show this QR code to the agent on board: it is valid once, on its travel date.</p>
+    </div>
+  </div>
+</div>
+<?php endforeach; ?>
 
 <!-- Buy a ticket (Create) -->
 <div class="modal" id="buy-modal" aria-hidden="true" data-reopen="<?= $buyLine ? '1' : '' ?>">

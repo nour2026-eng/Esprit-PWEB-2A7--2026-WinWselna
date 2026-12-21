@@ -38,9 +38,21 @@ header('X-Frame-Options: DENY');                                   // anti click
 header('X-Content-Type-Options: nosniff');                         // no MIME sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');   // camera only for face login, on this site
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
-     . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-     . "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
+// Content-Security-Policy: one list, sent here for every page; a page that needs more (Win Transport live map:
+// the Leaflet library + the map tiles, GPS) sends it again with only its own additions (sendCsp($csp, [...]))
+$csp = [
+    'default-src' => "'self'", 'script-src' => "'self'",
+    'style-src' => "'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src' => "'self' https://fonts.gstatic.com",
+    'img-src' => "'self' data:", 'form-action' => "'self'", 'frame-ancestors' => "'none'", 'base-uri' => "'self'",
+];
+function sendCsp(array $csp, array $extra = []): void
+{
+    foreach ($extra as $directive => $sources) {
+        $csp[$directive] = trim(($csp[$directive] ?? '') . ' ' . $sources);
+    }
+    header('Content-Security-Policy: ' . implode('; ', array_map(fn($k, $v) => "$k $v", array_keys($csp), $csp)));
+}
+sendCsp($csp);
 
 // --------------------------------------------------------------
 // 4. Controllers
@@ -65,6 +77,8 @@ require_once __DIR__ . '/Controller/ResponseController.php';      // Win Safe, e
 require_once __DIR__ . '/Controller/TransportLineController.php';   // Win Transport, entity 1
 require_once __DIR__ . '/Controller/TicketController.php';          // Win Transport, entity 2
 require_once __DIR__ . '/Controller/TransportPdfController.php';    // Win Transport, PDF exports
+require_once __DIR__ . '/Controller/TransitMapController.php';      // Win Transport, live map (OpenStreetMap)
+require_once __DIR__ . '/Controller/event/QrCode.php';              // QR codes (Win Event tickets, Win Transport tickets)
 
 $authController = new AuthController();
 $authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
@@ -420,6 +434,13 @@ switch ($action) {
         $old = $_SESSION['form_old'] ?? [];
         $openTab = $_SESSION['open_tab'] ?? '';
         unset($_SESSION['form_errors'], $_SESSION['form_old'], $_SESSION['open_tab']);
+        // Win Transport: the QR code of a ticket scanned with the phone camera opens …?action=agent&ticket=WW-…
+        // → Tickets tab with the code filled in (the agent still clicks "Validate": a GET never changes a ticket)
+        $scannedTicket = strtoupper((string) ($_GET['ticket'] ?? ''));
+        if ($openTab === '' && preg_match('/^WW-[0-9A-F]{10}$/', $scannedTicket)) {
+            $old['qr_code'] = $scannedTicket;
+            $openTab = 'agent_ticket_check';
+        }
         require __DIR__ . '/View/frontoffice/agent.php';
         break;
 
@@ -1710,11 +1731,50 @@ switch ($action) {
         $lineOptions = $lineController->getLineOptions();            // name + fare of a line when a form re-opens
         $isClient = AuthController::currentRole() === 'CLIENT';
         $myTickets = $isClient ? (new TicketController())->getUserTickets((int) $_SESSION['user_id']) : [];
+        // QR code of every ticket that can still be used (SVG built by the server, scanned by the agent on board)
+        $ticketQr = [];
+        foreach ($myTickets as $t) {
+            if ($t->isEditable()) {
+                $ticketQr[$t->getId()] = QrCode::svg(TicketController::qrUrl($t->getQrCode()), 220);
+            }
+        }
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);
         require __DIR__ . '/View/frontoffice/transport.php';
         break;
+
+    // ---------------- FRONT: live map of the metro / TGM / trains (public) ----------------
+    case 'transport_map':
+        if (AuthController::isAuthenticated()) {
+            $user = $authController->currentUser();
+        }
+        $isClient = AuthController::currentRole() === 'CLIENT';
+        // this page only: the Leaflet library (unpkg, pinned + integrity hash), the map tiles (OpenStreetMap), and the GPS
+        sendCsp($csp, ['script-src' => 'https://unpkg.com', 'style-src' => 'https://unpkg.com',
+                       'img-src' => 'https://tile.openstreetmap.org']);
+        header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
+        require __DIR__ . '/View/frontoffice/transport-map.php';
+        break;
+
+    // ---------------- FRONT: data of the live map, in JSON (network + database lines + server time) ----------------
+    case 'transport_network':
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode((new TransitMapController())->payload(), JSON_UNESCAPED_UNICODE);
+        exit;
+
+    // ---------------- FRONT: background refresh of the map data from OpenStreetMap (at most once an hour) ----------------
+    case 'transport_network_refresh':
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'message' => 'Invalid request.']);
+            exit;
+        }
+        session_write_close();                                   // the visitor's other requests do not wait for Overpass
+        echo json_encode(TransitMapController::refresh(), JSON_UNESCAPED_UNICODE);
+        exit;
 
     // ---------------- FRONT: client buys / changes / cancels / removes HIS tickets (POST) ----------------
     case 'ticket_buy':

@@ -127,10 +127,27 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
         </div>
 
         <!-- ===== Tickets (Win Transport) ===== -->
-        <div class="tab-panel <?= $tab === 't-tickets' ? 'active' : '' ?>" id="t-tickets">
+        <div class="tab-panel m-transport <?= $tab === 't-tickets' ? 'active' : '' ?>" id="t-tickets" data-scan-scope>
           <h3 style="font-size:19px">Check a ticket on board</h3>
+          <!-- Win Transport: scan the QR code of the client's ticket with the camera (shared scanner, common.js):
+               the code is written in the form below and sent → same server check as typing it -->
+          <!-- the camera stays off (box hidden) until the agent presses the button -->
+          <button class="btn btn-module scan-cta" type="button" data-scan-start><svg class="ico"><use href="img/icons.svg#i-qr"/></svg>Scan a ticket with the camera</button>
+          <div class="qr-scanner" data-qr-scanner hidden>
+            <video playsinline muted aria-label="Camera"></video>
+            <div class="qr-frame" aria-hidden="true"></div>
+            <div class="qr-idle"><svg class="ico"><use href="img/icons.svg#i-qr"/></svg><span>Starting the camera…</span></div>
+          </div>
+          <div class="flex wrap" style="justify-content:space-between;align-items:center;gap:10px;margin:10px 0 14px">
+            <small class="muted" data-scan-status>Hold the code 15–20 cm from the camera, screen brightness up. Or type the code printed under it.</small>
+            <span class="flex wrap" style="gap:8px">
+              <!-- a photo / screenshot of the QR code: read without the camera -->
+              <label class="btn btn-ghost btn-sm"><input type="file" accept="image/*" data-scan-file hidden><svg class="ico ico-sm"><use href="img/icons.svg#i-qr"/></svg>Read a photo of the code</label>
+              <button class="btn btn-ghost btn-sm" type="button" data-scan-stop hidden><svg class="ico ico-sm"><use href="img/icons.svg#i-close"/></svg>Stop the camera</button>
+            </span>
+          </div>
           <!-- Win Transport: real check (TicketController::checkQr) — exists, valid, for today, line not suspended → USED -->
-          <form method="POST" action="<?= e(url('agent_ticket_check')) ?>" data-validate data-server novalidate class="flex wrap" style="align-items:flex-start;gap:10px;margin-bottom:8px">
+          <form method="POST" action="<?= e(url('agent_ticket_check')) ?>" data-validate data-server novalidate data-scan-form data-scan-field="qr_code" data-scan-param="ticket" class="flex wrap" style="align-items:flex-start;gap:10px;margin-bottom:8px">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <div class="field grow<?= $fe('qr_code') ?>" style="margin:0"><input name="qr_code" class="input" required data-qr maxlength="20" autocomplete="off" placeholder="Scan or type the QR code, e.g. WW-3F9A1C7B20" aria-label="QR code" value="<?= e($old['qr_code'] ?? '') ?>"><span class="err">Format: WW- followed by 10 characters (0-9, A-F)</span><?= $fm('qr_code') ?></div>
             <button class="btn btn-teal" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Validate</button>
@@ -303,5 +320,7 @@ $sfm = fn(string $f) => $safeOld && isset($errors[$f]) ? '<span class="err-srv">
 <script src="js/news.js?v=<?= filemtime(__DIR__ . '/../js/news.js') ?>"></script>
 <script src="js/safe.js?v=<?= filemtime(__DIR__ . '/../js/safe.js') ?>"></script>
 <script src="js/transport.js?v=<?= filemtime(__DIR__ . '/../js/transport.js') ?>"></script>
+<!-- QR decoder for the camera scanner of the Tickets tab (browsers without BarcodeDetector), Apache-2.0 -->
+<script src="lib/jsQR.js?v=<?= filemtime(__DIR__ . '/../lib/jsQR.js') ?>"></script>
 </body>
 </html>

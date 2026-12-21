@@ -480,3 +480,84 @@ body.front{background:var(--sand)}
 .tk-code{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;letter-spacing:.06em;color:var(--navy);font-weight:600}
 .my-tickets{display:flex;flex-direction:column;gap:12px}
 @media (max-width:640px){.ticket{flex-wrap:wrap}.ticket .tk-actions{width:100%;justify-content:flex-start}}
+
+/* ---------- Win Transport: ticket QR code (scanned by the agent on board) ---------- */
+.tk-qr.has-qr{width:88px;height:88px;padding:6px;background:#fff;border:1.5px solid var(--line);cursor:zoom-in;line-height:0;transition:.2s var(--ease)}
+.tk-qr.has-qr:hover{border-color:var(--navy)}
+.tk-qr.has-qr svg{width:100%;height:100%}
+.qr-big{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.qr-big .ticket-qr svg{width:240px;height:240px}
+
+/* ---------- Win Transport: live map (transport-map.php, js/transit-map.js) ---------- */
+.tm-dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+.chip.active .tm-dot{box-shadow:0 0 0 2px #fff}
+.tm-clock{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.tm-map-card{position:relative;overflow:hidden}
+.tm-map{height:620px;background:var(--sand)}
+.tm-map-state{position:absolute;inset:16px 16px 64px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500}
+.tm-legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px;font-size:12.5px;font-weight:600;color:var(--body);border-top:1px solid var(--line-2)}
+.tm-legend>span{display:inline-flex;align-items:center;gap:6px}
+.tm-note{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:12px 4px 0}
+.tm-note .ico{margin-top:2px}
+.leaflet-container{font-family:var(--f-body)}
+.leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.5}
+.tm-pop p{margin:0}
+.tm-speed{font-family:var(--f-head);font-size:18px;color:var(--ink)}
+/* a vehicle on the map: round badge in the colour of its line */
+.tm-veh span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;border:2px solid #fff;box-shadow:var(--sh-1);font:800 11px/1 var(--f-head)}
+.tm-veh .ico{width:13px;height:13px}
+/* the stations closest to the visitor: numbered, with a pulse */
+.tm-near span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;border:3px solid #fff;font:800 13px/1 var(--f-head);box-shadow:0 0 0 0 rgba(231,0,19,.45);animation:tm-pulse 1.8s infinite}
+@keyframes tm-pulse{70%{box-shadow:0 0 0 14px rgba(231,0,19,0)}100%{box-shadow:0 0 0 0 rgba(231,0,19,0)}}
+.tm-line{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:var(--c);color:#fff;font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.tm-line-row{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tm-buy{font-size:12px;font-weight:700;color:var(--m);text-decoration:underline}
+.tm-arrival{align-items:flex-start;padding:10px 0}
+.tm-arrival h4{margin:5px 0 2px}
+.tm-eta{text-align:right;flex:none}
+.tm-eta b{display:block;font-family:var(--f-head);font-size:16px;color:var(--ink);white-space:nowrap}
+.tm-eta small{color:var(--muted)}
+.tm-rank{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:800 12px/1 var(--f-head);flex:none}
+@media (max-width:860px){.tm-map{height:460px}}
+@media (max-width:600px){.tm-map{height:380px}}
+/* live map: the person's own position (draggable dot) + the "approximate position" warning */
+.tm-me span{display:block;width:22px;height:22px;border-radius:50%;background:#2F6FDB;border:4px solid #fff;box-shadow:0 0 0 2px rgba(47,111,219,.35),var(--sh-1);cursor:grab}
+.tm-rough{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:0 0 10px;padding:10px 12px}
+.tm-rough .ico{margin-top:2px;flex:none}
+/* link card to the live map (transport.php): text + an animated mini-map */
+.tm-cta{display:grid;grid-template-columns:1fr minmax(240px,42%);align-items:stretch;overflow:hidden;margin-bottom:20px;border:1px solid color-mix(in srgb,var(--m) 30%,var(--line));text-decoration:none}
+.tm-cta-text{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:22px 24px}
+.tm-cta-text b{font-family:var(--f-head);color:var(--ink);font-size:19px;line-height:1.25}
+.tm-cta-text .btn{margin-top:8px}
+.tm-cta:hover .btn .ico{transform:translateX(3px)}
+.tm-cta .btn .ico{transition:transform .25s var(--ease)}
+.tm-live{display:inline-flex;align-items:center;gap:7px;font:800 11.5px/1 var(--f-head);letter-spacing:.08em;text-transform:uppercase;color:var(--m)}
+.tm-live i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:tm-blink 1.4s infinite}
+@keyframes tm-blink{0%,100%{opacity:1}50%{opacity:.25}}
+.tm-cta-map{position:relative;display:block;min-height:170px;background:var(--sand)}
+.tm-cta-map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tm-cta-map .mm-land{fill:var(--sand)}
+.tm-cta-map .mm-street{stroke:#fff;stroke-width:5;fill:none;opacity:.9}
+.tm-cta-map .mm-water{fill:#CFE3EE}
+.tm-cta-map .mm-lines path{fill:none;stroke:var(--c);stroke-width:4.5;stroke-linecap:round;stroke-dasharray:420;animation:mm-draw 1.6s var(--ease) backwards}
+.tm-cta-map .mm-lines path:nth-child(2){animation-delay:.15s}.tm-cta-map .mm-lines path:nth-child(3){animation-delay:.3s}.tm-cta-map .mm-lines path:nth-child(4){animation-delay:.45s}
+@keyframes mm-draw{from{stroke-dashoffset:420}to{stroke-dashoffset:0}}
+.tm-cta-map .mm-stops circle{fill:#fff;stroke:var(--c);stroke-width:2}
+.tm-cta-map .mm-hub{stroke:var(--navy)!important;stroke-width:2.5!important}
+.tm-cta-map .mm-veh{fill:var(--c);stroke:#fff;stroke-width:2;offset-rotate:0deg;animation:mm-run 9s linear infinite alternate}
+.tm-cta-map .v-a{offset-path:path('M20 140 C80 120 110 90 150 85 S240 60 285 20')}
+.tm-cta-map .v-a2{offset-path:path('M20 140 C80 120 110 90 150 85 S240 60 285 20');animation-duration:11s;animation-delay:-6s;animation-direction:alternate-reverse}
+.tm-cta-map .v-b{offset-path:path('M150 165 C150 130 150 100 150 85 S160 30 170 8');animation-duration:7s;animation-delay:-2s}
+.tm-cta-map .v-c{offset-path:path('M150 85 C190 95 230 110 290 140');animation-duration:6s;animation-delay:-1s}
+.tm-cta-map .v-d{offset-path:path('M15 60 C60 70 110 80 150 85');animation-duration:5.5s;animation-delay:-3s}
+@keyframes mm-run{from{offset-distance:0%}to{offset-distance:100%}}
+.tm-cta-map .mm-near{fill:none;stroke:var(--red);stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:mm-ping 1.8s var(--ease) infinite}
+.tm-cta-map .mm-me{fill:#2F6FDB;stroke:#fff;stroke-width:2.5}
+.tm-cta-map .mm-me-ring{fill:#2F6FDB;opacity:.25;transform-box:fill-box;transform-origin:center;animation:mm-ping 2.2s var(--ease) infinite}
+@keyframes mm-ping{0%{transform:scale(.8);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+.tm-cta-tag{position:absolute;left:12px;top:12px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#fff;box-shadow:var(--sh-1);font:700 12px/1 var(--f-body);color:var(--ink)}
+.tm-cta-tag .ico{color:#2F6FDB}
+@media (max-width:860px){.tm-cta{grid-template-columns:1fr}.tm-cta-map{order:-1;min-height:160px}}
+@media (max-width:600px){.tm-cta-text{padding:18px}.tm-cta-text .btn{width:100%;justify-content:center}}
+/* still picture (reduced motion / before the animation starts): the vehicles spread along their lines */
+.tm-cta-map .v-a{offset-distance:30%}.tm-cta-map .v-a2{offset-distance:78%}.tm-cta-map .v-b{offset-distance:62%}.tm-cta-map .v-c{offset-distance:45%}.tm-cta-map .v-d{offset-distance:55%}

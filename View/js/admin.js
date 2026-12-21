@@ -113,58 +113,6 @@
   /* ---------- a <select data-autosubmit> sends its form when it changes (no inline JS: CSP) ---------- */
   $$('select[data-autosubmit]').forEach(s => s.addEventListener('change', () => s.form.submit()));
 
-  /* ---------- Win Event check-in: scan the QR code of a ticket with the camera ----------
-     The QR code contains the link …?action=admin_checkin&code=XXXX: the code is read, written in the
-     form [data-checkin-form] and the form is sent (the SERVER checks the ticket: rules C1–C6).
-     Decoder: the browser's BarcodeDetector when it exists (Chrome Android / macOS), otherwise lib/jsQR.js. */
-  $$('[data-qr-scanner]').forEach(box => {
-    const panel = box.closest('.panel'), video = $('video', box), start = $('[data-scan-start]', panel),
-          status = $('[data-scan-status]', panel), form = $('form[data-checkin-form]', panel);
-    if (!start || !form) return;
-    let stream = null, busy = false;
-    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const detector = 'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
-    const say = t => { status.textContent = t; };
-    const codeOf = text => { try { return new URL(text, location.href).searchParams.get('code') || text; } catch (e) { return text; } };
-    const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; box.classList.remove('on'); start.disabled = false; };
-    const found = text => {
-      stop(); say('Ticket read — checking…');
-      form.elements.code.value = codeOf(text.trim());
-      form.submit();
-    };
-    async function scan() {
-      if (!stream || busy) return;
-      busy = true;
-      try {
-        if (video.readyState >= 2) {
-          if (detector) {
-            const codes = await detector.detect(video);
-            if (codes.length) return found(codes[0].rawValue);
-          } else if (window.jsQR) {
-            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0);
-            const img = ctx.getImageData(0, 0, canvas.width, canvas.height), res = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-            if (res && res.data) return found(res.data);
-          }
-        }
-      } catch (e) { /* a frame that cannot be read: try the next one */ }
-      finally { busy = false; }
-      if (stream) setTimeout(scan, 200);
-    }
-    start.addEventListener('click', async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('The camera is not available here (it needs https or localhost): type the ticket number below.'); return; }
-      if (!detector && !window.jsQR) { say('QR decoding is not available in this browser: type the ticket number below.'); return; }
-      try {
-        start.disabled = true; say('Starting the camera…');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-        video.srcObject = stream; await video.play();
-        box.classList.add('on'); say('Point the camera at the QR code…');
-        scan();
-      } catch (e) { stop(); say('Camera refused or not found: allow the camera, or type the ticket number below.'); }
-    });
-    window.addEventListener('pagehide', stop);
-  });
-
   /* ---------- charts (pure SVG, safe with empty data) ---------- */
   $$('svg[data-line]').forEach(svg => {
     const W = 600, H = 240, P = 28, sets = JSON.parse(svg.dataset.line), cols = JSON.parse(svg.dataset.colors), labels = JSON.parse(svg.dataset.labels || '[]');
