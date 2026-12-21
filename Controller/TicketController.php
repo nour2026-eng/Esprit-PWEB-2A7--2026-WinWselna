@@ -215,6 +215,16 @@ class TicketController extends AuthController
         return [$errors, $clean, $line];
     }
 
+    /**
+     * What the QR code of a ticket contains: the link of the agent space with the ticket code
+     * (…?action=agent&ticket=WW-…#t-tickets). The agent's scanner reads the code from it; a phone camera opens it.
+     * Set APP_URL (Config/secrets.php) to the address of the PC so that a phone can open it.
+     */
+    public static function qrUrl(string $code): string
+    {
+        return absoluteUrl('agent', ['ticket' => $code]) . '#t-tickets';
+    }
+
     /** Random, unique QR code, e.g. WW-3F9A1C7B20 */
     private function newQrCode(): string
     {

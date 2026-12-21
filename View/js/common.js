@@ -227,6 +227,121 @@ const WW = (() => {
     $$(`[data-group="${inp.dataset.search}"]`).forEach(it => { it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none'; });
   }));
 
+  /* ---------- QR scanner (camera) — Win Event check-in (back office) + Win Transport ticket check (agent space) ----------
+     <… data-scan-scope>
+       <div class="qr-scanner" data-qr-scanner><video playsinline muted></video><div class="qr-frame"></div><div class="qr-idle">…</div></div>
+       <button data-scan-start> · <… data-scan-status>
+       <form data-scan-form data-scan-field="code" data-scan-param="code"> <input name="code"> </form>
+     The text read is a link (…&code=XXXX) or the code itself: the value of ?<data-scan-param>= (or the whole text) is
+     written in the field <data-scan-field> and the form is sent — the SERVER checks the ticket.
+     Decoder: the browser's BarcodeDetector when it exists (Chrome Android / macOS), otherwise lib/jsQR.js (loaded by the page). */
+  $$('[data-qr-scanner]').forEach(box => {
+    const scope = box.closest('[data-scan-scope]'); if (!scope) return;
+    const video = $('video', box), start = $('[data-scan-start]', scope), status = $('[data-scan-status]', scope), form = $('form[data-scan-form]', scope);
+    if (!start || !form) return;
+    const field = form.elements[form.dataset.scanField || 'code'], param = form.dataset.scanParam || 'code';
+    let stream = null, busy = false, frame = 0, detector = null;
+    // the browser's own detector only if it really reads QR codes (on some computers it exists without any format)
+    if ('BarcodeDetector' in window && window.BarcodeDetector.getSupportedFormats) {
+      window.BarcodeDetector.getSupportedFormats()
+        .then(f => { if (f.includes('qr_code')) detector = new window.BarcodeDetector({ formats: ['qr_code'] }); })
+        .catch(() => {});
+    }
+    const say = t => { if (status) status.textContent = t; };
+    const codeOf = text => { try { return new URL(text, location.href).searchParams.get(param) || text; } catch (e) { return text; } };
+    // a box written with [hidden] stays hidden until the camera is started (agent space), and hides again when it stops
+    const hideWhenOff = box.hidden, stopBtn = $('[data-scan-stop]', scope);
+    const stop = () => {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null; box.classList.remove('on'); start.disabled = false; start.hidden = false;
+      if (hideWhenOff) box.hidden = true;
+      if (stopBtn) stopBtn.hidden = true;
+    };
+    if (stopBtn) stopBtn.addEventListener('click', () => { stop(); say('Camera stopped.'); });
+    const found = text => {
+      stop(); say('Code read — checking…');
+      field.value = codeOf(text.trim());
+      form.submit();
+    };
+    /* one frame: the browser's detector when it reads QR codes, otherwise (and every other frame anyway) jsQR,
+       each frame with another view — whole picture / centre enlarged / higher contrast — so a small, blurry or
+       washed-out code (a phone screen held to a laptop webcam) is still read */
+    async function scan() {
+      if (!stream || busy) return;
+      busy = true;
+      try {
+        if (video.readyState >= 2) {
+          if (detector && frame % 2 === 0) {
+            const codes = await detector.detect(video);
+            if (codes.length) return found(codes[0].rawValue);
+          } else {
+            const text = readQr(video, video.videoWidth, video.videoHeight, (detector ? frame >> 1 : frame) % 4);
+            if (text) return found(text);
+          }
+          frame++;
+        }
+      } catch (e) { frame++; /* a frame that cannot be read: try the next one */ }
+      finally { busy = false; }
+      if (stream) setTimeout(scan, 80);
+    }
+    start.addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('The camera is not available here (it needs https or localhost): read a photo of the code, or type it below.'); return; }
+      if (!detector && !window.jsQR) { say('QR decoding is not available in this browser: type the code below.'); return; }
+      try {
+        start.disabled = true; say('Starting the camera…');
+        if (hideWhenOff) box.hidden = false;
+        // ask for HD: at the default 640×480 a code on a phone screen has too few pixels per square
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        const track = stream.getVideoTracks()[0];
+        if (track && track.applyConstraints) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        video.srcObject = stream; await video.play(); frame = 0;
+        box.classList.add('on'); say('Point the camera at the QR code…');
+        if (stopBtn) { stopBtn.hidden = false; start.hidden = true; }
+        scan();
+      } catch (e) { stop(); say('Camera refused or not found: allow the camera, or type the code below.'); }
+    });
+    window.addEventListener('pagehide', stop);
+
+    // a photo or screenshot of the QR code (saved on the device): read without the camera
+    const file = $('[data-scan-file]', scope);
+    if (file) file.addEventListener('change', async () => {
+      const f = file.files && file.files[0]; file.value = '';
+      if (!f) return;
+      if (!window.jsQR) { say('QR decoding is not available in this browser: type the code below.'); return; }
+      stop(); say('Reading the photo…');
+      let pic;
+      // createImageBitmap reads the file directly (a blob: URL would be refused by the CSP's img-src)
+      try { pic = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+      catch (e) { say('This file could not be opened as a picture.'); return; }
+      await new Promise(r => setTimeout(r, 30));   // let "Reading the photo…" show before the work
+      let text = null;
+      for (let pass = 0; pass < QR_VIEWS.length && !text; pass++) { try { text = readQr(pic, pic.width, pic.height, pass); } catch (e) { /* next view */ } }
+      if (pic.close) pic.close();
+      if (text) found(text); else say('No QR code found in this photo: crop it closer to the code, or type the code below.');
+    });
+  });
+
+  /* Read a QR code in a picture or a video frame with jsQR. `pass` picks the view tried:
+     [part of the picture kept around its centre, largest side after resizing, higher contrast?]
+     The camera cycles through the first 4; a photo tries them all (its code is often small in a big picture).
+     Big pictures are shrunk first: jsQR is slow on 12-megapixel photos. */
+  const QR_VIEWS = [[1, 1280, 0], [.7, 900, 0], [1, 1280, 1], [.7, 900, 1], [1, 1800, 0], [.7, 1400, 0], [.4, 1400, 0], [.4, 1400, 1], [.25, 1000, 0], [.25, 1000, 1]];
+  const qrCanvas = document.createElement('canvas'), qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
+  function readQr(src, sw, sh, pass) {
+    if (!window.jsQR || !sw || !sh) return null;
+    const [part, max, contrast] = QR_VIEWS[pass % QR_VIEWS.length];
+    let sx = 0, sy = 0, cw = sw, ch = sh;
+    if (part < 1) { cw = ch = Math.round(Math.min(sw, sh) * part); sx = (sw - cw) / 2; sy = (sh - ch) / 2; }
+    const scale = Math.min(part < 1 ? 2 : 1, max / Math.max(cw, ch));
+    const w = Math.round(cw * scale), h = Math.round(ch * scale);
+    qrCanvas.width = w; qrCanvas.height = h;
+    qrCtx.filter = contrast ? 'grayscale(1) contrast(1.8)' : 'none';
+    qrCtx.imageSmoothingEnabled = true; qrCtx.imageSmoothingQuality = 'high';
+    qrCtx.drawImage(src, sx, sy, cw, ch, 0, 0, w, h);
+    const d = qrCtx.getImageData(0, 0, w, h), r = window.jsQR(d.data, w, h, { inversionAttempts: 'attemptBoth' });
+    return r && r.data ? r.data : null;
+  }
+
   /* ---------- animated progress + counters ---------- */
   function animateIn(root = document) {
     $$('.progress>i[data-v]', root).forEach(i => requestAnimationFrame(() => i.style.setProperty('--v', i.dataset.v + '%')));

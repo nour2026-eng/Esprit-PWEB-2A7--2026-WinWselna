@@ -75,7 +75,7 @@ $page = 'checkin'; $title = 'Check-in';
 
   <div class="dash-grid">
     <!-- ===== Scanner ===== -->
-    <div class="panel">
+    <div class="panel" data-scan-scope>
       <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-qr"/></svg>Scan a ticket</h3></div>
       <div class="panel-body">
         <form class="flex wrap" method="GET" action="<?= e(BASE_URL) ?>index.php" style="margin-bottom:14px">
@@ -100,7 +100,7 @@ $page = 'checkin'; $title = 'Check-in';
         </div>
 
         <div class="divider"></div>
-        <form method="POST" action="<?= e(url('admin_checkin_confirm')) ?>" data-checkin-form class="flex wrap">
+        <form method="POST" action="<?= e(url('admin_checkin_confirm')) ?>" data-checkin-form data-scan-form data-scan-field="code" data-scan-param="code" class="flex wrap">
           <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
           <input type="hidden" name="event" value="<?= $eventParam ?: '' ?>">
           <input class="input" name="code" required autocomplete="off" placeholder="Or type the ticket number: 3F9A-21C0-…" aria-label="Ticket number" style="flex:1;min-width:220px">

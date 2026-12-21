@@ -102,4 +102,11 @@
 
   /* a form refused by the server re-opens with its values (back office: done by admin.js) */
   if (!isAdmin) $$('.modal[data-reopen="1"]').forEach(m => openModal(m.id));
+
+  /* "Buy a ticket" from the live map: transport&buy=<line id> opens the buy form of that line (client only) */
+  const buyParam = new URLSearchParams(location.search).get('buy');
+  if (buyParam && /^\d+$/.test(buyParam) && !$('.modal.open')) {
+    const btn = document.querySelector(`[data-buy-line="${buyParam}"]`);
+    if (btn) btn.click();
+  }
 })();
