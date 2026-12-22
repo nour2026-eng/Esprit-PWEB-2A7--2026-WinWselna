@@ -17,6 +17,7 @@ $page = 'events'; $title = 'Events';
 <html lang="en">
 <head>
 <?php require __DIR__ . '/includes/head.php'; ?>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body class="admin">
 <div class="admin-wrap">
@@ -61,22 +62,29 @@ $page = 'events'; $title = 'Events';
       </div>
     </form>
     <div class="tbl-wrap">
-      <table class="tbl">
+      <table class="tbl ev-tbl">
         <thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Date</th><th>Place</th><th>Registered</th><th>Status</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($events as $ev): $past = $ev->isPast(); $editable = !$past && !$ev->isCanceled(); ?>
-          <tr>
+          <tr id="event-<?= $ev->getId() ?>">
             <td class="strong"><?= $ev->getId() ?></td>
-            <td class="ev-wrap"><b><?= e($ev->getTitle()) ?></b><?php if ($ev->getProjectTitle() !== ''): ?><br><small class="muted">Project: <?= e($ev->getProjectTitle()) ?></small><?php endif; ?></td>
+            <td class="ev-wrap"><b><?= e($ev->getTitle()) ?></b><?php if ($ev->getProjectTitle() !== ''): ?><br><small class="muted">Project: <?= e($ev->getProjectTitle()) ?></small><?php endif; ?>
+              <?php if ($editable && $ev->isWeatherRisk()): ?>
+              <div class="wx-alert<?= $ev->isWeatherKept() ? ' is-kept' : '' ?>"><span class="badge <?= $ev->isWeatherKept() ? 'b-warn' : 'b-bad' ?>">Weather risk</span><small><?= $ev->weatherIcon() ?> <?= e($ev->weatherText()) ?></small>
+                <?php if ($ev->isWeatherKept()): ?><small class="muted">Kept as planned</small><?php else: ?>
+                <form method="POST" action="<?= e(url('admin_event_keep')) ?>"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $ev->getId() ?>"><button class="btn btn-ghost btn-sm" type="submit">Keep the event</button></form>
+                <small class="muted">or change its date (pencil), or cancel it (cross)</small><?php endif; ?></div>
+              <?php elseif ($editable && $ev->getWeather()): ?><br><small class="muted"><?= $ev->weatherIcon() ?> <?= e($ev->weatherText()) ?></small><?php endif; ?></td>
             <td data-v="<?= e($ev->getType()) ?>"><span class="badge <?= $typeBadge[$ev->getType()] ?? 'b-gray' ?>"><?= e(EventModel::TYPES[$ev->getType()] ?? $ev->getType()) ?></span></td>
-            <td data-v="<?= e($ev->getEventDate()) ?>"><?= e(date('d M Y · H:i', strtotime($ev->getEventDate()))) ?></td>
-            <td class="ev-wrap"><?= e($ev->getPlace()) ?></td>
+            <td data-v="<?= e($ev->getEventDate()) ?>"><?= e(date('d M Y · H:i', $ev->startsAt())) ?><br><small class="muted"><?= $ev->durationLabel() ?></small></td>
+            <td class="ev-wrap"><?= e($ev->getPlace()) ?><br><small class="muted"><?= e($ev->getGovernorate()) ?><?= $ev->hasPosition() ? '' : ' (no position)' ?></small></td>
             <td data-v="<?= $ev->fillRate() ?>"><div class="mini-progress flex" style="gap:8px"><span><?= $ev->getTaken() ?>/<?= $ev->getCapacity() ?></span><div class="progress" style="width:70px"><i data-v="<?= $ev->fillRate() ?>"></i></div></div><?php if ($ev->getWaiting()): ?><small class="muted">+<?= $ev->getWaiting() ?> waiting</small><?php endif; ?></td>
             <td><?php if ($ev->isCanceled()): ?><span class="badge b-bad">Canceled</span><?php elseif ($past): ?><span class="badge b-gray">Took place</span><?php elseif ($ev->isFull()): ?><span class="badge b-warn">Full</span><?php else: ?><span class="badge b-ok">Open</span><?php endif; ?></td>
             <td class="no-dl"><div class="row-actions">
               <a class="act view" title="List participants" href="<?= e(url('admin_participations', ['event' => $ev->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-users"/></svg></a>
               <?php if ($editable): ?>
-              <button class="act edit" title="Edit" data-crud-edit="event-modal" data-title="Edit event #<?= $ev->getId() ?>" data-row="<?= e(json_encode(['id' => $ev->getId(), 'title' => $ev->getTitle(), 'description' => $ev->getDescription(), 'type' => $ev->getType(), 'event_date' => date('Y-m-d\TH:i', strtotime($ev->getEventDate())), 'place' => $ev->getPlace(), 'capacity' => $ev->getCapacity(), 'project_id' => $ev->getProjectId() ?? ''])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <button class="act edit" title="Edit" data-crud-edit="event-modal" data-title="Edit event #<?= $ev->getId() ?>" data-row="<?= e(json_encode(['id' => $ev->getId(), 'title' => $ev->getTitle(), 'description' => $ev->getDescription(), 'type' => $ev->getType(), 'event_date' => date('Y-m-d\TH:i', strtotime($ev->getEventDate())), 'place' => $ev->getPlace(), 'capacity' => $ev->getCapacity(), 'project_id' => $ev->getProjectId() ?? '',
+                  'latitude' => $ev->getLatitude() ?? '', 'longitude' => $ev->getLongitude() ?? '', 'governorate' => $ev->getGovernorate(), 'duration_minutes' => $ev->getDurationMinutes(), 'is_outdoor' => $ev->isOutdoor()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
               <form method="POST" action="<?= e(url('admin_event_cancel')) ?>" data-confirm="The event stays visible as canceled and the <?= $ev->getTaken() + $ev->getWaiting() ?> registration(s) are canceled." data-confirm-title="Cancel “<?= e($ev->getTitle()) ?>”?" data-confirm-ok="Yes, cancel the event">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $ev->getId() ?>">
                 <button class="act" type="submit" title="Cancel the event"><svg class="ico ico-sm"><use href="img/icons.svg#i-close"/></svg></button>
@@ -117,10 +125,13 @@ $page = 'events'; $title = 'Events';
           <div class="field<?= $fe('project_id') ?>"><label>Project</label><select name="project_id" class="select"><option value="">None</option><?php foreach ($projects as $p): ?><option value="<?= (int) $p['id'] ?>" <?= (string) ($old['project_id'] ?? '') === (string) $p['id'] ? 'selected' : '' ?>><?= e($p['title']) ?> (<?= e($p['governorate']) ?>)</option><?php endforeach; ?></select><span class="err">Choose a project</span><?= $fm('project_id') ?></div>
           <div class="field<?= $fe('event_date') ?>"><label>Date and time <span class="req">*</span></label><input name="event_date" type="datetime-local" class="input" required data-future data-future-hours="<?= EventController::MIN_HOURS_BEFORE ?>" value="<?= e($old['event_date'] ?? '') ?>"><span class="err">At least <?= EventController::MIN_HOURS_BEFORE ?> hour from now</span><?= $fm('event_date') ?></div>
           <div class="field<?= $fe('capacity') ?>"><label>Capacity <span class="req">*</span></label><input name="capacity" type="number" class="input" required min="1" max="5000" step="1" data-digits value="<?= e($old['capacity'] ?? '') ?>"><span class="err">A whole number between 1 and 5 000</span><?= $fm('capacity') ?></div>
-          <div class="field<?= $fe('place') ?>" style="grid-column:1/-1"><label>Place <span class="req">*</span></label><input name="place" type="text" class="input" required data-min="3" data-max="150" value="<?= e($old['place'] ?? '') ?>"><span class="err">3 to 150 characters</span><?= $fm('place') ?></div>
+          <div class="field<?= $fe('duration_minutes') ?>"><label>Duration <span class="req">*</span></label><select name="duration_minutes" class="select" required data-default="120"><?php $dur = (int) ($old['duration_minutes'] ?? 120); $list = array_unique([30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720, ...array_map(fn($x) => $x->getDurationMinutes(), $events), $dur]); sort($list); foreach ($list as $m): ?><option value="<?= $m ?>" <?= $dur === $m ? 'selected' : '' ?>><?= $m < 60 ? "$m min" : intdiv($m, 60) . ' h' . ($m % 60 ? ' ' . sprintf('%02d', $m % 60) : '') ?></option><?php endforeach; ?></select><span class="err">30 minutes to 12 hours</span><?= $fm('duration_minutes') ?></div>
+          <div class="field" style="align-self:end"><label class="check"><input type="checkbox" name="is_outdoor" value="1" <?= !empty($old['is_outdoor']) ? 'checked' : '' ?>>Outdoors (the weather is checked 48 h before)</label></div>
+          <?php require __DIR__ . '/../frontoffice/includes/geo-picker.php'; ?>
+          <div class="field<?= $fe('place') ?>"><label>Place <span class="req">*</span></label><input name="place" type="text" class="input" required data-min="3" data-max="150" value="<?= e($old['place'] ?? '') ?>"><span class="err">3 to 150 characters</span><?= $fm('place') ?></div>
           <div class="field<?= $fe('description') ?>" style="grid-column:1/-1"><label>Description</label><textarea name="description" class="textarea" data-max="2000" placeholder="What will be discussed, who should come…"><?= e($old['description'] ?? '') ?></textarea><span class="err">At most 2 000 characters</span><?= $fm('description') ?></div>
         </div>
-        <p class="muted" style="font-size:12.5px;margin:0">Rules: no two events at the same place less than 2 hours apart · the capacity can't go below the citizens already registered · raising it gives places to the waiting list.</p>
+        <p class="muted" style="font-size:12.5px;margin:0">Rules: no two events at the same place (or less than 100 m apart) less than 2 hours apart · a new date or place is sent to the registered citizens · the capacity can't go below the citizens already registered · raising it gives places to the waiting list.</p>
       </div>
       <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
     </form>
@@ -128,5 +139,7 @@ $page = 'events'; $title = 'Events';
 </div>
 
 <?php require __DIR__ . '/includes/scripts.php'; ?>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/geo-picker.js?v=<?= filemtime(__DIR__ . '/../js/geo-picker.js') ?>"></script>
 </body>
 </html>

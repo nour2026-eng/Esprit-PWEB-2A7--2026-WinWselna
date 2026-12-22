@@ -17,6 +17,7 @@ $page = 'events'; $title = $event->getTitle();
 <html lang="en">
 <head>
 <?php require __DIR__ . '/includes/head.php'; ?>
+<?php if ($ev->hasPosition()): ?><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><?php endif; ?>
 </head>
 <body class="front">
 <?php require __DIR__ . '/includes/spinner.php'; ?>
@@ -84,7 +85,7 @@ $page = 'events'; $title = $event->getTitle();
 
       <?php if ($ticketQr !== ''): ?>
       <!-- ===== My ticket: QR code scanned at the entrance (A9) ===== -->
-      <div class="ticket-card">
+      <div class="ticket-card" id="ticket">
         <div class="ticket-qr"><?= $ticketQr /* SVG built by the server (QrCode::svg), no user text inside */ ?></div>
         <div class="ticket-info">
           <small class="muted">Your ticket · admits <?= $myReg->getSeats() ?> person<?= $myReg->getSeats() > 1 ? 's' : '' ?></small>
@@ -96,6 +97,10 @@ $page = 'events'; $title = $event->getTitle();
           <?php endif; ?>
           <div class="ev-actions" style="margin:8px 0 0">
             <a class="btn btn-primary btn-sm" href="<?= e(url('event_ticket', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Ticket (PDF)</a>
+            <?php if (!$myReg->eventStarted()): ?>
+              <a class="btn btn-ghost btn-sm" href="<?= e(url('event_ics', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-calendar"/></svg>Add to my calendar</a>
+              <a class="btn btn-ghost btn-sm" href="<?= e(IcsBuilder::googleLink($ev)) ?>" target="_blank" rel="noopener">Google Calendar</a>
+            <?php endif; ?>
             <?php if ($myReg->canGetCertificate()): ?>
               <a class="btn btn-teal btn-sm" href="<?= e(url('event_certificate', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-file"/></svg>Certificate of participation</a>
             <?php endif; ?>
@@ -135,12 +140,19 @@ $page = 'events'; $title = $event->getTitle();
 
     <aside class="card card-pad aside-sticky">
       <div class="ev-facts">
-        <div><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><span><b><?= e(date('l d F Y', $ts)) ?></b><br><?= e(date('H:i', $ts)) ?></span></div>
-        <div><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><span><?= e($ev->getPlace()) ?></span></div>
+        <div><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><span><b><?= e(date('l d F Y', $ts)) ?></b><br><?= e(date('H:i', $ts)) ?> – <?= e(date('H:i', $ev->endsAt())) ?> <span class="muted">(<?= $ev->durationLabel() ?>)</span></span></div>
+        <div><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><span><i translate="no" style="font-style:normal"><?= e($ev->getPlace()) ?><?= $ev->getGovernorate() !== '' ? '<br>' . e($ev->getGovernorate()) : '' ?></i><?php if ($ev->isOutdoor()): ?> · <span>outdoors</span><?php endif; ?></span></div>
         <div><svg class="ico"><use href="img/icons.svg#i-users"/></svg><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places taken<?= $ev->getWaiting() ? ' · ' . $ev->getWaiting() . ' on the waiting list' : '' ?></span></div>
       </div>
       <div class="progress" style="--teal:var(--c-event);margin-top:14px"><i data-v="<?= $ev->fillRate() ?>" style="--v:<?= $ev->fillRate() ?>%"></i></div>
+      <?php if ($ev->isOutdoor() && $ev->getWeather() && !$ev->isPast() && !$ev->isCanceled()): ?>
+      <div class="ev-weather<?= $ev->isWeatherRisk() ? ' is-risk' : '' ?>"><i aria-hidden="true"><?= $ev->weatherIcon() ?></i><span><b><?= $ev->isWeatherRisk() ? 'Bad weather is expected' : 'Weather of the event' ?></b><?= e($ev->weatherText()) ?></span></div>
+      <?php endif; ?>
       <?php require __DIR__ . '/event-action.php'; ?>
+      <?php if ($ev->hasPosition()): ?>
+      <div class="ev-mini-map" data-mini-map data-lat="<?= $ev->getLatitude() ?>" data-lon="<?= $ev->getLongitude() ?>"></div>
+      <a class="link-arrow" style="font-size:13px" href="<?= e(Geo::mapsLink($ev->getLatitude(), $ev->getLongitude())) ?>" target="_blank" rel="noopener">Get directions <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a>
+      <?php endif; ?>
       <p class="muted" style="font-size:12px;margin:14px 0 0">Registrations close <?= ParticipationController::CLOSE_HOURS_BEFORE ?> hour before the start. When the event is full you can join the waiting list: the first one in the list gets the next free place automatically.</p>
     </aside>
   </div>
@@ -148,5 +160,7 @@ $page = 'events'; $title = $event->getTitle();
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
 <?php require __DIR__ . '/includes/scripts.php'; ?>
+<?php if ($ev->hasPosition()): ?><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/event-page.js?v=<?= filemtime(__DIR__ . '/../js/event-page.js') ?>"></script><?php endif; ?>
 </body>
 </html>

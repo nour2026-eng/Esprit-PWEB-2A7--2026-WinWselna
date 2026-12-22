@@ -22,6 +22,13 @@ class NotificationModel
         'REMINDER'       => ['i-bell', 'b-info'],
         'EVENT_CANCELED' => ['i-close', 'b-bad'],
         'CHECKED_IN'     => ['i-check', 'b-ok'],
+        // Win Event: date or place changed / weather risk (admin) / citizen proposals / badge earned
+        'EVENT_CHANGED'  => ['i-calendar', 'b-warn'],
+        'WEATHER'        => ['i-ban', 'b-bad'],
+        'PROPOSAL_READY' => ['i-flag', 'b-info'],
+        'PROPOSAL_OK'    => ['i-check', 'b-ok'],
+        'PROPOSAL_NO'    => ['i-close', 'b-bad'],
+        'BADGE'          => ['i-user', 'b-ok'],
         // Win Safe SOS (SosController): staff alerted / citizen told his alert is handled / citizen safe now
         'SOS'            => ['i-sos', 'b-bad'],
         'SOS_TAKEN'      => ['i-check', 'b-ok'],

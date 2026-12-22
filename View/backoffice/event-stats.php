@@ -3,7 +3,8 @@
  * View/backoffice/statistics.php — Win Event statistics dashboard (A13), ADMIN only.
  * Every figure is counted in PLACES (a citizen + his guests), from the database (EventController::getDashboard).
  * Colours (validated for colour-blind readers): registrations #7B5CFF · present #13A89E · cancellations #E4572E · waiting #D99A00.
- * Expects: $dash (array kpis / monthly / top / split / byType / reminders), $csrfToken
+ * Also: events per governorate (A1.6), best citizens (A5.6), use of the 3am Win assistant (A6.9).
+ * Expects: $topCitizens, $chatStats, $dash (array kpis / monthly / top / split / byType / reminders), $csrfToken
  */
 $k = $dash['kpis'];
 $mo = $dash['monthly'];
@@ -113,6 +114,63 @@ $page = 'event-stats'; $title = 'Event statistics';
           </div>
         <?php endforeach; ?>
         <p class="muted" style="font-size:12.5px;margin:0">Attendance = places checked in (QR scan or « Present ») / places registered, for the events that already took place.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <!-- ===== Per governorate ===== -->
+    <div class="panel">
+      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-map"/></svg>Events by governorate</h3></div>
+      <div class="tbl-wrap"><table class="tbl tbl-compact">
+        <thead><tr><th>Governorate</th><th style="text-align:end">Events</th><th style="width:40%">Attendance rate</th></tr></thead>
+        <tbody>
+        <?php foreach ($dash['byGovernorate'] as $g): ?>
+          <tr><td translate="no"><?= e($g['governorate']) ?></td><td style="text-align:end"><?= (int) $g['events'] ?></td>
+            <td><?php if ($g['rate'] === null): ?><span class="muted">not yet</span><?php else: ?><div class="mod-bar" style="--m:<?= $colors['present'] ?>"><div class="lbl"><span><?= (int) $g['present'] ?> / <?= (int) $g['expected'] ?></span><b><?= $g['rate'] ?>%</b></div><div class="progress"><i data-v="<?= $g['rate'] ?>"></i></div></div><?php endif; ?></td></tr>
+        <?php endforeach; ?>
+        <?php if (!$dash['byGovernorate']): ?><tr class="empty-row"><td colspan="3">No event yet.</td></tr><?php endif; ?>
+        </tbody>
+      </table></div>
+    </div>
+    <!-- ===== Most active citizens ===== -->
+    <div class="panel">
+      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-users"/></svg>Most active citizens</h3><a href="<?= e(url('leaderboard')) ?>" class="link-arrow" style="font-size:13px">Leaderboard <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a></div>
+      <div class="panel-body">
+        <?php foreach ($topCitizens as $i => $c): ?>
+        <div class="list-row"><b><?= $i + 1 ?></b><div class="grow"><b translate="no"><?= e($c['full_name']) ?></b><br><small class="muted"><i translate="no" style="font-style:normal"><?= e($c['governorate']) ?></i> · <span><?= (int) $c['attended'] ?> event(s) attended</span></small></div><span class="badge b-violet"><?= (int) $c['points'] ?> points</span></div>
+        <?php endforeach; ?>
+        <?php if (!$topCitizens): ?><p class="muted" style="margin:0">Nobody has points yet.</p><?php endif; ?>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3am Win ===== -->
+  <?php $c = $chatStats; $rated = $c['up'] + $c['down']; $maxIntent = max(1, ...array_map('intval', array_column($c['intents'], 'n')) ?: [1]); ?>
+  <h2 id="chat" style="font-size:20px;margin:28px 0 14px">3am Win · last 30 days</h2>
+  <div class="sum-chips">
+    <div class="sum-chip" style="--c:var(--c-event)"><i></i><b><?= $c['conversations'] ?></b>conversations</div>
+    <div class="sum-chip" style="--c:var(--teal)"><i></i><b><?= $c['questions'] ?></b>questions</div>
+    <div class="sum-chip" style="--c:var(--red)"><i></i><b><?= $c['unanswered'] ?></b>without an answer</div>
+    <div class="sum-chip" style="--c:var(--gold)"><i></i><b><?= $c['automatic'] ?></b>automatic answers (AI not available)</div>
+    <div class="sum-chip" style="--c:var(--c-news)"><i></i><b><?= $rated ? round($c['up'] / $rated * 100) . '%' : '—' ?></b>useful (<?= $c['up'] ?> 👍 · <?= $c['down'] ?> 👎)</div>
+  </div>
+  <div class="dash-grid">
+    <div class="panel">
+      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-chat"/></svg>Questions to improve</h3></div>
+      <div class="panel-body">
+        <p class="muted" style="font-size:13px">Not found in the data of the website, or marked as not useful.</p>
+        <?php foreach ($c['missed'] as $q): ?><div class="list-row"><div class="grow" translate="no" dir="auto"><?= e($q['content']) ?></div><?php if ((int) $q['feedback'] === -1): ?><span aria-hidden="true">👎</span><?php endif; ?><small class="muted"><?= e(date('d M · H:i', strtotime($q['created_at']))) ?></small></div><?php endforeach; ?>
+        <?php if (!$c['missed']): ?><p style="margin:0">Every question got an answer.</p><?php endif; ?>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-layers"/></svg>What citizens ask</h3></div>
+      <div class="panel-body mod-bars">
+        <?php foreach ($c['intents'] as $i): ?><div class="mod-bar" style="--m:var(--c-event)"><div class="lbl"><span><?= e(ChatFaq::INTENTS[$i['intent']] ?? $i['intent']) ?></span><b><?= (int) $i['n'] ?></b></div><div class="progress"><i data-v="<?= round($i['n'] / $maxIntent * 100) ?>"></i></div></div><?php endforeach; ?>
+        <?php if ($c['frequent']): ?><h4 style="margin:8px 0 0;font-size:14px">Most frequent questions</h4>
+        <?php foreach ($c['frequent'] as $q): ?><div class="flex between" style="font-size:13.5px"><span translate="no" dir="auto"><?= e(mb_strimwidth($q['content'], 0, 90, '…')) ?></span><b><?= (int) $q['n'] ?></b></div><?php endforeach; ?>
+        <?php else: ?><p class="muted" style="margin:0">No question yet.</p><?php endif; ?>
       </div>
     </div>
   </div>

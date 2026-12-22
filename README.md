@@ -336,7 +336,11 @@ Every role (client, agent, admin) can add, replace or remove a **profile photo**
 
 ### 3am Win — AI assistant (Groq)
 
-The "Ask 3am Win" button on every page of the website opens a chat answered by Groq (same model as the Win Projects AI, `GROQ_MODEL`) with **its own key** `GROQ_CHAT_API_KEY` in `Config/secrets.php`, so it never uses the quota of the AI reports. It answers in English, French or Arabic (also Darija), only about the platform (other questions are politely refused), from a read-only summary of the database: open job offers, projects, upcoming events, news, transport lines and — for a logged-in client — only their own applications, reclamations, registrations and tickets. Limits: 500 characters per question, 20 questions per 10 minutes.
+The "Ask 3am Win" button on every page of the website opens a chat answered by Groq (same model as the Win Projects AI, `GROQ_MODEL`) with **its own key** `GROQ_CHAT_API_KEY` in `Config/secrets.php`, so it never uses the quota of the AI reports. It answers in English, French or Arabic (also Darija), only about the platform (other questions are politely refused), from a read-only summary of the database: open job offers, projects, upcoming events (places left, distance, weather, position on the waiting list), citizen proposals, news, transport lines and — for a logged-in client — only their own applications, reclamations, registrations, tickets, points and badges. Limits: 500 characters per question, 30 questions per hour and per citizen.
+
+* **Buttons** under an answer (*Register*, *See my ticket*, *Add to my calendar*, *Propose this idea*) only open the page, after the server checked that the action is possible: the assistant never registers, cancels or votes itself. When something is refused it explains the rule.
+* **Bad words** are refused before the AI (same list as the community). **AI down or quota reached** → the next model, then an automatic answer from the keywords of the question (`Controller/event/ChatFaq.php`), announced as such.
+* **History** kept 30 days (`chat_conversations`, `chat_messages`), thumbs up / down on each answer; the admin sees the number of conversations, what is asked, and the questions without an answer in *Win Event → Statistics*.
 
 ### Win Event (events → participations, waiting list, QR tickets, reminders, statistics)
 
@@ -346,7 +350,13 @@ The "Ask 3am Win" button on every page of the website opens a chat answered by G
 | Client | `?action=event_join&id=…` → `event_register` (POST) | Registration **form** (phone, note, accessibility, up to 3 guests): a place, or the **waiting list** when the group does not fit |
 | Client | `event_cancel` · `event_invite` · `event_invitation_decline` (POST) | Cancel my registration (places go to the waiting list), invite someone by email, decline an invitation |
 | Client | `?action=event_ticket&id=…` · `?action=event_certificate&id=…` | My **ticket** (PDF with QR code) · my **certificate** of participation (only once attendance is confirmed) |
-| Admin | `?action=admin_events` | Create / edit / cancel / delete events (project, date ≥ 1 h from now, capacity 1–5000, no two events at the same place < 2 h apart) |
+| Everyone | `?action=events_map` | **Map** (Leaflet + OpenStreetMap): green = places free, orange = full, grey = closed · *Near me* (GPS) or a governorate, 5 / 10 / 25 / 50 km, closest first |
+| Everyone | `?action=events_calendar` | **Calendar** month / week / list (FullCalendar), my registrations highlighted |
+| Client with a place | `?action=event_ics&id=…` | *Add to my calendar* (`.ics`) or Google Calendar |
+| Everyone · Client | `?action=proposals` | **Proposals**: read · propose an event (2 open at most, date ≥ 14 days) and vote (one vote each, never one's own) |
+| Everyone | `?action=leaderboard` | **Leaderboard** top 10 of the month, Tunisia or a governorate; my badges and history in *My space → Points and badges* |
+| Admin | `?action=admin_proposals` | Accept (date, capacity, duration → the event is created) or refuse with a reason |
+| Admin | `?action=admin_events` | Create / edit / cancel / delete events (point on the map, governorate, duration, outdoors, project, date ≥ 1 h from now, capacity 1–5000, no two events at the same place < 2 h apart) |
 | Admin | `?action=admin_participations[&event=…]` | Participants (guests, notes), confirm attendance, **CSV** sign-in sheet |
 | Admin | `?action=admin_checkin` · `?action=admin_event_stats` | **Check-in** by scanning the QR ticket (webcam, `View/lib/jsQR.js`, Apache-2.0) · statistics + *Send due reminders now* |
 
@@ -354,7 +364,13 @@ The "Ask 3am Win" button on every page of the website opens a chat answered by G
 2. **Mails**: by default `MAIL_TRANSPORT = 'file'`: every event mail (ticket PDF, waiting list, place freed, reminder, event canceled, invitation) is saved in `storage/mails/*.eml`. Add `define('MAIL_TRANSPORT', 'smtp');` in `Config/secrets.php` to really send them with the Gmail account `MAIL_USERNAME` / `MAIL_PASSWORD`.
 3. **SMS**: same messages saved in `storage/sms/*.txt` (`SMS_TRANSPORT = 'file'`). `'twilio'` + `TWILIO_SID` / `TWILIO_TOKEN` / `SMS_FROM` in `Config/secrets.php` really sends them; `'off'` disables SMS.
 4. **Reminders** of the day before are sent automatically while the site is used (checked every 10 minutes), by the *Send due reminders now* button, or by a scheduled task running `php cron/send_reminders.php` (set `APP_URL` for the links).
-5. **Scanning with a phone**: set `APP_URL` to the address of the PC (e.g. `http://192.168.1.20/winwselna/`) so the QR codes point to it.
+5. **Advanced features, no new key and nothing to pay.** The tables are created by themselves on the first page (`Config/schema-event.php` runs `sql/event_advanced.sql`).
+   * **Same place** = same name or less than 100 m apart. Events created before this version have no position: edit them once to put them on the map.
+   * **Calendar files**: `invite.ics` is attached to the confirmation (not on the waiting list), sent again with the same UID and a higher SEQUENCE when the date or place changes, and canceled in the calendar when the registration or the event is.
+   * **Weather** (Open-Meteo): outdoor events only, checked 48 h before. Rain ≥ 10 mm or ≥ 70 %, ≥ 38 °C or wind ≥ 50 km/h → red alert and notification to the admin: keep, change the date or cancel. The citizens read it in their reminder. No answer from the service blocks nothing.
+   * **Proposals**: 20 votes → decision of the admin; not reached in 30 days → expired. For a demo, `define('PROPOSAL_VOTES', 3);` in `Config/secrets.php`.
+   * **Points**: +30 proposal accepted, +10 attended, +5 vote for an accepted proposal, −2 canceled less than 24 h before, −5 absent; never below 0, each action counted once. 5 badges, never lost.
+6. **Scanning with a phone**: set `APP_URL` to the address of the PC (e.g. `http://192.168.1.20/winwselna/`) so the QR codes point to it.
 
 ### Win Safe (Reclamation → Response)
 

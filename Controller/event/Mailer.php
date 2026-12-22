@@ -74,12 +74,19 @@ class Mailer
             'MIME-Version: 1.0',
             'Content-Type: multipart/mixed; boundary="' . $mixed . '"',
         ];
+        // A2 — the calendar file is also an "alternative" of the message: Gmail and Outlook then add, move or remove the event
+        $calendar = '';
+        foreach ($attachments as $a) {
+            if (str_starts_with($a['type'], 'text/calendar')) {
+                $calendar .= "--$alt\r\nContent-Type: {$a['type']}\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($a['data']));
+            }
+        }
         $body = "--$mixed\r\nContent-Type: multipart/alternative; boundary=\"$alt\"\r\n\r\n"
               . "--$alt\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
               . chunk_split(base64_encode($text))
               . "--$alt\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
               . chunk_split(base64_encode($html))
-              . "--$alt--\r\n";
+              . $calendar . "--$alt--\r\n";
         foreach ($attachments as $a) {
             $name = preg_replace('/[^A-Za-z0-9._-]/', '_', $a['name']);
             $body .= "--$mixed\r\nContent-Type: {$a['type']}; name=\"$name\"\r\nContent-Transfer-Encoding: base64\r\n"

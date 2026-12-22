@@ -11,6 +11,7 @@
 // ==============================================================
 // Base URL of the application, e.g. "/winwselna/" — detected from the front controller location.
 // (command line, e.g. cron/send_reminders.php: there is no web request → '/')
+date_default_timezone_set('Africa/Tunis');   // UTC+1 all year (XAMPP's default, Europe/Berlin, is one hour ahead in summer)
 define('BASE_URL', PHP_SAPI === 'cli' ? '/' : rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/');
 define('APP_NAME', 'Win Wselna?');
 define('SESSION_LIFETIME', 1800); // 30 minutes of inactivity
@@ -77,6 +78,8 @@ defined('SMS_TRANSPORT')  || define('SMS_TRANSPORT', 'file');
 defined('SMS_FROM')       || define('SMS_FROM', 'WinWselna');     // Twilio: your Twilio number, e.g. '+15005550006'
 defined('TWILIO_SID')     || define('TWILIO_SID', '');
 defined('TWILIO_TOKEN')   || define('TWILIO_TOKEN', '');
+// Citizen proposals: votes needed to reach the administrator (put 2 or 3 in secrets.php for a demo with few accounts)
+defined('PROPOSAL_VOTES') || define('PROPOSAL_VOTES', 20);
 
 // ==============================================================
 // 2. DATABASE CONNECTION (PDO Singleton)
@@ -103,6 +106,7 @@ class Database
                         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // SQL errors raise exceptions
                         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                         PDO::ATTR_EMULATE_PREPARES   => false,                  // native prepared statements (anti SQL injection)
+                        PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+01:00'", // NOW() = the time of Tunis, as in PHP
                     ]
                 );
             } catch (PDOException $e) {

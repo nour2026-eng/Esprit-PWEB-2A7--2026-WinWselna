@@ -34,7 +34,9 @@ $page = 'events'; $title = 'Win Event';
   </div>
 </section>
 
-<section class="container m-event" style="padding-bottom:60px">
+<?php $eventTab = 'events'; require __DIR__ . '/includes/event-nav.php'; ?>
+
+<section class="container m-event ev-page">
   <?php require __DIR__ . '/includes/flash.php'; ?>
 
   <?php if ($notifications): ?>
@@ -141,13 +143,14 @@ $page = 'events'; $title = 'Win Event';
     </div>
   <?php else: ?>
   <div class="event-grid">
-    <?php foreach ($events as $ev): $myReg = $myMap[$ev->getId()] ?? null; $near = $myGov !== '' && $ev->getProjectGovernorate() === $myGov; ?>
+    <?php foreach ($events as $ev): $myReg = $myMap[$ev->getId()] ?? null; $near = $myGov !== '' && ($ev->getGovernorate() ?: $ev->getProjectGovernorate()) === $myGov; ?>
     <article class="card event m-event reveal<?= $ev->isCanceled() ? ' is-canceled' : '' ?>">
       <div class="date-box"><b><?= e(date('d', strtotime($ev->getEventDate()))) ?></b><span><?= e(date('M', strtotime($ev->getEventDate()))) ?></span></div>
       <div>
         <div class="flex wrap" style="gap:6px">
           <span class="badge <?= $typeBadge[$ev->getType()] ?? 'b-gray' ?>"><?= e(EventModel::TYPES[$ev->getType()] ?? $ev->getType()) ?></span>
-          <?php if ($near): ?><span class="badge b-module" title="About a project in your governorate">Near you</span><?php endif; ?>
+          <?php if ($near): ?><span class="badge b-module" title="In your governorate">Near you</span><?php endif; ?>
+          <?php if ($ev->getWeather() && !$ev->isPast()): ?><span class="evm-weather<?= $ev->isWeatherRisk() ? ' is-risk' : '' ?>" title="<?= e($ev->weatherText()) ?>"><?= $ev->weatherIcon() ?> <?= $ev->getWeather()['temp'] ?> °C</span><?php endif; ?>
           <?php if (!$ev->isCanceled() && !$ev->isPast() && $ev->isFull()): ?><span class="badge b-warn">Full</span><?php endif; ?>
         </div>
         <h3><a href="<?= e(url('event', ['id' => $ev->getId()])) ?>"><bdi data-mt><?= e($ev->getTitle()) ?></bdi></a></h3>

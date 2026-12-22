@@ -364,7 +364,7 @@ class SosController extends AuthController
             return ['error' => 'This alert does not exist.'];
         }
         if (!$a['address']) {
-            $address = $this->reverseGeocode((float) $a['lat'], (float) $a['lon']);
+            $address = self::reverseGeocode((float) $a['lat'], (float) $a['lon']);
             if ($address !== '') {
                 $this->db->prepare('UPDATE sos_alerts SET address = :ad WHERE id = :id')->execute(['ad' => mb_substr($address, 0, 255), 'id' => $a['id']]);
                 $this->db->prepare('UPDATE reclamations SET location = :l WHERE id = :r')
@@ -388,8 +388,11 @@ class SosController extends AuthController
                 'brief' => (string) $a['ai_brief']];
     }
 
+    /** Country code (tn, dz, ly…) of the last address found, '' when unknown. */
+    public static string $country = '';
+
     /** OpenStreetMap Nominatim: "Rue Bab Saadoun, Bab Saadoun, Tunis". '' when it does not answer in time. */
-    private function reverseGeocode(float $lat, float $lon): string
+    public static function reverseGeocode(float $lat, float $lon): string
     {
         $ch = curl_init(self::NOMINATIM . '?' . http_build_query(['format' => 'jsonv2', 'lat' => $lat, 'lon' => $lon, 'zoom' => 18,
                                                                   'addressdetails' => 1, 'accept-language' => 'fr,en']));
@@ -404,6 +407,7 @@ class SosController extends AuthController
             return '';
         }
         $ad = $j['address'];
+        self::$country = (string) ($ad['country_code'] ?? '');
         $parts = [trim(($ad['house_number'] ?? '') . ' ' . ($ad['road'] ?? ($ad['pedestrian'] ?? ''))),
                   $ad['neighbourhood'] ?? ($ad['suburb'] ?? ($ad['quarter'] ?? '')),
                   $ad['city'] ?? ($ad['town'] ?? ($ad['village'] ?? ($ad['county'] ?? ''))), $ad['state'] ?? ''];

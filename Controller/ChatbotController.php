@@ -9,9 +9,20 @@
  *    (open job offers, projects, events, news, transport lines) and, for a logged-in client, ONLY their own activity.
  *    The model never runs SQL: it only reads this summary, so it cannot see or change anything else.
  *  - links: the model writes [job:12], [project:3]… and the server turns them into safe links (only to existing items)
- *  - limits: 500 characters per question, 20 questions per 10 minutes per session, last 8 messages kept as memory
+ *  - limits: 500 characters per question, 30 questions per hour and per citizen, last 8 messages kept as memory
+ *  - buttons under an answer ([register:5], [ticket:5], [calendar:5], [propose:…]): they only OPEN a page, after the server
+ *    checked that the action is possible for this person; the assistant never registers, cancels or votes itself
+ *  - Win Event (A6): distances, places left, position on the waiting list, weather, points, and the reason of a refusal
+ *  - bad words are refused before the AI (same word list as the community)
+ *  - the AI does not answer: automatic answer from the keywords of the question (event/ChatFaq.php)
+ *  - conversations kept 30 days (chat_conversations / chat_messages) for the statistics of the administrator
  */
 require_once __DIR__ . '/AuthController.php';
+require_once __DIR__ . '/EventController.php';
+require_once __DIR__ . '/ProposalController.php';
+require_once __DIR__ . '/PointsController.php';
+require_once __DIR__ . '/ModerationController.php';
+require_once __DIR__ . '/event/ChatFaq.php';
 
 class ChatbotController extends AuthController
 { 
@@ -19,8 +30,7 @@ class ChatbotController extends AuthController
     /** tried after GROQ_MODEL when Groq answers that a model does not exist anymore (same list as the Win Projects AI) */
     private const GROQ_FALLBACKS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
     public const MAX_LENGTH = 500;
-    private const RATE_LIMIT = 20;            // questions…
-    private const RATE_WINDOW = 600;          // …per 10 minutes and per session
+    private const RATE_LIMIT = 30;            // questions per hour (A6.8)
     private const HISTORY = 8;                // messages remembered (4 questions + 4 answers)
 
     /** Link tags the model may write → [route, label prefix]. Only ids present in the data are turned into links. */
@@ -29,10 +39,19 @@ class ChatbotController extends AuthController
         'jobs' => 'Win Jobs', 'projects' => 'Win Projects', 'events' => 'Win Event', 'news' => 'Win News',
         'transport' => 'Win Transport', 'reclamations' => 'Win Safe', 'account' => 'My space',
         'register' => 'Sign up', 'login' => 'Log in',
+        'events_map' => 'Events map', 'events_calendar' => 'Calendar', 'proposals' => 'Proposals', 'leaderboard' => 'Leaderboard',
     ];
 
     /** titles of the items given to the model, by type and id: used to build the links */
     private array $known = ['job' => [], 'project' => [], 'event' => [], 'article' => []];
+    /** @var EventModel[] upcoming events, by id */
+    private array $events = [];
+    /** @var ParticipationModel[] registrations of the citizen (not canceled), by event id */
+    private array $mine = [];
+    /** event id => km from the citizen (GPS, otherwise the main town of his governorate) */
+    private array $distances = [];
+    private ?int $points = null;
+    private bool $isClient = false;
 
     public static function isConfigured(): bool
     {
@@ -48,7 +67,7 @@ class ChatbotController extends AuthController
             return ['error' => 'Your session has expired. Please reload the page.'];
         }
         if (!empty($post['reset'])) {
-            unset($_SESSION['chat_history']);
+            unset($_SESSION['chat_history'], $_SESSION['chat_id'], $_SESSION['chat_pos']);
             return ['reply' => ''];
         }
         $question = trim(preg_replace('/\s+/u', ' ', (string) ($post['message'] ?? '')));
@@ -58,37 +77,187 @@ class ChatbotController extends AuthController
         if (mb_strlen($question) > self::MAX_LENGTH) {
             return ['error' => 'Your message is too long (' . self::MAX_LENGTH . ' characters maximum).'];
         }
-        if (!self::isConfigured()) {
-            return ['error' => '3am Win is not configured on this server yet (GROQ_CHAT_API_KEY is missing in Config/secrets.php).'];
+        if ($this->askedLastHour() >= self::RATE_LIMIT) {
+            return ['error' => 'You asked ' . self::RATE_LIMIT . ' questions in one hour: please wait a little before asking again.'];
         }
-        // anti-abuse: a limited number of questions per session
-        $now = time();
-        $_SESSION['chat_calls'] = array_values(array_filter($_SESSION['chat_calls'] ?? [], fn($t) => $t > $now - self::RATE_WINDOW));
-        if (count($_SESSION['chat_calls']) >= self::RATE_LIMIT) {
-            return ['error' => 'You asked a lot of questions! Please wait a few minutes before asking again.'];
+        $_SESSION['chat_calls'][] = time();
+        $lang = ChatFaq::language($question);
+        if (ModerationController::hasBadWord($question)) {                                       // A6.7
+            $text = ChatFaq::text('badword', $lang);
+            return ['reply' => e($text), 'id' => $this->save($lang, '•••', $text, 'badword', true, 'FAQ')];
         }
-        $_SESSION['chat_calls'][] = $now;
 
+        $this->loadEvents($post);
         $history = array_slice($_SESSION['chat_history'] ?? [], -self::HISTORY);
-        $messages = array_merge(
-            [['role' => 'system', 'content' => $this->systemPrompt() . "\n\n" . $this->siteData()]],
-            $history,
-            [['role' => 'user', 'content' => $question]]
-        );
-        $res = $this->groq($messages);
-        if (isset($res['error'])) {
-            array_pop($_SESSION['chat_calls']);           // a failed call does not count
-            return $res;
+        $res = ['error' => 'not configured'];
+        if (self::isConfigured()) {
+            $res = $this->groq(array_merge(
+                [['role' => 'system', 'content' => $this->systemPrompt() . "\n\n" . $this->siteData()]],
+                $history,
+                [['role' => 'user', 'content' => $question],
+                 // short reminder next to the question: long conversations made the model forget the format
+                 ['role' => 'system', 'content' => 'Answer this last question in ' . (['fr' => 'French', 'ar' => 'Arabic (Tunisian Darija if the user writes it)'][$lang] ?? 'English')
+                    . '. Write every event as [event:ID] instead of its title, add the button [register:ID], [ticket:ID], [calendar:ID] or [propose:TITLE|TYPE] when it helps, and finish with the line @@subject|yes or @@subject|no (offtopic when the question is not about Win Wselna?).']]
+            ));
         }
-        $answer = trim(preg_replace('~<think>.*?</think>~su', '', $res['text']));
+        $answer = isset($res['error']) ? '' : trim(preg_replace('~<think>.*?</think>~su', '', $res['text']));
         $answer = trim(preg_replace("/\n{3,}/", "\n\n", str_replace(["\r\n", '**', '__', '###', '##'], ["\n", '', '', '', ''], $answer)));
-        if ($answer === '') {
-            return ['error' => '3am Win could not answer this time. Please try again.'];
+        // last line written by the model: @@subject|yes or no (did it find the answer?)
+        $intent = ChatFaq::intent($question);
+        $answered = true;
+        if (preg_match('/@@\s*([a-z]+)\s*\|\s*(yes|no)/i', $answer, $m)) {
+            $intent = isset(ChatFaq::INTENTS[strtolower($m[1])]) ? strtolower($m[1]) : $intent;
+            $answered = strtolower($m[2]) === 'yes' || $intent === 'offtopic';
         }
+        $answer = trim(preg_replace('/@@.*$/s', '', $answer));
+        $auto = $answer === '';
+        if (!$auto) {
+            $answer = $this->completeTags($answer, $question);
+        }
+        if ($auto) {                                                                             // A6.10
+            [$answer, $intent, $answered] = ChatFaq::answer($question, $lang, $this->events, $this->mine, $this->points, $this->distances);
+        }
+        $html = $this->toHtml($answer, $lang);
         $history[] = ['role' => 'user', 'content' => $question];
-        $history[] = ['role' => 'assistant', 'content' => mb_substr($answer, 0, 1500)];
+        $history[] = ['role' => 'assistant', 'content' => mb_substr($answer, 0, 1500) . ($auto ? '' : "\n@@$intent|" . ($answered ? 'yes' : 'no'))];
         $_SESSION['chat_history'] = array_slice($history, -self::HISTORY);
-        return ['reply' => $this->toHtml($answer)];
+        return ['reply' => ($auto ? '<small class="chat-auto">' . e(ChatFaq::text('auto', $lang)) . '</small>' : '') . $html,
+                'id' => $this->save($lang, $question, trim(html_entity_decode(strip_tags(str_replace('<br>', "\n", $html)), ENT_QUOTES)), $intent, $answered, $auto ? 'FAQ' : 'AI')];
+    }
+
+    /** The model wrote the title of an event without its tag: the link is added, and the button when the person wants to register. */
+    private function completeTags(string $answer, string $question): string
+    {
+        foreach ($this->events as $id => $ev) {
+            if (!str_contains($answer, "[event:$id]") && ($at = mb_stripos($answer, $ev->getTitle())) !== false) {
+                $answer = mb_substr($answer, 0, $at) . "[event:$id]" . mb_substr($answer, $at + mb_strlen($ev->getTitle()));
+            }
+        }
+        if (!preg_match('/\[(register|ticket|calendar|propose):/', $answer) && preg_match('/regist|sign ?(me )?up|inscri|s.?inscrire|سجل|نسجل|تسجيل|nsajel|sajel/ui', $question)
+            && preg_match('/\[event:(\d+)\]/', $answer, $m)) {
+            $answer .= "[register:{$m[1]}]";
+        }
+        return $answer;
+    }
+
+    // ==============================================================
+    // HISTORY, LIMIT, FEEDBACK (A6.8, A6.9)
+    // ==============================================================
+    /** Per citizen (whatever the browser); per session for a visitor. */
+    private function askedLastHour(): int
+    {
+        $_SESSION['chat_calls'] = array_values(array_filter($_SESSION['chat_calls'] ?? [], fn($t) => $t > time() - 3600));
+        if (empty($_SESSION['user_id'])) {
+            return count($_SESSION['chat_calls']);
+        }
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id
+                                    WHERE c.user_id = :u AND m.role = 'CITIZEN' AND m.created_at > NOW() - INTERVAL 1 HOUR");
+        $stmt->execute(['u' => (int) $_SESSION['user_id']]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Saves the question and the answer. @return int id of the answer (for the thumbs) */
+    private function save(string $lang, string $question, string $answer, string $intent, bool $answered, string $source): int
+    {
+        try {
+            $uid = (int) ($_SESSION['user_id'] ?? 0) ?: null;
+            $stmt = $this->db->prepare('SELECT COUNT(*) FROM chat_conversations WHERE id = :id AND user_id <=> :u');
+            $stmt->execute(['id' => (int) ($_SESSION['chat_id'] ?? 0), 'u' => $uid]);
+            if (!$stmt->fetchColumn()) {                                   // first question, or somebody else logged in
+                $this->db->prepare('INSERT INTO chat_conversations (user_id, language) VALUES (:u, :l)')->execute(['u' => $uid, 'l' => $lang]);
+                $_SESSION['chat_id'] = (int) $this->db->lastInsertId();
+            }
+            $stmt = $this->db->prepare('INSERT INTO chat_messages (conversation_id, role, content, intent, answered, source) VALUES (:c, :r, :t, :i, :a, :s)');
+            $stmt->execute(['c' => $_SESSION['chat_id'], 'r' => 'CITIZEN', 't' => $question, 'i' => $intent, 'a' => (int) $answered, 's' => null]);
+            $stmt->execute(['c' => $_SESSION['chat_id'], 'r' => 'BOT', 't' => mb_substr($answer, 0, 4000), 'i' => $intent, 'a' => (int) $answered, 's' => $source]);
+            return (int) $this->db->lastInsertId();
+        } catch (PDOException $e) {
+            error_log('[Win Wselna] 3am Win history: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /** Thumb up / down on an answer of MY current conversation. */
+    public function feedback(array $post): bool
+    {
+        $value = (int) ($post['value'] ?? 0);
+        if (!$this->verifyCsrfToken($post['csrf_token'] ?? null) || !in_array($value, [1, -1], true)) {
+            return false;
+        }
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM chat_messages WHERE id = :id AND conversation_id = :c AND role = 'BOT'");
+        $stmt->execute(['id' => (int) ($post['id'] ?? 0), 'c' => (int) ($_SESSION['chat_id'] ?? 0)]);
+        if (!$stmt->fetchColumn()) {
+            return false;
+        }
+        $this->db->prepare('UPDATE chat_messages SET feedback = :f WHERE id = :id')->execute(['f' => $value, 'id' => (int) $post['id']]);
+        return true;
+    }
+
+    /** Back office → Statistics → 3am Win (last 30 days, nobody is named). */
+    public function adminStats(): array
+    {
+        $k = $this->db->query("SELECT COUNT(DISTINCT conversation_id) AS conversations, SUM(role = 'CITIZEN') AS questions, SUM(role = 'CITIZEN' AND answered = 0) AS unanswered,
+                SUM(feedback = 1) AS up, SUM(feedback = -1) AS down, SUM(source = 'FAQ' AND intent <> 'badword') AS automatic FROM chat_messages")->fetch();
+        return array_map('intval', $k) + [
+            'intents'  => $this->rows("SELECT intent, COUNT(*) AS n FROM chat_messages WHERE role = 'CITIZEN' GROUP BY intent ORDER BY n DESC"),
+            'frequent' => $this->rows("SELECT MIN(content) AS content, COUNT(*) AS n FROM chat_messages WHERE role = 'CITIZEN' AND intent <> 'badword' GROUP BY LOWER(TRIM(TRAILING '?' FROM content)) ORDER BY n DESC, MAX(id) DESC LIMIT 6"),
+            'missed'   => $this->rows("SELECT q.content, q.created_at, a.feedback FROM chat_messages q
+                JOIN chat_messages a ON a.id = (SELECT MIN(id) FROM chat_messages x WHERE x.conversation_id = q.conversation_id AND x.id > q.id AND x.role = 'BOT')
+                WHERE q.role = 'CITIZEN' AND (q.answered = 0 OR a.feedback = -1) ORDER BY q.id DESC LIMIT 8"),
+        ];
+    }
+
+    // ==============================================================
+    // WIN EVENT — what the assistant knows about this person (A6.3, A6.4)
+    // ==============================================================
+    private function loadEvents(array $post): void
+    {
+        foreach ((new EventController())->getScheduled() as $ev) {
+            $this->events[$ev->getId()] = $ev;
+        }
+        $this->events = array_slice($this->events, 0, 25, true);
+        $uid = (int) ($_SESSION['user_id'] ?? 0);
+        $this->isClient = $uid > 0 && self::currentRole() === 'CLIENT';
+        $from = null;
+        if ($this->isClient) {
+            foreach ((new ParticipationController())->getForUser($uid) as $p) {
+                if ($p->getStatus() !== 'CANCELED') {
+                    $this->mine[$p->getEventId()] = $p;
+                }
+            }
+            $this->points = (new PointsController())->total($uid);
+            $from = Geo::CENTRES[$this->currentUser()->getGovernorate()] ?? null;
+        }
+        // position shared with the "Near me" button of the chat: kept in the session only, never saved
+        $lat = filter_var($post['lat'] ?? '', FILTER_VALIDATE_FLOAT);
+        $lon = filter_var($post['lon'] ?? '', FILTER_VALIDATE_FLOAT);
+        if ($lat !== false && $lon !== false && Geo::inTunisia($lat, $lon)) {
+            $_SESSION['chat_pos'] = [$lat, $lon];
+        }
+        $from = $_SESSION['chat_pos'] ?? $from;
+        foreach ($from ? $this->events : [] as $id => $ev) {
+            if ($ev->hasPosition()) {
+                $this->distances[$id] = (int) round(Geo::meters($from[0], $from[1], $ev->getLatitude(), $ev->getLongitude()) / 1000);
+            }
+        }
+    }
+
+    /** "can register" or the rule that refuses it, for the person who asks. */
+    private function permission(EventModel $ev): string
+    {
+        if ($p = $this->mine[$ev->getId()] ?? null) {
+            return $p->getStatus() === 'WAITLIST' ? 'this user is ON THE WAITING LIST, position ' . $p->getWaitPosition() : 'this user is REGISTERED (' . $p->getSeats() . ' place(s))';
+        }
+        $state = $ev->mapState();
+        if ($state === 'closed') {
+            return 'registrations CLOSED (rule: they close 1 hour before the start)';
+        }
+        foreach ($this->mine as $p) {
+            if (abs(strtotime($p->getEventDate()) - $ev->startsAt()) < ParticipationController::CONFLICT_MINUTES * 60) {
+                return 'this user CANNOT register: schedule conflict, less than 2 hours apart from "' . $p->getEventTitle() . '"';
+            }
+        }
+        return ($state === 'full' ? 'FULL: can join the waiting list (' . $ev->getWaiting() . ' waiting)' : 'can register') . ($this->isClient ? '' : ' after logging in with a citizen account');
     }
 
     // ==============================================================
@@ -120,13 +289,20 @@ HOW THE SITE WORKS
 - Win Projects: public works with progress, milestones, budget, and an AI summary/report with a delay-risk prediction.
 - Win Safe ("Reclamations"): report an incident, damage or SOS with a location and a photo; follow its status Sent → Ongoing → Done; agents answer.
 - Win Transport: bus, metro, train and louage lines with their status (active, disrupted, suspended); buy a ticket online and show its QR code on board.
-- Win Event: public consultations, meetings and openings; register (limited places), get a ticket.
+- Win Event: public consultations, meetings and openings. Pages: list, map (near me), calendar, proposals, leaderboard.
+  Rules: registrations close 1 hour before the start; a full event has a waiting list and the first group gets the next free places automatically; at most 3 guests, a group bigger than the event is refused; no two events less than 2 hours apart; you can cancel until the start. When an action is refused, explain which rule applies using the DATA.
+  Ticket: QR code scanned at the entrance (from 2 h before to 12 h after the start). Certificate after a confirmed attendance.
+  Proposals: any citizen proposes an event (date at least 14 days ahead, 2 open proposals at most); others vote (one vote each, never one's own); with enough votes in 30 days the administration accepts or refuses.
+  Points: attendance +10, own proposal accepted +30, vote for an accepted proposal +5, absent without canceling -5, cancellation less than 24 h before -2.
 - Win News: official news by category.
 - Account: "Sign up" creates a citizen account; "Forgot password?" sends a 6-digit code by email; a profile photo allows "Log in with my face".
 
 FORMAT
 - Short and clear: at most about 120 words, plain text, no tables, no bold, no emojis except at most one. You may use short lines starting with "- ".
-- To point to an item of the DATA, write its tag exactly as given, e.g. [job:12], [project:3], [event:5], [article:7]. To point to a page write [page:jobs], [page:projects], [page:events], [page:news], [page:transport], [page:reclamations], [page:account], [page:register] or [page:login]. Never write web addresses.
+- To point to an item of the DATA, write its tag exactly as given, e.g. [job:12], [project:3], [event:5], [article:7]. To point to a page write [page:jobs], [page:projects], [page:events], [page:news], [page:transport], [page:reclamations], [page:account], [page:register], [page:login], [page:events_map], [page:events_calendar], [page:proposals] or [page:leaderboard]. Never write web addresses.
+- Buttons, at the end of the answer, at most 2, only when useful: [register:ID] (an event the user can register to or join the waiting list of), [ticket:ID] and [calendar:ID] (an event the user is registered to), [propose:TITLE|TYPE] when the user wishes an event that does not exist (short title in the user's language; TYPE = CONSULTATION, MEETING or OPENING). They open a page: you never register, cancel or vote yourself.
+- A complaint or a problem in the street: point to [page:reclamations].
+- The VERY LAST line is always: @@subject|yes or @@subject|no. subject = search, waitlist, weather, points, proposal, rules, ticket, complaint, other, help or offtopic; no = the DATA does not have the answer.
 TXT;
     }
 
@@ -165,16 +341,23 @@ TXT;
         }
         if (!$rows) $out[] = '- none at the moment';
 
-        $out[] = "\n# UPCOMING EVENTS";
-        $rows = $this->rows("SELECT e.id, e.title, e.type, e.event_date, e.place, e.capacity,
-                                    (SELECT COUNT(*) FROM participations p WHERE p.event_id = e.id AND p.status = 'ACTIVE') AS taken
-                             FROM events e WHERE e.event_date >= NOW() ORDER BY e.event_date ASC LIMIT 20");
-        foreach ($rows as $r) {
-            $this->known['event'][(int) $r['id']] = $r['title'];
-            $out[] = "- [event:{$r['id']}] {$r['title']} · " . strtolower($r['type']) . ' · ' . date('d M Y H:i', strtotime($r['event_date']))
-                   . " · {$r['place']} · " . max(0, (int) $r['capacity'] - (int) $r['taken']) . " of {$r['capacity']} places left";
+        $out[] = "\n# UPCOMING EVENTS (distance: " . (isset($_SESSION['chat_pos']) ? 'from the GPS position the user shared' : 'from the main town of the governorate of the user') . ')';
+        foreach ($this->events as $id => $ev) {
+            $this->known['event'][$id] = $ev->getTitle();
+            $out[] = "- [event:$id] {$ev->getTitle()} · " . strtolower($ev->getType()) . ' · ' . date('D d M Y H:i', $ev->startsAt()) . ' (' . $ev->durationLabel() . ')'
+                   . " · {$ev->getPlace()}, {$ev->getGovernorate()}" . (isset($this->distances[$id]) ? " · {$this->distances[$id]} km away" : '')
+                   . " · {$ev->placesLeft()} of {$ev->getCapacity()} places left · " . $this->permission($ev)
+                   . ($ev->isOutdoor() ? ' · outdoor, weather: ' . ($ev->getWeather() ? $ev->weatherText() . ($ev->isWeatherRisk() ? ' (BAD WEATHER ALERT)' : '') : 'known 48 h before') : '');
         }
-        if (!$rows) $out[] = '- none at the moment';
+        if (!$this->events) $out[] = '- none at the moment';
+        if (!$this->distances) $out[] = '(position of the user unknown: for "near me", ask for the governorate or tell them to use the "Near me" button of the chat)';
+
+        $proposals = array_slice((new ProposalController())->getVoting((int) ($_SESSION['user_id'] ?? 0)), 0, 8);
+        $out[] = "\n# CITIZEN PROPOSALS OPEN FOR VOTES (" . PROPOSAL_VOTES . ' votes needed) · page [page:proposals]';
+        foreach ($proposals as $p) {
+            $out[] = '- ' . $p->getTitle() . " · {$p->getGovernorate()} · {$p->getVotes()} votes · {$p->daysLeft()} days left";
+        }
+        if (!$proposals) $out[] = '- none at the moment';
 
         $out[] = "\n# LATEST NEWS";
         $rows = $this->rows("SELECT a.id, a.title, a.published_at, c.name AS category FROM articles a JOIN categories c ON c.id = a.category_id
@@ -225,6 +408,9 @@ TXT;
                     $this->known['event'][(int) $r['id']] ??= $r['title'];
                     $out[] = "  - [event:{$r['id']}] {$r['title']} · " . $d($r['event_date']) . ' · ' . strtolower($r['status']);
                 }
+                $profile = (new PointsController())->profile($uid);
+                $out[] = "Their Win Event points: {$profile['total']} · badges: " . (implode(', ', array_column(array_filter($profile['badges'], fn($b) => $b['earned_at'] !== null), 'name')) ?: 'none yet')
+                       . ' · next badges: ' . implode(', ', array_map(fn($b) => $b['name'] . ' (' . $b['description'] . ', ' . $b['progress'] . '/' . $b['threshold'] . ')', array_filter($profile['badges'], fn($b) => $b['earned_at'] === null)));
                 $tks = $this->rows('SELECT t.travel_date, t.quantity, t.status, l.name FROM tickets t JOIN transport_lines l ON l.id = t.line_id
                                     WHERE t.user_id = :u ORDER BY t.purchased_at DESC LIMIT 10', $p);
                 $out[] = 'Their transport tickets: ' . ($tks ? '' : 'none');
@@ -258,19 +444,50 @@ TXT;
     // ==============================================================
     // ANSWER → SAFE HTML (everything escaped, then only our own links added)
     // ==============================================================
-    private function toHtml(string $text): string
+    private function toHtml(string $text, string $lang): string
     {
-        $html = nl2br(e($text), false);
-        return preg_replace_callback('/\[(job|project|event|article|page):([a-z0-9_]+)\]/i', function (array $m): string {
+        $buttons = [];
+        $text = preg_replace_callback('/\s*\[(register|ticket|calendar|propose):([^\]]{1,200})\]/iu', function (array $m) use (&$buttons, $lang): string {
+            if ($b = $this->button(strtolower($m[1]), trim($m[2]), $lang)) {
+                $buttons[$b[0]] = '<a class="btn btn-sm ' . ($buttons ? 'btn-ghost' : 'btn-primary') . '" href="' . e($b[0]) . '">' . e($b[1]) . '</a>';
+            }
+            return '';
+        }, $text);
+        // "Useful buttons:" left alone once the tags became buttons
+        $text = $buttons ? preg_replace('/^\W*(?:[\w\p{L}]+\s+)?(?:boutons?|buttons?|الأزرار|أزرار|زر)\b.*$/miu', '', $text) : $text;
+        $html = nl2br(e(trim($text)), false);
+        $html = preg_replace_callback('/\[(job|project|event|article|page):([a-z0-9_]+)\]/i', function (array $m): string {
             $type = strtolower($m[1]);
             if ($type === 'page') {
                 $page = strtolower($m[2]);
                 return isset(self::PAGES[$page]) ? '<a href="' . e(url($page)) . '">' . e(self::PAGES[$page]) . '</a>' : '';
             }
             $id = (int) $m[2];
-            $title = $this->known[$type][$id] ?? null;
+            $title = $this->known[$type][$id] ?? ($type === 'event' ? ($this->events[$id] ?? null)?->getTitle() ?? ($this->mine[$id] ?? null)?->getEventTitle() : null);
             return $title !== null ? '<a href="' . e(url(self::LINK_TYPES[$type], ['id' => $id])) . '">' . e($title) . '</a>' : '';
         }, $html);
+        return $html . ($buttons ? '<span class="chat-acts" translate="no">' . implode('', array_slice($buttons, 0, 2)) . '</span>' : '');
+    }
+
+    /** A6.5 — [address, label] of a button, or null when this person cannot do it. The button only opens the page of the action. */
+    private function button(string $kind, string $value, string $lang): ?array
+    {
+        if ($kind === 'propose') {
+            [$title, $type] = array_pad(array_map('trim', explode('|', $value)), 2, '');
+            return !$this->isClient || mb_strlen($title) < 5 ? null
+                : [url('proposals', ['title' => mb_substr($title, 0, 150), 'type' => isset(EventModel::TYPES[$type]) ? $type : '']) . '#propose', ChatFaq::text('propose', $lang)];
+        }
+        $id = (int) $value;
+        $p = $this->mine[$id] ?? null;
+        if ($kind !== 'register') {
+            return !$p || !$p->hasTicket() || $p->eventStarted() ? null
+                : [$kind === 'ticket' ? url('event', ['id' => $id]) . '#ticket' : url('event_ics', ['id' => $p->getId()]), ChatFaq::text($kind, $lang)];
+        }
+        $ev = $this->events[$id] ?? null;
+        if (!$ev || $p || !$this->isClient || $ev->mapState() === 'closed' || str_contains($this->permission($ev), 'CANNOT')) {
+            return null;
+        }
+        return [url('event_join', ['id' => $id]), ChatFaq::text($ev->mapState() === 'full' ? 'waitjoin' : 'register', $lang)];
     }
 
     // ==============================================================
@@ -289,7 +506,7 @@ TXT;
             curl_setopt_array($ch, [
                 CURLOPT_POST           => true,
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 40,
+                CURLOPT_TIMEOUT        => 25,
                 CURLOPT_CONNECTTIMEOUT => 8,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
@@ -303,24 +520,18 @@ TXT;
             curl_close($ch);
             if ($body === false) {
                 error_log('[Win Wselna] 3am Win: Groq unreachable: ' . $err);
-                return ['error' => '3am Win cannot reach the AI service right now. Check the internet connection.'];
+                return ['error' => 'unreachable'];
             }
             $json = json_decode((string) $body, true);
             if ($code === 200) {
                 return ['text' => (string) ($json['choices'][0]['message']['content'] ?? '')];
             }
             error_log('[Win Wselna] 3am Win: Groq HTTP ' . $code . ' (' . $model . '): ' . substr((string) $body, 0, 300));
-            $codeName = (string) ($json['error']['code'] ?? '');
-            if ($code === 404 || in_array($codeName, ['model_not_found', 'model_decommissioned'], true)
-                || str_contains((string) ($json['error']['message'] ?? ''), 'decommissioned')) {
-                continue;                                       // this model is retired: try the next one
+            if ($code === 401 || $code === 403) {
+                return ['error' => 'key refused'];
             }
-            return ['error' => match (true) {
-                $code === 401 || $code === 403 => '3am Win\'s API key was refused: check GROQ_CHAT_API_KEY in Config/secrets.php.',
-                $code === 429                  => '3am Win is very busy right now. Please try again in a minute.',
-                default                        => '3am Win could not answer right now. Please try again later.',
-            }];
+            // retired model, or its own limit is reached: the next one may answer
         }
-        return ['error' => 'None of the AI models is available anymore: set GROQ_MODEL in Config/secrets.php.'];
+        return ['error' => 'no model answered'];
     }
 }

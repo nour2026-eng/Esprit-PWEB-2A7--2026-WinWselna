@@ -15,7 +15,7 @@ $sbMenu = [
   'Win Projects'  => [['admin_projects', 'projects', 'projects', 'Projects', 'm-projects'], ['admin_milestones', 'milestones', 'flag', 'Milestones', 'm-projects']],
   'Win Safe'      => [['admin_reclamations', 'reclamations', 'safe', 'Reclamations', 'm-safe'], ['admin_responses', 'responses', 'reply', 'Responses', 'm-safe']],
   'Win Transport' => [['admin_lines', 'lines', 'transport', 'Transport lines', 'm-transport'], ['admin_tickets', 'tickets', 'ticket', 'Tickets', 'm-transport']],
-  'Win Event'     => [['admin_events', 'events', 'event', 'Events', 'm-event'], ['admin_participations', 'participations', 'users', 'Participations', 'm-event'], ['admin_checkin', 'checkin', 'qr', 'Check-in (scan)', 'm-event'], ['admin_event_stats', 'event-stats', 'chart', 'Statistics', 'm-event']],
+  'Win Event'     => [['admin_events', 'events', 'event', 'Events', 'm-event'], ['admin_proposals', 'proposals', 'flag', 'Proposals', 'm-event'], ['admin_participations', 'participations', 'users', 'Participations', 'm-event'], ['admin_checkin', 'checkin', 'qr', 'Check-in (scan)', 'm-event'], ['admin_event_stats', 'event-stats', 'chart', 'Statistics', 'm-event']],
   'Win Jobs'      => [['admin_job_offers', 'job-offers', 'jobs', 'Job offers', 'm-jobs'], ['admin_applications', 'applications', 'file', 'Applications', 'm-jobs']],
 ];
 ?>

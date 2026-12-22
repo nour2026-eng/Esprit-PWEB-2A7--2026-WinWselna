@@ -33,8 +33,10 @@
   const fab = $('.chat-fab'), panel = $('.chat-panel');
   if (fab && panel) {
     const body = $('.chat-body', panel), form = $('.chat-form', panel), input = $('input', form), send = $('button', form);
-    const KEY = 'ww-chat', hello = $('.chat-hello', body);
+    const KEY = 'ww-chat-' + panel.dataset.user, hello = $('.chat-hello', body);
     let busy = false, log = [];
+    /* one conversation per account: the answers of somebody who logged out are never shown to the next person */
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('ww-chat') && k !== KEY).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* private mode */ }
     try { log = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { log = []; }
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(log.slice(-20))); } catch (e) { /* private mode */ } };
     const rtl = t => /[؀-ۿ]/.test(t);
@@ -46,18 +48,36 @@
       body.appendChild(m); body.scrollTop = body.scrollHeight;
       return m;
     };
-    log.forEach(x => add(x.c, x.w, x.w === 'bot'));
-    async function ask(q) {
+    /* thumbs up / down under an answer (statistics of the administrator) */
+    const rate = item => {
+      if (!item.id) return;
+      const r = document.createElement('div'); r.className = 'chat-rate';
+      r.innerHTML = '<button type="button" data-v="1" aria-label="Useful answer" title="Useful answer">👍</button><button type="button" data-v="-1" aria-label="Not useful" title="Not useful">👎</button>';
+      const mark = () => $$('button', r).forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === item.r));
+      mark();
+      r.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const old = item.r; item.r = +b.dataset.v; mark();
+        try {
+          const res = await fetch(panel.dataset.rateUrl, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ id: item.id, value: item.r, csrf_token: panel.dataset.csrf }) });
+          if (!(await res.json()).ok) throw 0;
+          save();
+        } catch (x) { item.r = old; mark(); }
+      });
+      body.appendChild(r); body.scrollTop = body.scrollHeight;
+    };
+    log.forEach(x => { add(x.c, x.w, x.w === 'bot'); if (x.w === 'bot') rate(x); });
+    async function ask(q, extra = {}) {
       if (busy || !q) return;
       busy = true; send.disabled = true;
       add(q, 'me'); log.push({ w: 'me', c: q }); save();
       const wait = add('…', 'bot chat-typing');
       try {
         const res = await fetch(panel.dataset.chatUrl, { method: 'POST', credentials: 'same-origin',
-          body: new URLSearchParams({ message: q, csrf_token: panel.dataset.csrf }) });
+          body: new URLSearchParams({ ...extra, message: q, csrf_token: panel.dataset.csrf }) });
         const data = await res.json();
         wait.remove();
-        if (data.reply) { add(data.reply, 'bot', true); log.push({ w: 'bot', c: data.reply }); save(); }
+        if (data.reply) { const item = { w: 'bot', c: data.reply, id: data.id }; add(data.reply, 'bot', true); log.push(item); save(); rate(item); }
         else add(data.error || '3am Win could not answer. Please try again.', 'bot chat-error');
       } catch (e) {
         wait.remove(); add('3am Win cannot be reached right now. Please try again.', 'bot chat-error');
@@ -66,11 +86,16 @@
     fab.addEventListener('click', () => { panel.classList.toggle('open'); if (panel.classList.contains('open')) { input.focus(); body.scrollTop = body.scrollHeight; } });
     $('.chat-close', panel).addEventListener('click', () => panel.classList.remove('open'));
     $('.chat-reset', panel).addEventListener('click', () => {
-      log = []; save(); $$('.msg', body).forEach(m => { if (m !== hello) m.remove(); });
+      log = []; save(); $$('.msg,.chat-rate', body).forEach(m => { if (m !== hello) m.remove(); });
       fetch(panel.dataset.chatUrl, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ reset: 1, csrf_token: panel.dataset.csrf }) }).catch(() => {});
     });
     form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); input.value = ''; ask(q); });
-    $$('.chat-quick button', panel).forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+    $$('.chat-quick button', panel).forEach(b => b.addEventListener('click', () => {
+      const q = b.textContent.trim();
+      if (b.dataset.chatNear === undefined || !navigator.geolocation) return ask(q);
+      // with the position when the person accepts; otherwise from the governorate of the account
+      navigator.geolocation.getCurrentPosition(p => ask(q, { lat: p.coords.latitude, lon: p.coords.longitude }), () => ask(q), { timeout: 8000, maximumAge: 300000 });
+    }));
   }
 
   /* Win Transport: buy a ticket → line name + total = fare × quantity */

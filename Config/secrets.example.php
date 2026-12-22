@@ -34,3 +34,7 @@ define('GROQ_NEWS_API_KEY', '');
 // Win News — optional: any valid email raises the free quota of the second translation engine (MyMemory) from
 // 5 000 to 50 000 characters a day. No account to create. The email is sent to mymemory.translated.net with each request.
 define('MYMEMORY_EMAIL', '');
+
+// Win Event — optional: votes needed before a citizen proposal goes to the administrator (default 20; 3 is handy for a demo).
+// The map, the weather and the calendar need NO key.
+// define('PROPOSAL_VOTES', 3);

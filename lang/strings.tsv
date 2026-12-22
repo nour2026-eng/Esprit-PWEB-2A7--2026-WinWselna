@@ -395,7 +395,7 @@ Attended	Présent	حضر
 Took place	Passé	انتهت
 No event matches your search	Aucun événement ne correspond à votre recherche	لا توجد فعالية تطابق بحثك
 No past event yet	Aucun événement passé	لا توجد فعاليات سابقة
-No event scheduled yet	Aucun événement programmé	لا توجد فعاليات مبرمجة
+No event scheduled yet	Aucun événement programmé	لا توجد فعاليات مبرمجة بعد
 Ticket with the QR code	Billet avec QR code	تذكرة برمز QR
 Title or place…	Titre ou lieu…	العنوان أو المكان…
 Type	Type	النوع
@@ -829,7 +829,7 @@ Nothing to review: every community post has its answer.	Rien à vérifier : chaq
 Bad-word check not done: read carefully	Contrôle des gros mots non effectué : lisez attentivement	لم يتم فحص الكلام البذيء: اقرأ بانتباه
 Approve and publish	Approuver et publier	موافقة ونشر
 Refuse	Refuser	رفض
-Reason, sent to the author	Motif, envoyé à l'auteur	السبب، يُرسل إلى صاحب المنشور
+Reason, sent to the author	Motif, envoyé à l'auteur	السبب، يرسل إلى صاحب الاقتراح
 Refuse the post	Refuser la publication	رفض المنشور
 Comment not checked automatically	Commentaire non vérifié automatiquement	تعليق لم يُفحص آليا
 Publish the comment	Publier le commentaire	نشر التعليق
@@ -1414,7 +1414,7 @@ Full name: {n} to {n} letters (spaces, apostrophes and hyphens allowed).	Nom com
 Invalid email address.	Adresse e-mail invalide.	بريد إلكتروني غير صحيح.
 This email is already used by another account.	Cet e-mail est déjà utilisé par un autre compte.	هذا البريد مستعمل في حساب آخر.
 Phone: a Tunisian number of {n} digits (optionally +{n}).	Téléphone : un numéro tunisien de {n} chiffres (avec +{n} si vous voulez).	الهاتف: رقم تونسي من {n} أرقام (اختياريا مع +{n}).
-Choose a governorate from the list.	Choisissez un gouvernorat de la liste.	اختر ولاية من القائمة.
+Choose a governorate from the list.	Choisissez un gouvernorat dans la liste.	اختر ولاية من القائمة.
 Password: at least {n} characters, with at least one letter and one digit.	Mot de passe : au moins {n} caractères, avec au moins une lettre et un chiffre.	كلمة السر: {n} أحرف على الأقل، فيها حرف ورقم على الأقل.
 Passwords do not match.	Les mots de passe ne correspondent pas.	كلمتا السر غير متطابقتين.
 You must accept the terms of use.	Vous devez accepter les conditions d'utilisation.	يجب قبول شروط الاستخدام.
@@ -1725,7 +1725,7 @@ Declined	Déclinée	مرفوضة
 Incident	Incident	حادث
 Damage	Dégât	ضرر
 Deleted account	Compte supprimé	حساب محذوف
-Expired	Expiré	منتهية الصلاحية
+Expired	Expirée	انتهت المدة
 Bus	Bus	حافلة
 Train	Train	قطار
 Louage	Louage	لواج
@@ -2101,7 +2101,7 @@ Dec {n}	déc. {n}	ديسمبر {n}
 {n} {n} {n} TND	{n} {n} {n} TND	{n} {n} {n} د.ت
 {n} {n} TND / month	{n} {n} TND / mois	{n} {n} د.ت في الشهر
 {n} left	{n} restantes	المتبقية: {n}
-{n} days left	encore {n} jours	بقي {n} يوما
+{n} days left	{n} jours restants	بقي {n} يوما
 {n} day left	encore {n} jour	بقي يوم واحد
 More in	Plus d'articles :	المزيد في
 Why are you the right person for this job?	Pourquoi êtes-vous la bonne personne pour ce poste ?	لماذا أنت الشخص المناسب لهذه الوظيفة؟
@@ -2135,3 +2135,217 @@ TND × passengers)	TND × passagers)	د.ت × الركاب)
 {n} d ago	il y a {n} j	منذ {n} أيام
 verified	vérifié	مؤكد
 not verified	non vérifié	غير مؤكد
+Hello! Ask me about the events near you, your tickets and points, the job offers, projects, bus lines or news — in English, French or Arabic.	Bonjour ! Posez-moi vos questions sur les événements près de chez vous, vos billets et vos points, les offres d'emploi, les projets, les lignes de bus ou les actualités, en français, en arabe ou en anglais.	مرحبا! اسألني عن الفعاليات القريبة منك أو تذاكرك ونقاطك أو عروض الشغل أو المشاريع أو خطوط الحافلات أو الأخبار، بالعربية أو الفرنسية أو الإنجليزية.
+Which events are near me?	Quels événements sont près de moi ?	ما هي الفعاليات القريبة مني؟
+Events near me	Événements près de moi	فعاليات قريبة مني
+Map	Carte	الخريطة
+Calendar	Calendrier	الرزنامة
+Proposals	Propositions	الاقتراحات
+Leaderboard	Classement	الترتيب
+Events map	Carte des événements	خريطة الفعاليات
+Events calendar	Calendrier des événements	رزنامة الفعاليات
+Win Event sections	Rubriques de Win Event	أقسام Win Event
+What is happening near you?	Que se passe-t-il près de chez vous ?	ماذا يحدث بالقرب منك؟
+Every upcoming consultation, meeting and opening, on the map. Share your position or choose a governorate to see the closest ones first.	Toutes les consultations, réunions et inaugurations à venir, sur la carte. Partagez votre position ou choisissez un gouvernorat pour voir d'abord les plus proches.	كل الاستشارات والاجتماعات والافتتاحات القادمة على الخريطة. شارك موقعك أو اختر ولاية لترى الأقرب أولا.
+Near me	Près de moi	بالقرب مني
+Distance	Distance	المسافة
+Show everything	Tout afficher	عرض الكل
+Map of the events	Carte des événements	خريطة الفعاليات
+Places free	Places libres	أماكن شاغرة
+Full, waiting list	Complet, liste d'attente	مكتمل، قائمة انتظار
+{n} °C · rain {n} mm ({n}%) · wind {n} km/h	{n} °C · pluie {n} mm ({n} %) · vent {n} km/h	{n} درجة · أمطار {n} مم ({n}%) · رياح {n} كم/س
+Show on the map	Voir sur la carte	عرض على الخريطة
+No event in this area	Aucun événement dans cette zone	لا توجد فعاليات في هذه المنطقة
+Try a bigger distance, or propose an event for your neighbourhood.	Essayez une distance plus grande, ou proposez un événement pour votre quartier.	جرب مسافة أكبر أو اقترح فعالية لحيك.
+Propose an event	Proposer un événement	اقترح فعالية
+Which day suits you?	Quel jour vous convient ?	أي يوم يناسبك؟
+All the scheduled events, by month or by week. Those you are registered to are highlighted; click an event to open its page.	Tous les événements programmés, par mois ou par semaine. Ceux où vous êtes inscrit sont mis en évidence ; cliquez sur un événement pour ouvrir sa page.	كل الفعاليات المبرمجة حسب الشهر أو الأسبوع. الفعاليات التي سجلت فيها بارزة؛ انقر على فعالية لفتح صفحتها.
+Today	Aujourd'hui	اليوم
+Month	Mois	شهر
+Week	Semaine	أسبوع
+List	Liste	قائمة
+No event in this period	Aucun événement sur cette période	لا توجد فعاليات في هذه الفترة
+The calendar could not load. Check the internet connection and reload the page.	Le calendrier n'a pas pu se charger. Vérifiez la connexion internet et rechargez la page.	تعذر تحميل الرزنامة. تحقق من الاتصال بالإنترنت وأعد تحميل الصفحة.
+The map could not load. The list still works.	La carte n'a pas pu se charger. La liste fonctionne toujours.	تعذر تحميل الخريطة. القائمة ما زالت تعمل.
+The map could not load. Check the internet connection and reload the page.	La carte n'a pas pu se charger. Vérifiez la connexion internet et rechargez la page.	تعذر تحميل الخريطة. تحقق من الاتصال بالإنترنت وأعد تحميل الصفحة.
+Your browser cannot give your position: choose a governorate.	Votre navigateur ne peut pas donner votre position : choisissez un gouvernorat.	متصفحك لا يستطيع تحديد موقعك: اختر ولاية.
+You seem to be outside Tunisia: choose a governorate.	Vous semblez être hors de Tunisie : choisissez un gouvernorat.	يبدو أنك خارج تونس: اختر ولاية.
+Position refused or not found: choose a governorate instead.	Position refusée ou introuvable : choisissez plutôt un gouvernorat.	الموقع مرفوض أو غير موجود: اختر ولاية بدلا من ذلك.
+This point is outside Tunisia.	Ce point est hors de Tunisie.	هذه النقطة خارج تونس.
+Looking for the address…	Recherche de l'adresse…	جار البحث عن العنوان…
+Position saved. Check the governorate and the name of the place.	Position enregistrée. Vérifiez le gouvernorat et le nom du lieu.	تم حفظ الموقع. تحقق من الولاية واسم المكان.
+Position saved. Choose the governorate and write the name of the place.	Position enregistrée. Choisissez le gouvernorat et écrivez le nom du lieu.	تم حفظ الموقع. اختر الولاية واكتب اسم المكان.
+What should we organise?	Que devrions-nous organiser ?	ماذا ننظم؟
+Propose a meeting or a consultation for your neighbourhood and vote for the ideas of the others. With {n} votes, the administration must answer.	Proposez une réunion ou une consultation pour votre quartier et votez pour les idées des autres. Avec {n} votes, l'administration doit répondre.	اقترح اجتماعا أو استشارة لحيك وصوت لأفكار الآخرين. عند بلوغ {n} صوتا على الإدارة أن تجيب.
+Log in with your citizen account to propose an event and to vote.	Connectez-vous avec votre compte citoyen pour proposer un événement et voter.	سجل الدخول بحسابك كمواطن لاقتراح فعالية وللتصويت.
+Log in to vote	Se connecter pour voter	سجل الدخول للتصويت
+Open for votes	Ouvertes aux votes	مفتوحة للتصويت
+No proposal open for votes	Aucune proposition ouverte aux votes	لا توجد اقتراحات مفتوحة للتصويت
+Be the first to propose an event here.	Soyez le premier à proposer un événement ici.	كن أول من يقترح فعالية هنا.
+They became events	Elles sont devenues des événements	أصبحت فعاليات
+{n} votes ·	{n} votes ·	{n} صوتا ·
+{n} votes	{n} votes	{n} صوتا
+A title, a place on the map and a date: it takes two minutes.	Un titre, un lieu sur la carte et une date : deux minutes suffisent.	عنوان ومكان على الخريطة وتاريخ: دقيقتان تكفيان.
+Example: cleaning day of the beach	Exemple : journée de nettoyage de la plage	مثال: يوم لتنظيف الشاطئ
+Date you would like	Date souhaitée	التاريخ المرغوب
+At least {n} days from today	Au moins {n} jours après aujourd'hui	بعد {n} يوما على الأقل من اليوم
+Position on the map	Position sur la carte	الموقع على الخريطة
+Click on the map to place the event. You can drag the marker.	Cliquez sur la carte pour placer l'événement. Vous pouvez déplacer le repère.	انقر على الخريطة لتحديد مكان الفعالية. يمكنك سحب العلامة.
+Click on the map to show where the event takes place	Cliquez sur la carte pour indiquer où se passe l'événement	انقر على الخريطة لتحديد مكان الفعالية
+Click on the map to show where the event takes place.	Cliquez sur la carte pour indiquer où se passe l'événement.	انقر على الخريطة لتحديد مكان الفعالية.
+Why this event, and who should come?	Pourquoi cet événement, et pour qui ?	لماذا هذه الفعالية ولمن؟
+It takes place outdoors	Il se passe en plein air	تقام في الهواء الطلق
+Publish my proposal	Publier ma proposition	نشر اقتراحي
+My proposals	Mes propositions	اقتراحاتي
+{n} of {n} votes	{n} votes sur {n}	{n} من {n} صوتا
+{n} of {n} votes · {n} days left	{n} votes sur {n} · {n} jours restants	{n} من {n} صوتا · بقي {n} يوما
+of {n} votes	sur {n} votes	من {n} صوتا
+You already have {n} proposals open for votes: you can propose again when one of them is closed.	Vous avez déjà {n} propositions ouvertes aux votes : vous pourrez en faire une autre quand l'une d'elles sera close.	لديك بالفعل {n} اقتراحات مفتوحة للتصويت: يمكنك الاقتراح من جديد عندما يغلق أحدها.
+You already have {n} proposals open for votes: wait until one of them is closed.	Vous avez déjà {n} propositions ouvertes aux votes : attendez que l'une d'elles soit close.	لديك بالفعل {n} اقتراحات مفتوحة للتصويت: انتظر حتى يغلق أحدها.
+Voting	En vote	قيد التصويت
+Waiting for the administration	En attente de l'administration	في انتظار الإدارة
+See the event	Voir l'événement	عرض الفعالية
+Your proposal	Votre proposition	اقتراحك
+Vote	Voter	صوت
+Voted	Voté	تم التصويت
+Your vote could not be saved. Please try again.	Votre vote n'a pas pu être enregistré. Réessayez.	تعذر حفظ صوتك. حاول مرة أخرى.
+Enough votes! The administration will now decide.	Assez de votes ! L'administration va maintenant décider.	عدد كاف من الأصوات! ستقرر الإدارة الآن.
+Thank you, your vote is counted.	Merci, votre vote est compté.	شكرا، تم احتساب صوتك.
+Your vote was withdrawn.	Votre vote a été retiré.	تم سحب صوتك.
+The votes are closed for this proposal.	Les votes sont clos pour cette proposition.	أغلق التصويت على هذا الاقتراح.
+You cannot vote for your own proposal.	Vous ne pouvez pas voter pour votre propre proposition.	لا يمكنك التصويت لاقتراحك.
+This proposal does not exist any more.	Cette proposition n'existe plus.	هذا الاقتراح لم يعد موجودا.
+Your proposal is online: share it to get votes!	Votre proposition est en ligne : partagez-la pour obtenir des votes !	تم نشر اقتراحك: شاركه لتحصل على أصوات!
+The same proposal is already open: vote for it instead.	La même proposition est déjà ouverte : votez plutôt pour elle.	الاقتراح نفسه مفتوح بالفعل: صوت له بدلا من ذلك.
+This proposal was already refused: change it before proposing it again.	Cette proposition a déjà été refusée : modifiez-la avant de la proposer à nouveau.	تم رفض هذا الاقتراح من قبل: غيره قبل اقتراحه من جديد.
+Choose a date at least {n} days from today.	Choisissez une date dans au moins {n} jours.	اختر تاريخا بعد {n} يوما على الأقل من اليوم.
+Choose a date within one year.	Choisissez une date dans l'année à venir.	اختر تاريخا خلال سنة.
+Choose a valid date.	Choisissez une date valide.	اختر تاريخا صحيحا.
+Citizens who make things move	Les citoyens qui font bouger les choses	مواطنون يحركون الأمور
+Come to the events, propose, vote: every action gives points. The ranking starts again on the first day of each month.	Venez aux événements, proposez, votez : chaque action donne des points. Le classement recommence le premier jour de chaque mois.	احضر الفعاليات واقترح وصوت: كل عمل يمنحك نقاطا. يبدأ الترتيب من جديد في أول يوم من كل شهر.
+All of Tunisia	Toute la Tunisie	كل تونس
+points	points	نقاط
+{n} points	{n} points	{n} نقطة
+{n} event(s) attended	{n} événement(s) suivi(s)	حضر {n} فعالية
+Nobody has points this month yet	Personne n'a encore de points ce mois-ci	لا أحد لديه نقاط هذا الشهر بعد
+Attend an event and you will be the first of this list.	Participez à un événement et vous serez le premier de cette liste.	احضر فعالية وستكون الأول في هذه القائمة.
+How to earn points	Comment gagner des points	كيف تربح النقاط
+Your proposal is accepted	Votre proposition est acceptée	قبول اقتراحك
+You attend an event	Vous participez à un événement	حضورك فعالية
+A proposal you voted for is accepted	Une proposition que vous avez soutenue est acceptée	قبول اقتراح صوت له
+You cancel less than {n} h before	Vous annulez moins de {n} h avant	الإلغاء قبل أقل من {n} ساعة
+You have a place and do not come	Vous avez une place et vous ne venez pas	لديك مكان ولم تحضر
+Badges	Badges	الشارات
+First step	Premier pas	الخطوة الأولى
+Active citizen	Citoyen actif	مواطن نشيط
+Pillar of the neighbourhood	Pilier du quartier	ركيزة الحي
+Citizen voice	Voix citoyenne	صوت المواطن
+Explorer	Explorateur	مستكشف
+Attend {n} event	Participer à {n} événement	حضور فعالية واحدة
+Attend {n} events	Participer à {n} événements	حضور {n} فعاليات
+Have {n} proposal accepted	Avoir {n} proposition acceptée	قبول اقتراح واحد
+Attend events in {n} governorates	Participer dans {n} gouvernorats	حضور فعاليات في {n} ولايات
+My points	Mes points	نقاطي
+See my badges and my history	Voir mes badges et mon historique	عرض شاراتي وسجلي
+Points and badges	Points et badges	النقاط والشارات
+See the leaderboard	Voir le classement	عرض الترتيب
+My badges	Mes badges	شاراتي
+History	Historique	السجل
+You had a place and did not come	Vous aviez une place et vous n'êtes pas venu	كان لديك مكان ولم تحضر
+Your proposal was accepted	Votre proposition a été acceptée	تم قبول اقتراحك
+You attended the event	Vous avez participé à l'événement	حضرت الفعالية
+You voted for an accepted proposal	Vous avez voté pour une proposition acceptée	صوت لاقتراح تم قبوله
+You canceled less than {n} h before	Vous avez annulé moins de {n} h avant	ألغيت قبل أقل من {n} ساعة
+No points yet: attend an event or propose one.	Pas encore de points : participez à un événement ou proposez-en un.	لا توجد نقاط بعد: احضر فعالية أو اقترح واحدة.
+outdoors	en plein air	في الهواء الطلق
+Outdoors	En plein air	في الهواء الطلق
+Get directions	Itinéraire	الاتجاهات
+Bad weather is expected	Mauvais temps prévu	طقس سيئ متوقع
+Weather of the event	Météo de l'événement	طقس الفعالية
+Add to my calendar	Ajouter à mon agenda	أضف إلى رزنامتي
+In your governorate	Dans votre gouvernorat	في ولايتك
+Your proposal expired	Votre proposition a expiré	انتهت مدة اقتراحك
+"{s}" did not get enough votes in time. You can propose it again.	« {s} » n'a pas obtenu assez de votes à temps. Vous pouvez la proposer à nouveau.	لم يحصل «{s}» على أصوات كافية في الوقت المحدد. يمكنك اقتراحه من جديد.
+Your proposal was refused	Votre proposition a été refusée	تم رفض اقتراحك
+"{s}" was refused: {s}	« {s} » a été refusée : {s}	تم رفض «{s}»: {s}
+New badge: {s}	Nouveau badge : {s}	شارة جديدة: {s}
+Attend {n} event. It is now on your profile.	Participer à {n} événement. Il est maintenant sur votre profil.	حضور فعالية واحدة. الشارة الآن في ملفك.
+Attend {n} events. It is now on your profile.	Participer à {n} événements. Il est maintenant sur votre profil.	حضور {n} فعاليات. الشارة الآن في ملفك.
+Have {n} proposal accepted. It is now on your profile.	Avoir {n} proposition acceptée. Il est maintenant sur votre profil.	قبول اقتراح واحد. الشارة الآن في ملفك.
+Attend events in {n} governorates. It is now on your profile.	Participer dans {n} gouvernorats. Il est maintenant sur votre profil.	حضور فعاليات في {n} ولايات. الشارة الآن في ملفك.
+Your proposal becomes an event!	Votre proposition devient un événement !	اقتراحك يصبح فعالية!
+"{s}" was accepted: {s}. You are the first to know, register now.	« {s} » a été acceptée : {s}. Vous êtes le premier informé, inscrivez-vous maintenant.	تم قبول «{s}»: {s}. أنت أول من يعلم، سجل الآن.
+A proposal you voted for becomes an event	Une proposition que vous avez soutenue devient un événement	اقتراح صوت له يصبح فعالية
+"{s}": {s}. Register before everybody else.	« {s} » : {s}. Inscrivez-vous avant tout le monde.	«{s}»: {s}. سجل قبل الجميع.
+A citizen proposal is ready	Une proposition citoyenne est prête	اقتراح مواطن جاهز
+"{s}" reached {n} votes: accept it or refuse it.	« {s} » a atteint {n} votes : acceptez-la ou refusez-la.	بلغ «{s}» {n} صوتا: اقبله أو ارفضه.
+Reminder: tomorrow at {n}	Rappel : demain à {n}	تذكير: غدا على الساعة {n}
+Reminder: today at {n}	Rappel : aujourd'hui à {n}	تذكير: اليوم على الساعة {n}
+"{s}" takes place tomorrow at {n}, {s}. Do not forget your ticket. Bad weather is expected ({s}): dress accordingly and check the page before leaving.	« {s} » a lieu demain à {n}, {s}. N'oubliez pas votre billet. Mauvais temps prévu ({s}) : habillez-vous en conséquence et consultez la page avant de partir.	تقام «{s}» غدا على الساعة {n}، {s}. لا تنس تذكرتك. طقس سيئ متوقع ({s}): البس ما يناسب وراجع الصفحة قبل الخروج.
+"{s}" takes place today at {n}, {s}. Do not forget your ticket. Bad weather is expected ({s}): dress accordingly and check the page before leaving.	« {s} » a lieu aujourd'hui à {n}, {s}. N'oubliez pas votre billet. Mauvais temps prévu ({s}) : habillez-vous en conséquence et consultez la page avant de partir.	تقام «{s}» اليوم على الساعة {n}، {s}. لا تنس تذكرتك. طقس سيئ متوقع ({s}): البس ما يناسب وراجع الصفحة قبل الخروج.
+An event changed	Un événement a changé	تغيرت فعالية
+"{s}" now takes place on {s}	« {s} » a maintenant lieu le {s}	تقام «{s}» الآن يوم {s}
+Bad weather for an outdoor event	Mauvais temps pour un événement en plein air	طقس سيئ لفعالية في الهواء الطلق
+Weather risk	Risque météo	خطر الطقس
+{s} {n} °C · rain {n} mm ({n}%) · wind {n} km/h	{s} {n} °C · pluie {n} mm ({n} %) · vent {n} km/h	{s} {n} درجة · أمطار {n} مم ({n}%) · رياح {n} كم/س
+Keep the event	Maintenir l'événement	الإبقاء على الفعالية
+Kept as planned	Maintenu comme prévu	أبقيت كما هي
+or change its date (pencil), or cancel it (cross)	ou changez sa date (crayon), ou annulez-le (croix)	أو غير تاريخها (القلم) أو ألغها (العلامة ×)
+The event is kept: the citizens will read the forecast in their reminder.	L'événement est maintenu : les citoyens liront la prévision dans leur rappel.	تم الإبقاء على الفعالية: سيقرأ المواطنون توقعات الطقس في التذكير.
+This event has no weather alert any more.	Cet événement n'a plus d'alerte météo.	لم يعد لهذه الفعالية تنبيه طقس.
+{n} reminder(s) sent.	{n} rappel(s) envoyé(s).	تم إرسال {n} تذكير.
+(no position)	(sans position)	(دون موقع)
+Duration	Durée	المدة
+{n} minutes to {n} hours	{n} minutes à {n} heures	من {n} دقيقة إلى {n} ساعة
+The duration must be between {n} minutes and {n} hours.	La durée doit être comprise entre {n} minutes et {n} heures.	يجب أن تكون المدة بين {n} دقيقة و{n} ساعة.
+Outdoors (the weather is checked {n} h before)	En plein air (la météo est vérifiée {n} h avant)	في الهواء الطلق (يتم التثبت من الطقس قبل {n} ساعة)
+Events proposed by the citizens. With {n} votes a proposal arrives here for your decision.	Événements proposés par les citoyens. Avec {n} votes, une proposition arrive ici pour votre décision.	فعاليات اقترحها المواطنون. عند بلوغ {n} صوتا يصل الاقتراح إلى هنا لتقرر.
+See the public page	Voir la page publique	عرض الصفحة العامة
+To decide	À décider	في انتظار القرار
+No proposal is waiting for a decision.	Aucune proposition n'attend de décision.	لا يوجد اقتراح في انتظار القرار.
+By	Par	من
+Wanted date: {d}	Date souhaitée : {d}	التاريخ المرغوب: {d}
+Accept: create the event	Accepter : créer l'événement	القبول: إنشاء الفعالية
+At least {n} hour from now	Dans au moins {n} heure	بعد ساعة على الأقل من الآن
+Accept and publish	Accepter et publier	قبول ونشر
+Refuse the proposal	Refuser la proposition	رفض الاقتراح
+All the other proposals	Toutes les autres propositions	كل الاقتراحات الأخرى
+No other proposal yet.	Pas encore d'autre proposition.	لا توجد اقتراحات أخرى بعد.
+Proposal	Proposition	الاقتراح
+Votes	Votes	الأصوات
+Give the reason of the refusal ({n} to {n} characters): the author receives it.	Donnez le motif du refus ({n} à {n} caractères) : l'auteur le reçoit.	اكتب سبب الرفض (من {n} إلى {n} حرفا): سيصل إلى صاحب الاقتراح.
+This proposal is not waiting for a decision any more.	Cette proposition n'attend plus de décision.	لم يعد هذا الاقتراح في انتظار القرار.
+The proposal could not be accepted. Please try again.	La proposition n'a pas pu être acceptée. Réessayez.	تعذر قبول الاقتراح. حاول مرة أخرى.
+The event is created and published: its author and the voters were told first.	L'événement est créé et publié : son auteur et les votants ont été prévenus en premier.	تم إنشاء الفعالية ونشرها: تم إعلام صاحبها والمصوتين أولا.
+The proposal is refused, its author received the reason.	La proposition est refusée, son auteur a reçu le motif.	تم رفض الاقتراح ووصل السبب إلى صاحبه.
+Events by governorate	Événements par gouvernorat	الفعاليات حسب الولاية
+Attendance rate	Taux de présence	نسبة الحضور
+Most active citizens	Citoyens les plus actifs	المواطنون الأكثر نشاطا
+Nobody has points yet.	Personne n'a encore de points.	لا أحد لديه نقاط بعد.
+3am Win · last {n} days	3am Win · {n} derniers jours	3am Win · آخر {n} يوما
+conversations	conversations	محادثات
+questions	questions	أسئلة
+without an answer	sans réponse	دون إجابة
+automatic answers (AI not available)	réponses automatiques (IA indisponible)	إجابات آلية (الذكاء الاصطناعي غير متاح)
+useful ({n} 👍 · {n} 👎)	utiles ({n} 👍 · {n} 👎)	مفيدة ({n} 👍 · {n} 👎)
+Questions to improve	Questions à améliorer	أسئلة للتحسين
+Not found in the data of the website, or marked as not useful.	Introuvables dans les données du site, ou jugées inutiles.	غير موجودة في بيانات الموقع أو اعتبرت غير مفيدة.
+Every question got an answer.	Toutes les questions ont eu une réponse.	كل الأسئلة لقيت إجابة.
+What citizens ask	Ce que demandent les citoyens	ما يسأل عنه المواطنون
+Most frequent questions	Questions les plus fréquentes	الأسئلة الأكثر تكرارا
+No question yet.	Pas encore de question.	لا توجد أسئلة بعد.
+Weather	Météo	الطقس
+Proposals and votes	Propositions et votes	الاقتراحات والتصويت
+Why an action is refused	Pourquoi une action est refusée	سبب رفض عملية
+Ticket, calendar	Billet, agenda	التذكرة والرزنامة
+Find an event	Trouver un événement	البحث عن فعالية
+Other modules	Autres modules	أقسام أخرى
+How the site works	Fonctionnement du site	كيفية عمل الموقع
+Off topic	Hors sujet	خارج الموضوع
+Inappropriate words	Mots inappropriés	كلمات غير لائقة
+You asked {n} questions in one hour: please wait a little before asking again.	Vous avez posé {n} questions en une heure : patientez un peu avant de recommencer.	طرحت {n} سؤالا في ساعة: انتظر قليلا قبل السؤال من جديد.
+Useful answer	Réponse utile	إجابة مفيدة
+Not useful	Pas utile	غير مفيدة
+Rules: no two events at the same place (or less than {n} m apart) less than {n} hours apart · a new date or place is sent to the registered citizens · the capacity can't go below the citizens already registered · raising it gives places to the waiting list.	Règles : pas deux événements au même lieu (ou à moins de {n} m) à moins de {n} heures d'écart · une nouvelle date ou un nouveau lieu est envoyé aux inscrits · la capacité ne peut pas descendre sous le nombre d'inscrits · l'augmenter donne des places à la liste d'attente.	القواعد: لا فعاليتين في نفس المكان (أو على بعد أقل من {n} م) بفارق أقل من {n} ساعات · يرسل التاريخ أو المكان الجديد إلى المسجلين · لا يمكن أن تقل السعة عن عدد المسجلين · زيادتها تمنح أماكن لقائمة الانتظار.
+From {n} h before the start	À partir de {n} h avant le début	ابتداء من {n} ساعة قبل البداية
+No article yet.	Aucun article pour l'instant.	لا توجد مقالات بعد.

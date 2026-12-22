@@ -44,7 +44,7 @@ if (($_GET['action'] ?? '') !== 'sos_feed') {
 header('X-Frame-Options: DENY');                                   // anti clickjacking
 header('X-Content-Type-Options: nosniff');                         // no MIME sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');   // camera only for face login, on this site
+header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');   // camera (face login, QR codes) and position (maps, 3am Win): this site only, always asked first
 // Content-Security-Policy: one list, sent here for every page; a page that needs more (Win Transport live map:
 // the Leaflet library + the map tiles, GPS) sends it again with only its own additions (sendCsp($csp, [...]))
 $csp = [
@@ -95,6 +95,7 @@ require_once __DIR__ . '/Controller/ProjectAiController.php';
 require_once __DIR__ . '/Controller/JobOfferController.php';
 require_once __DIR__ . '/Controller/ApplicationController.php';
 require_once __DIR__ . '/Controller/EventController.php';          // Win Event (+ ParticipationController, EventNotifier)
+require_once __DIR__ . '/Controller/event/EventTasks.php';         // Win Event, automatic work (+ ProposalController, PointsController, WeatherService)
 require_once __DIR__ . '/Controller/InvitationController.php';
 require_once __DIR__ . '/Controller/NotificationController.php';
 require_once __DIR__ . '/Controller/CategoryController.php';       // Win News (entity 1)
@@ -116,9 +117,10 @@ $csrfToken = $authController->getCsrfToken();
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $governorates = AuthController::GOVERNORATES;
 
-// Win Event: the reminders of the day before are sent automatically (checked at most every 10 minutes;
-// a scheduled task can also run cron/send_reminders.php)
-EventNotifier::remindersIfDue();
+// Win Event: weather checks, reminders of the day before, expired proposals, absent citizens: done automatically
+// (at most every 10 minutes; a scheduled task can also run cron/send_reminders.php)
+ensureEventSchema(Database::getConnexion());
+EventTasks::runIfDue();
 
 /** Redirect helper */
 function go(string $action, array $params = [], string $tab = ''): void
@@ -394,6 +396,7 @@ switch ($action) {
         }
         $user = $authController->currentUser();
         $activity = (new StatsController())->mySpace($user->getId());
+        $eventPoints = (new PointsController())->profile($user->getId());              // Win Event: points, badges, history
         $myApplications = (new ApplicationController())->getForUser($user->getId());   // Win Jobs: CV link, edit, cancel
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
@@ -1404,9 +1407,115 @@ switch ($action) {
         $sent = $isClient ? $invitationController->getSent($user->getId(), $event->getId()) : [];
         $mine = $myMap[$event->getId()] ?? null;
         // A9 — the QR code of my ticket, drawn in SVG by the server (no JavaScript, no external service)
+        if ($event->hasPosition()) {
+            sosMapCsp($csp);
+        }
         $ticketQr = $mine && $mine->hasTicket() ? QrCode::svg(EventDocuments::ticketUrl($mine), 168) : '';
         require __DIR__ . '/View/frontoffice/event.php';
         break;
+
+    // ---------------- MAP of the events (public): near me, by governorate (A1) ----------------
+    case 'events_map':
+        [$user, $myMap] = eventViewer($authController);
+        $events = array_values(array_filter((new EventController())->getScheduled(), fn($e) => $e->hasPosition()));
+        sosMapCsp($csp);
+        require __DIR__ . '/View/frontoffice/events-map.php';
+        break;
+
+    // ---------------- CALENDAR of the events (public), my registrations highlighted (A2.7) ----------------
+    case 'events_calendar':
+        [$user, $myMap] = eventViewer($authController);
+        $events = (new EventController())->getScheduled(true);
+        sendCsp($csp, ['script-src' => 'https://unpkg.com', 'font-src' => 'data:']);      // FullCalendar + its arrows
+        require __DIR__ . '/View/frontoffice/events-calendar.php';
+        break;
+
+    // ---------------- "Add to my calendar" (.ics): only the citizen who HAS a place (A2.6) ----------------
+    case 'event_ics':
+        $user = eventClient($authController, 0, false);
+        $p = (new ParticipationController())->findById((int) ($_GET['id'] ?? 0));
+        if (!$p || $p->getUserId() !== $user->getId() || !$p->hasTicket()) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="event-' . $p->getEventId() . '.ics"');
+        echo IcsBuilder::build((new EventController())->findById($p->getEventId()), $p, 'PUBLISH');
+        exit;
+
+    // ---------------- PROPOSALS of the citizens: read (public), propose and vote (CLIENT) (A3) ----------------
+    case 'proposals':
+        [$user] = eventViewer($authController);
+        $isClient = $user && $user->getRole() === 'CLIENT';
+        $me = $isClient ? $user->getId() : 0;
+        $governorate = in_array($_GET['governorate'] ?? '', AuthController::GOVERNORATES, true) ? $_GET['governorate'] : '';
+        $proposalController = new ProposalController();
+        $voting = $proposalController->getVoting($me, $governorate);
+        $accepted = $proposalController->getAccepted($me);
+        $mine = $isClient ? $proposalController->getMine($me) : [];
+        $openCount = count(array_filter($mine, fn($p) => $p->getStatus() === 'VOTING'));
+        $errors = $_SESSION['form_errors'] ?? [];
+        // values of a refused form, or the idea sent by 3am Win (?title=…&type=…)
+        $old = $_SESSION['form_old'] ?? ['title' => mb_substr((string) ($_GET['title'] ?? ''), 0, 150), 'type' => (string) ($_GET['type'] ?? '')];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        sosMapCsp($csp);
+        require __DIR__ . '/View/frontoffice/proposals.php';
+        break;
+
+    case 'proposal_save':
+        $user = eventClient($authController, 0);
+        $errors = (new ProposalController())->create($user, $_POST);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+            go('proposals', [], 'propose');
+        }
+        flash('success', 'Your proposal is online: share it to get votes!');
+        go('proposals');
+
+    // ---------------- VOTE / withdraw my vote (CLIENT, POST): JSON for proposals.js, redirect without JavaScript ----------------
+    case 'proposal_vote':
+        $json = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+        if ($json && (AuthController::currentRole() !== 'CLIENT' || !$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null))) {
+            sosJson(['ok' => false, 'error' => 'Your session has expired. Please reload the page.'], 403);
+        }
+        $user = eventClient($authController, 0);
+        $res = (new ProposalController())->vote($user->getId(), (int) ($_POST['id'] ?? 0), ($_POST['on'] ?? '') === '1');
+        if ($json) {
+            sosJson($res);
+        }
+        flash($res['ok'] ? 'success' : 'error', $res['ok'] ? ($res['voted'] ? 'Thank you, your vote is counted.' : 'Your vote was withdrawn.') : $res['error']);
+        go('proposals', [], 'proposal-' . (int) ($_POST['id'] ?? 0));
+
+    // ---------------- LEADERBOARD of the month (public) (A5.5) ----------------
+    case 'leaderboard':
+        [$user] = eventViewer($authController);
+        $governorate = in_array($_GET['governorate'] ?? '', AuthController::GOVERNORATES, true) ? $_GET['governorate'] : '';
+        $pointsController = new PointsController();
+        $ranking = $pointsController->leaderboard($governorate);
+        $myPoints = $user && $user->getRole() === 'CLIENT' ? $pointsController->profile($user->getId()) : null;
+        $badges = $pointsController->profile(0)['badges'];
+        require __DIR__ . '/View/frontoffice/leaderboard.php';
+        break;
+
+    // ---------------- Address + governorate of a point clicked on the map (logged in, POST, JSON) ----------------
+    case 'geo_where':
+        if (!$isPost || !AuthController::isAuthenticated() || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            sosJson(['ok' => false], 403);
+        }
+        session_write_close();
+        [$position] = EventController::readPosition($_POST);
+        if ($position['latitude'] === null || !Geo::inTunisia($position['latitude'], $position['longitude'])) {
+            sosJson(['ok' => false, 'error' => 'This point is outside Tunisia.'], 422);
+        }
+        $address = SosController::reverseGeocode($position['latitude'], $position['longitude']);
+        $parts = array_slice(explode(', ', $address), 0, -1);
+        if (!in_array(SosController::$country, ['', 'tn'], true)) {                             // inside the rectangle, but across the border
+            sosJson(['ok' => false, 'error' => 'This point is outside Tunisia.'], 422);
+        }
+        sosJson(['ok' => true, 'governorate' => Geo::governorateIn($address), 'place' => mb_substr(implode(', ', array_slice($parts, 0, 3)), 0, 150)]);
 
     // ---------------- REGISTRATION FORM (CLIENT): a place or the waiting list ----------------
     case 'event_join':
@@ -1526,6 +1635,7 @@ switch ($action) {
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        sosMapCsp($csp);                                               // map of the form (A1.1)
         require __DIR__ . '/View/backoffice/events.php';
         break;
 
@@ -1568,6 +1678,51 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_events');
+
+    // ---------------- ADMIN: bad forecast, the event is kept as planned (POST) (A4.4) ----------------
+    case 'admin_event_keep':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_events');
+        }
+        $errors = (new EventController())->keepDespiteWeather((int) ($_POST['id'] ?? 0));
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'The event is kept: the citizens will read the forecast in their reminder.');
+        go('admin_events');
+
+    // ---------------- ADMIN: citizen proposals, accept (creates the event) or refuse (A3.6, A3.7) ----------------
+    case 'admin_proposals':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $proposals = (new ProposalController())->getAll();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/proposals.php';
+        break;
+
+    case 'admin_proposal_accept':
+    case 'admin_proposal_refuse':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_proposals');
+        }
+        $proposalController = new ProposalController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_proposal_accept') {
+            [$errors] = $proposalController->accept($id, $_POST);
+            $ok = 'The event is created and published: its author and the voters were told first.';
+        } else {
+            $errors = $proposalController->refuse($id, (string) ($_POST['reason'] ?? ''));
+            $ok = 'The proposal is refused, its author received the reason.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]) + ['form' => $action];
+        }
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : $ok);
+        go('admin_proposals');
 
     // ---------------- ADMIN: participations list (Read, JOIN events + users), filter by event ----------------
     case 'admin_participations':
@@ -1688,6 +1843,9 @@ switch ($action) {
         AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $dash = (new EventController())->getDashboard(6);
+        $topCitizens = (new PointsController())->topAllTime(5);                  // A5.6
+        require_once __DIR__ . '/Controller/ChatbotController.php';
+        $chatStats = (new ChatbotController())->adminStats();                    // A6.9
         require __DIR__ . '/View/backoffice/event-stats.php';
         break;
 
@@ -1698,8 +1856,8 @@ switch ($action) {
             flash('error', 'Invalid security token. Please try again.');
             go('admin_event_stats');
         }
-        $count = (new EventNotifier())->sendDueReminders();
-        flash('success', $count > 0 ? "$count reminder(s) sent (site + SMS)." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
+        $count = (int) EventTasks::run()['reminders'];                 // with the weather checked again just before
+        flash('success', $count > 0 ? "$count reminder(s) sent." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
         go('admin_event_stats');
 
     // ---------------- 3AM WIN: the AI assistant of the website (Groq), asked by main.js in the background (JSON) ----------------
@@ -1714,6 +1872,11 @@ switch ($action) {
         require_once __DIR__ . '/Controller/ChatbotController.php';
         echo json_encode((new ChatbotController())->ask($_POST), JSON_UNESCAPED_UNICODE);   // {reply: safe HTML} or {error: text}
         exit;
+
+    // ---------------- 3AM WIN: thumb up / down on an answer (JSON, POST) ----------------
+    case 'chat_feedback':
+        require_once __DIR__ . '/Controller/ChatbotController.php';
+        sosJson(['ok' => $isPost && (new ChatbotController())->feedback($_POST)]);
 
     // ==============================================================
     // WIN SAFE — Reclamation (entity 1) → Response (entity 2)

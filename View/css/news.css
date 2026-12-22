@@ -11,10 +11,6 @@
 .nw-stamp span{display:inline-flex;align-items:center;gap:7px}
 .hl-live{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;flex:none;animation:hlBlink 1.6s infinite}
 @keyframes hlBlink{50%{opacity:.25}}
-.nw-nav{position:sticky;top:66px;z-index:60;padding:6px 0 10px;pointer-events:none}
-.nw-nav .container{display:flex;gap:4px;width:max-content;max-width:calc(100% - 32px);padding:5px;border-radius:999px;background:#fff;box-shadow:var(--sh-2);pointer-events:auto}
-.nw-nav a{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--ink);white-space:nowrap;transition:background .2s}
-.nw-nav a:hover{background:var(--sand)}
 .nw-dot{width:8px;height:8px;border-radius:3px;background:var(--d)}
 .nw-nav .nw-nav-cm{background:var(--navy);color:#fff}
 .nw-nav .nw-nav-cm:hover,.nw-nav .nw-nav-cm.active{background:var(--red)}

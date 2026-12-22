@@ -10,7 +10,11 @@
  *  R1  title 5–150 characters, place 3–150, description at most 2000, type in the list, capacity 1–5000
  *  R2  the date is valid and in the future (at least 1 hour from now)
  *  R3  the optional project must exist (FK projects)
- *  R4  two scheduled events cannot use the same place less than 2 hours apart
+ *  R4  two scheduled events cannot use the same place less than 2 hours apart, nor while the other one is still going on;
+ *      same place = same name, or less than 100 m apart on the map (A1.2)
+ *  Map      latitude + longitude in Tunisia and governorate are required (A1.1) · duration 30 min to 12 h (A2.1)
+ *  Agenda   new date, duration or place: the calendar file of the registered citizens is sent again, version + 1 (A2.4)
+ *  Weather  a new date, place or duration resets the forecast of an outdoor event (A4.7)
  *  R5  an event that already took place cannot be edited any more
  *  R6  the capacity can never be lower than the number of citizens already registered
  *  R7  a canceled event cannot be edited
@@ -24,6 +28,8 @@
 require_once __DIR__ . '/../Config/database.php';
 require_once __DIR__ . '/../Model/EventModel.php';
 require_once __DIR__ . '/ParticipationController.php';
+require_once __DIR__ . '/event/Geo.php';
+require_once __DIR__ . '/event/WeatherService.php';
 
 class EventController
 {
@@ -31,6 +37,8 @@ class EventController
 
     public const MIN_HOURS_BEFORE = 1;   // R2: an event is created at least 1 hour in advance
     public const PLACE_GAP_MINUTES = 120; // R4: same place, at least 2 hours apart
+    public const SAME_PLACE_METERS = 100; // A1.2: closer than this = the same place
+    public const DURATION = [30, 720];    // A2.1, minutes
 
     public function __construct()
     {
@@ -94,6 +102,14 @@ class EventController
         return $row ? EventModel::fromArray($row) : null;
     }
 
+    /** A1.3 / A2.7 — scheduled events of the map (not finished yet) and of the calendar (one year back). @return EventModel[] */
+    public function getScheduled(bool $past = false): array
+    {
+        $rows = $this->db->query($this->baseSelect() . " WHERE e.status = 'SCHEDULED' AND e.event_date + INTERVAL e.duration_minutes MINUTE > NOW()"
+            . ($past ? ' - INTERVAL 1 YEAR' : '') . ' ORDER BY e.event_date ASC LIMIT 500')->fetchAll();
+        return array_map([EventModel::class, 'fromArray'], $rows);
+    }
+
     /** Projects for the "Project" select of the form (id, title, governorate). */
     public function getProjects(): array
     {
@@ -118,7 +134,16 @@ class EventController
             'place'       => trim((string) ($post['place'] ?? '')),
             'capacity'    => trim((string) ($post['capacity'] ?? '')),
             'project_id'  => trim((string) ($post['project_id'] ?? '')),
+            'duration_minutes' => (string) ($post['duration_minutes'] ?? '120'),
+            'is_outdoor'  => empty($post['is_outdoor']) ? 0 : 1,
         ];
+        [$position, $positionErrors] = self::readPosition($post);                                     // A1.1
+        $clean += $position;
+        $errors += $positionErrors;
+        if (!ctype_digit($clean['duration_minutes']) || (int) $clean['duration_minutes'] < self::DURATION[0] || (int) $clean['duration_minutes'] > self::DURATION[1]) {
+            $errors['duration_minutes'] = 'The duration must be between 30 minutes and 12 hours.';    // A2.1
+        }
+        $clean['duration_minutes'] = (int) $clean['duration_minutes'];
 
         // R1 — lengths, type, capacity
         $len = fn(string $s) => mb_strlen($s);
@@ -163,10 +188,10 @@ class EventController
             $clean['project_id'] = (int) $clean['project_id'];
         }
 
-        // R4 — same place, less than 2 hours apart
-        if (!isset($errors['place']) && !isset($errors['event_date'])
-            && $this->placeBooked($clean['place'], $clean['event_date'], $existing ? $existing->getId() : 0)) {
-            $errors['event_date'] = 'Another event is already scheduled at this place less than 2 hours apart.';
+        // R4 — same place (name or map), less than 2 hours apart
+        if (!array_intersect_key($errors, ['place' => 1, 'event_date' => 1, 'latitude' => 1, 'duration_minutes' => 1])
+            && ($other = $this->placeBooked($clean, $existing ? $existing->getId() : 0)) !== null) {
+            $errors['event_date'] = 'This place is already taken at that time by "' . $other . '": choose another place, or a time at least 2 hours apart.';
         }
 
         $clean['capacity'] = (int) $clean['capacity'];
@@ -180,18 +205,48 @@ class EventController
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    private function placeBooked(string $place, string $date, int $ignoreId): bool
+    /** Title of the event that already uses this place at that time (starts less than 2 hours apart, or both overlap), or null. */
+    private function placeBooked(array $c, int $ignoreId): ?string
     {
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM events
-            WHERE status = 'SCHEDULED' AND id <> :id AND LOWER(place) = LOWER(:place)
-              AND ABS(TIMESTAMPDIFF(MINUTE, event_date, :d)) < :gap");
-        $stmt->execute(['id' => $ignoreId, 'place' => $place, 'd' => $date, 'gap' => self::PLACE_GAP_MINUTES]);
-        return (int) $stmt->fetchColumn() > 0;
+        $stmt = $this->db->prepare("SELECT title, place, latitude, longitude FROM events
+            WHERE status = 'SCHEDULED' AND id <> :id
+              AND (ABS(TIMESTAMPDIFF(MINUTE, event_date, :d1)) < :gap
+                OR (event_date < :d2 + INTERVAL :m MINUTE AND event_date + INTERVAL duration_minutes MINUTE > :d3))");
+        $stmt->execute(['id' => $ignoreId, 'd1' => $c['event_date'], 'gap' => self::PLACE_GAP_MINUTES,
+                        'd2' => $c['event_date'], 'm' => $c['duration_minutes'], 'd3' => $c['event_date']]);
+        foreach ($stmt->fetchAll() as $o) {
+            if (mb_strtolower(trim($o['place'])) === mb_strtolower($c['place'])
+                || ($o['latitude'] !== null && Geo::meters((float) $o['latitude'], (float) $o['longitude'], $c['latitude'], $c['longitude']) < self::SAME_PLACE_METERS)) {
+                return $o['title'];
+            }
+        }
+        return null;
+    }
+
+    /** A1.1 — point of the map + governorate of a form (events and proposals). @return array [clean values, errors] */
+    public static function readPosition(array $post): array
+    {
+        $lat = filter_var($post['latitude'] ?? '', FILTER_VALIDATE_FLOAT);
+        $lon = filter_var($post['longitude'] ?? '', FILTER_VALIDATE_FLOAT);
+        $governorate = (string) ($post['governorate'] ?? '');
+        $errors = [];
+        if ($lat === false || $lon === false) {
+            $errors['latitude'] = 'Click on the map to show where the event takes place.';
+        } elseif (!Geo::inTunisia($lat, $lon)) {
+            $errors['latitude'] = 'This point is outside Tunisia.';
+        }
+        if (!isset(Geo::CENTRES[$governorate])) {
+            $errors['governorate'] = 'Choose a governorate from the list.';
+        }
+        return [['latitude' => $lat === false ? null : round($lat, 6), 'longitude' => $lon === false ? null : round($lon, 6), 'governorate' => $governorate], $errors];
     }
 
     // ==============================================================
     // CREATE / UPDATE / DELETE (ADMIN)
     // ==============================================================
+    /** Id of the event created by the last create(). */
+    public int $lastId = 0;
+
     /** @return array errors (empty = success) */
     public function create(array $post): array
     {
@@ -199,12 +254,11 @@ class EventController
         if ($errors) {
             return $errors;
         }
-        $stmt = $this->db->prepare('INSERT INTO events (title, description, type, event_date, place, capacity, project_id)
-                                    VALUES (:title, :description, :type, :event_date, :place, :capacity, :project_id)');
-        $stmt->execute([
-            'title' => $c['title'], 'description' => $c['description'] !== '' ? $c['description'] : null, 'type' => $c['type'],
-            'event_date' => $c['event_date'], 'place' => $c['place'], 'capacity' => $c['capacity'], 'project_id' => $c['project_id'],
-        ]);
+        $c['description'] = $c['description'] !== '' ? $c['description'] : null;
+        $stmt = $this->db->prepare('INSERT INTO events (title, description, type, event_date, duration_minutes, place, latitude, longitude, governorate, is_outdoor, capacity, project_id)
+                                    VALUES (:title, :description, :type, :event_date, :duration_minutes, :place, :latitude, :longitude, :governorate, :is_outdoor, :capacity, :project_id)');
+        $stmt->execute($c);
+        $this->lastId = (int) $this->db->lastInsertId();
         return [];
     }
 
@@ -227,16 +281,26 @@ class EventController
         if ($errors) {
             return [$errors, 0];
         }
+        $c['description'] = $c['description'] !== '' ? $c['description'] : null;
+        $dateChanged = $c['event_date'] !== date('Y-m-d H:i:00', $event->startsAt());
+        $moved = !$event->hasPosition() ? $c['place'] !== $event->getPlace()
+            : $c['place'] !== $event->getPlace() || Geo::meters($event->getLatitude(), $event->getLongitude(), $c['latitude'], $c['longitude']) >= self::SAME_PLACE_METERS;
+        $lengthChanged = $c['duration_minutes'] !== $event->getDurationMinutes();
+        $calendar = $dateChanged || $moved || $lengthChanged;                                     // what a calendar shows
+        $weather = $calendar || $c['is_outdoor'] !== (int) $event->isOutdoor();
         $stmt = $this->db->prepare('UPDATE events SET title = :title, description = :description, type = :type, event_date = :event_date,
-                                    place = :place, capacity = :capacity, project_id = :project_id WHERE id = :id');
-        $stmt->execute([
-            'title' => $c['title'], 'description' => $c['description'] !== '' ? $c['description'] : null, 'type' => $c['type'],
-            'event_date' => $c['event_date'], 'place' => $c['place'], 'capacity' => $c['capacity'], 'project_id' => $c['project_id'],
-            'id' => $id,
-        ]);
+                                    duration_minutes = :duration_minutes, place = :place, latitude = :latitude, longitude = :longitude, governorate = :governorate,
+                                    is_outdoor = :is_outdoor, capacity = :capacity, project_id = :project_id'
+                                    . ($calendar ? ', ics_sequence = ics_sequence + 1' : '')
+                                    . ($weather ? ', weather_status = NULL, weather_details = NULL, weather_checked_at = NULL, weather_kept = 0' : '') . ' WHERE id = :id');
+        $stmt->execute($c + ['id' => $id]);
         // A12 — new date: the reminder of the day before will be sent again
-        if ($c['event_date'] !== date('Y-m-d H:i:00', strtotime($event->getEventDate()))) {
+        if ($dateChanged) {
             $this->db->prepare('UPDATE participations SET reminder_sent_at = NULL WHERE event_id = :id')->execute(['id' => $id]);
+        }
+        // A2.4 — the citizens learn the change, their calendar moves the event
+        if ($calendar) {
+            (new EventNotifier())->eventChanged($this->findById($id), $event);
         }
         // A1 — more places: the first citizens of the waiting list get them, and are notified (A8)
         $promoted = $c['capacity'] > $event->getCapacity() ? (new ParticipationController())->promoteWaitlist($id) : [];
@@ -253,6 +317,12 @@ class EventController
         }
         if ($event->isPast() && $this->attendedCount($id) > 0) {
             return ['form' => 'This event took place and has confirmed attendance: it is kept for history. You can only cancel future events.']; // R8
+        }
+        if (!$event->isPast() && !$event->isCanceled() && $event->getTaken() + $event->getWaiting() > 0) {
+            [$errors] = $this->cancel($id);                                    // the citizens are told, their calendar removes the event
+            if ($errors) {
+                return $errors;
+            }
         }
         $stmt = $this->db->prepare('DELETE FROM events WHERE id = :id');
         $stmt->execute(['id' => $id]);
@@ -281,7 +351,7 @@ class EventController
                                                fn($p) => $p->getStatus() !== 'CANCELED'));
         try {
             $this->db->beginTransaction();
-            $this->db->prepare("UPDATE events SET status = 'CANCELED' WHERE id = :id")->execute(['id' => $id]);
+            $this->db->prepare("UPDATE events SET status = 'CANCELED', ics_sequence = ics_sequence + 1 WHERE id = :id")->execute(['id' => $id]);
             $stmt = $this->db->prepare("UPDATE participations SET status = 'CANCELED', canceled_at = NOW() WHERE event_id = :id AND status IN ('ACTIVE', 'WAITLIST')");
             $stmt->execute(['id' => $id]);
             $count = $stmt->rowCount();
@@ -292,6 +362,14 @@ class EventController
             $this->db->rollBack();
             return [['form' => 'The event could not be canceled. Please try again.'], 0];
         }
+    }
+
+    /** A4.4 — the forecast is bad and the administrator keeps the event as planned. */
+    public function keepDespiteWeather(int $id): array
+    {
+        $stmt = $this->db->prepare("UPDATE events SET weather_kept = 1 WHERE id = :id AND status = 'SCHEDULED' AND weather_status = 'RISK' AND event_date > NOW()");
+        $stmt->execute(['id' => $id]);
+        return $stmt->rowCount() ? [] : ['form' => 'This event has no weather alert any more.'];
     }
 
     private function attendedCount(int $eventId): int
@@ -408,7 +486,19 @@ class EventController
             'top'     => $top,
             'split'   => [$stats['registrations'], $stats['waitlist'], $one("SELECT COALESCE(SUM(seats), 0) FROM participations WHERE status = 'CANCELED'")],
             'byType'  => $byType,
+            'byGovernorate' => $this->statsByGovernorate(),
             'reminders' => $one("SELECT COUNT(*) FROM participations WHERE reminder_sent_at IS NOT NULL"),
         ];
+    }
+
+    /** A1.6 — events and attendance rate of each governorate (in places, like the other figures). */
+    private function statsByGovernorate(): array
+    {
+        $rows = $this->db->query("SELECT e.governorate, COUNT(DISTINCT e.id) AS events,
+                   COALESCE(SUM(CASE WHEN p.status = 'ACTIVE' AND e.event_date <= NOW() THEN p.seats END), 0) AS expected,
+                   COALESCE(SUM(CASE WHEN p.attended = 1 THEN p.seats END), 0) AS present
+            FROM events e LEFT JOIN participations p ON p.event_id = e.id
+            WHERE e.status = 'SCHEDULED' AND e.governorate IS NOT NULL GROUP BY e.governorate ORDER BY events DESC, e.governorate")->fetchAll();
+        return array_map(fn($r) => $r + ['rate' => $r['expected'] > 0 ? (int) round($r['present'] / $r['expected'] * 100) : null], $rows);
     }
 }
