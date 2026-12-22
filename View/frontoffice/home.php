@@ -23,8 +23,8 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
   <div class="container">
     <div>
       <?php require __DIR__ . '/includes/flash.php'; ?>
-      <span class="hero-tag"><b>WIN WSELNA?</b>Six public services, one account</span>
-      <h1>Win Wselna<span class="q">?</span><br>The state in your pocket.</h1>
+      <span class="hero-tag"><b dir="ltr">WIN WSELNA?</b>Six public services, one account</span>
+      <h1><bdi>Win Wselna<span class="q">?</span></bdi><br>The state in your pocket.</h1>
       <div class="ar-title">وين وصلنا؟</div>
       <p class="lead">Read official news, follow the projects in your street, report a problem, buy your bus or metro ticket, join public consultations and find a job created by your city. All in one place.</p>
       <div class="hero-ctas">
@@ -88,7 +88,7 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
     <?php else: ?>
     <div class="grid-3">
       <?php foreach ($home['articles'] as $a): ?>
-      <a href="<?= e(url('article', ['id' => $a['id']])) ?>" class="card post lift reveal m-news"><div class="post-img"><img src="<?= e(articleImage($a['image_url'])) ?>" alt=""><span class="badge b-module"><?= e($a['category']) ?></span></div><div class="post-body"><h3><?= e($a['title']) ?></h3><p><?= e(mb_strimwidth(strip_tags($a['content']), 0, 120, '…')) ?></p><div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e($fmtDate($a['published_at'])) ?></span></div></div></a>
+      <a href="<?= e(url('article', ['id' => $a['id']])) ?>" class="card post lift reveal m-news"><div class="post-img"><img src="<?= e(articleImage($a['image_url'])) ?>" alt=""><span class="badge b-module"><bdi data-mt><?= e($a['category']) ?></bdi></span></div><div class="post-body"><h3><bdi data-mt><?= e($a['title']) ?></bdi></h3><p><?= e(mb_strimwidth(strip_tags($a['content']), 0, 120, '…')) ?></p><div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e($fmtDate($a['published_at'])) ?></span></div></div></a>
       <?php endforeach; ?>
     </div>
     <?php endif; ?>
@@ -107,7 +107,7 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
     <?php else: ?>
     <div class="grid-3">
       <?php foreach ($home['projects'] as $p): [$b, $l] = $statusBadge[$p['status']] ?? ['b-gray', $p['status']]; ?>
-      <a href="<?= e(url('project', ['id' => $p['id']])) ?>" class="card project lift reveal"><div class="post-img"><img src="<?= e(projectImage($p['image_url'])) ?>" alt=""><span class="badge <?= $b ?>"><?= e($l) ?></span></div><div class="project-body"><span class="muted" style="font-size:12.5px;font-weight:600"><?= e($p['governorate']) ?></span><h3><?= e($p['title']) ?></h3><div class="pb-row"><span>Progress</span><b><?= (int) $p['progress'] ?>%</b></div><div class="progress"><i data-v="<?= (int) $p['progress'] ?>"></i></div></div></a>
+      <a href="<?= e(url('project', ['id' => $p['id']])) ?>" class="card project lift reveal"><div class="post-img"><img src="<?= e(projectImage($p['image_url'])) ?>" alt=""><span class="badge <?= $b ?>"><?= e($l) ?></span></div><div class="project-body"><span class="muted" style="font-size:12.5px;font-weight:600"><?= e($p['governorate']) ?></span><h3><bdi data-mt><?= e($p['title']) ?></bdi></h3><div class="pb-row"><span>Progress</span><b><?= (int) $p['progress'] ?>%</b></div><div class="progress"><i data-v="<?= (int) $p['progress'] ?>"></i></div></div></a>
       <?php endforeach; ?>
     </div>
     <?php endif; ?>
@@ -140,7 +140,7 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
       <?php else: ?>
       <div style="display:flex;flex-direction:column;gap:14px">
         <?php foreach ($home['events'] as $ev): $pct = $ev['capacity'] ? min(100, round($ev['taken'] / $ev['capacity'] * 100)) : 0; ?>
-        <div class="card event reveal m-event"><div class="date-box"><b><?= e(date('d', strtotime($ev['event_date']))) ?></b><span><?= e(date('M', strtotime($ev['event_date']))) ?></span></div><div><span class="badge b-module"><?= e(ucfirst(strtolower($ev['type']))) ?></span><h3><?= e($ev['title']) ?></h3><div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><?= e($ev['place']) ?></span><span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= e(date('H:i', strtotime($ev['event_date']))) ?></span></div><div class="cap"><span><?= (int) $ev['taken'] ?> / <?= (int) $ev['capacity'] ?> places</span></div><div class="progress" style="--teal:var(--c-event)"><i data-v="<?= $pct ?>"></i></div></div></div>
+        <div class="card event reveal m-event"><div class="date-box"><b><?= e(date('d', strtotime($ev['event_date']))) ?></b><span><?= e(date('M', strtotime($ev['event_date']))) ?></span></div><div><span class="badge b-module"><?= e(ucfirst(strtolower($ev['type']))) ?></span><h3><bdi data-mt><?= e($ev['title']) ?></bdi></h3><div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><?= e($ev['place']) ?></span><span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= e(date('H:i', strtotime($ev['event_date']))) ?></span></div><div class="cap"><span><?= (int) $ev['taken'] ?> / <?= (int) $ev['capacity'] ?> places</span></div><div class="progress" style="--teal:var(--c-event)"><i data-v="<?= $pct ?>"></i></div></div></div>
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
@@ -152,7 +152,7 @@ $img = fn($u, $fallback) => $u ? e($u) : $fallback;
       <?php else: ?>
       <div style="display:flex;flex-direction:column;gap:14px">
         <?php foreach ($home['jobs'] as $j): ?>
-        <div class="card job reveal"><div class="job-top"><span class="job-logo"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span><div class="grow"><h3><?= e($j['title']) ?> · <?= (int) $j['positions'] ?> position<?= $j['positions'] > 1 ? 's' : '' ?></h3><small class="muted"><?= e($j['project']) ?></small></div><span class="badge <?= $j['contract_type'] === 'CDI' ? 'b-info' : 'b-ok' ?>"><?= e($j['contract_type']) ?></span></div><div class="meta" style="padding:0"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg>Deadline <?= e($fmtDate($j['deadline'])) ?></span><?php if ($j['salary'] !== null): ?><span><svg class="ico"><use href="img/icons.svg#i-money"/></svg><?= e(number_format((float) $j['salary'], 0, '.', ' ')) ?> TND / month</span><?php endif; ?></div></div>
+        <div class="card job reveal"><div class="job-top"><span class="job-logo"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span><div class="grow"><h3><bdi data-mt><?= e($j['title']) ?></bdi> · <?= (int) $j['positions'] ?> position<?= $j['positions'] > 1 ? 's' : '' ?></h3><small class="muted"><bdi data-mt><?= e($j['project']) ?></bdi></small></div><span class="badge <?= $j['contract_type'] === 'CDI' ? 'b-info' : 'b-ok' ?>"><?= e($j['contract_type']) ?></span></div><div class="meta" style="padding:0"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg>Deadline <?= e($fmtDate($j['deadline'])) ?></span><?php if ($j['salary'] !== null): ?><span><svg class="ico"><use href="img/icons.svg#i-money"/></svg><?= e(number_format((float) $j['salary'], 0, '.', ' ')) ?> TND / month</span><?php endif; ?></div></div>
         <?php endforeach; ?>
       </div>
       <?php endif; ?>

@@ -89,7 +89,7 @@ $topMax = $lineStats['top'] ? max(array_map(fn($r) => (float) $r['revenue'], $li
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Line</th><th>Route</th><th>Fare (TND)</th><th>Frequency</th><th>Status</th><th>Tickets</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Line</th><th>Route</th><th>Fare (TND)</th><th>Frequency</th><th>Status</th><th>Tickets</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($lines as $l):
           $msg = 'The line "' . $l->getName() . '" (' . $l->getGovernorate() . ') will be permanently deleted'

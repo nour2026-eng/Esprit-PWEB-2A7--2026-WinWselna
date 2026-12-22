@@ -54,7 +54,7 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '—';
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Category</th><th>Description</th><th>Articles</th><th>On the site</th><th>Created</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Category</th><th>Description</th><th>Articles</th><th>On the site</th><th>Created</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($categories as $c):
           $row = ['id' => $c->getId(), 'name' => $c->getName(), 'description' => $c->getDescription()];

@@ -137,7 +137,7 @@ $s = $safeStats;
           <?php if ($thread): ?>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
             <?php foreach ($thread as $resp): ?>
-              <div style="background:#E9F7F6;border-left:3px solid var(--teal);border-radius:12px;padding:10px 12px;font-size:13.5px"><small style="display:block;color:var(--muted);font-weight:600;font-size:11.5px;margin-bottom:2px"><svg class="ico ico-sm" style="vertical-align:-3px"><use href="img/icons.svg#i-reply"/></svg> <?= e($resp->getAgentName()) ?> · <?= e($resp->getAgentRole() === 'ADMIN' ? 'administrator' : 'municipal agent') ?> · <?= e($fmtDate($resp->getCreatedAt())) ?></small><span style="white-space:pre-line;overflow-wrap:anywhere"><?= e($resp->getMessage()) ?></span></div>
+              <div style="background:#E9F7F6;border-inline-start:3px solid var(--teal);border-radius:12px;padding:10px 12px;font-size:13.5px"><small style="display:block;color:var(--muted);font-weight:600;font-size:11.5px;margin-bottom:2px"><svg class="ico ico-sm" style="vertical-align:-3px"><use href="img/icons.svg#i-reply"/></svg> <?= e($resp->getAgentName()) ?> · <?= e($resp->getAgentRole() === 'ADMIN' ? 'administrator' : 'municipal agent') ?> · <?= e($fmtDate($resp->getCreatedAt())) ?></small><span style="white-space:pre-line;overflow-wrap:anywhere"><?= e($resp->getMessage()) ?></span></div>
             <?php endforeach; ?>
           </div>
           <?php else: ?>

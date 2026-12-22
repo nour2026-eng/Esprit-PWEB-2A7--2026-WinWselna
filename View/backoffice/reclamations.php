@@ -104,7 +104,7 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Reclamation</th><th>Citizen</th><th>Type</th><th>Status</th><th>Responses</th><th>Sent</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Reclamation</th><th>Citizen</th><th>Type</th><th>Status</th><th>Responses</th><th>Sent</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($reclamations as $r):
           $row = ['id' => $r->getId(), 'type' => $r->getType(), 'status' => $r->getStatus(), 'location' => $r->getLocation(),

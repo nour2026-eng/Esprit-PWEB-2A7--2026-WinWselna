@@ -29,6 +29,10 @@ if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 
     session_start();
     flash('error', 'Your session expired after 30 minutes of inactivity. Please log in again.');
 }
+// Language of the page (English / French / Arabic): ?lang=fr or the cookie; the HTML is translated when it leaves the server
+require_once __DIR__ . '/Controller/Lang.php';
+Lang::boot();
+
 // the SOS feed polled by the staff pages every few seconds is not an activity: the 30-minute timeout still applies
 if (($_GET['action'] ?? '') !== 'sos_feed') {
     $_SESSION['last_activity'] = time();
@@ -62,6 +66,11 @@ function sosMapCsp(array $csp): void
     sendCsp($csp, ['script-src' => 'https://unpkg.com', 'style-src' => 'https://unpkg.com', 'img-src' => 'https://tile.openstreetmap.org']);
     header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
 }
+/** Win News: the pictures of the headlines are shown from the website of each newspaper (https only). */
+function newsCsp(array $csp): void
+{
+    sendCsp($csp, ['img-src' => 'https:']);
+}
 /** JSON answer of the SOS endpoints (never cached: positions and alerts change every second). */
 function sosJson(array $data, int $status = 200): void
 {
@@ -90,6 +99,8 @@ require_once __DIR__ . '/Controller/InvitationController.php';
 require_once __DIR__ . '/Controller/NotificationController.php';
 require_once __DIR__ . '/Controller/CategoryController.php';       // Win News (entity 1)
 require_once __DIR__ . '/Controller/ArticleController.php';        // Win News (entity 2)
+require_once __DIR__ . '/Controller/NewsFeedController.php';       // Win News, live headlines (RSS)
+require_once __DIR__ . '/Controller/CommunityController.php';      // Win News, community posts / reactions / comments
 require_once __DIR__ . '/Controller/ReclamationController.php';   // Win Safe, entity 1
 require_once __DIR__ . '/Controller/ResponseController.php';      // Win Safe, entity 2
 require_once __DIR__ . '/Controller/SosController.php';           // Win Safe, SOS alerts (GPS, nearest help, AI triage)
@@ -441,6 +452,8 @@ switch ($action) {
         $newsDrafts = $newsController->getDrafts();
         $newsCategories = (new CategoryController())->getForSelect();
         $newsProjects = $newsController->getProjectsForSelect();
+        // Win News community: posts of the citizens waiting for an approval
+        $communityQueue = (new CommunityController())->getQueue();
         // Win Safe: reclamations to process (live search / filters / sort) + the responses already written
         $safeFilters = ReclamationController::readFilters($_GET);
         if (!isset($_GET['sort'])) {
@@ -560,8 +573,173 @@ switch ($action) {
         $filters = ArticleController::readFrontFilters($_GET);
         $articles = (new ArticleController())->getPublished($filters);
         $categoryOptions = (new CategoryController())->getPublicList();
+        // live headlines of the press: Tunisia + world. $feed = 'mine' (newspapers in the language of the reader) or 'all' (translated)
+        $feedController = new NewsFeedController();
+        if ($feedController->lastRefresh() === null) {
+            $feedController->refreshIfStale();                         // very first visit: nothing to show yet
+        }
+        $feedStale = $feedController->isStale();                       // the page is shown at once, js/news-feed.js asks for the update
+        $feedUpdated = $feedController->lastRefresh();
+        $feedLang = Lang::current();
+        $feed = [];
+        foreach (['LOCAL' => 'tn', 'GLOBAL' => 'world'] as $scope => $param) {
+            $hasMine = (int) ($feedController->languages($scope)[$feedLang] ?? 0) >= 8;
+            $mode = ($_GET[$param] ?? '') === 'all' || !$hasMine ? 'all' : 'mine';
+            $feed[$scope] = ['mode' => $mode, 'hasMine' => $hasMine, 'param' => $param,
+                             'items' => $feedController->getHeadlines($scope, $mode === 'mine' ? $feedLang : '', 21)];
+        }
+        [$communityPosts] = (new CommunityController())->getFeed(CommunityController::readFilters([]), 0, 3);
+        newsCsp($csp);
         require __DIR__ . '/View/frontoffice/news.php';
         break;
+
+    // ---------------- JSON: reads the RSS feeds again when they are older than 15 minutes ----------------
+    case 'news_refresh':
+        session_write_close();
+        sosJson(['ok' => true, 'new' => (new NewsFeedController())->refreshIfStale()]);
+
+    // ---------------- Dictionary of the interface for JavaScript ----------------
+    case 'lang_js':
+        header('Content-Type: application/javascript; charset=utf-8');
+        header('Cache-Control: public, max-age=604800');
+        header_remove('Pragma');
+        header_remove('Expires');
+        echo Lang::javascript((string) ($_GET['l'] ?? 'en'));
+        exit;
+
+    // ---------------- JSON: automatic translation of texts already printed in a page (their hashes, never a free text) ----------------
+    case 'translate':
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            sosJson(['ok' => false], 403);
+        }
+        session_write_close();
+        sosJson(['ok' => true, 'done' => (object) (new TranslationController())->translateHashes((array) ($_POST['h'] ?? []), Lang::current())]);
+
+    // ==============================================================
+    // WIN NEWS — COMMUNITY: posts of the citizens (approved by the staff), reactions, comments
+    // ==============================================================
+    case 'community':
+        $communityController = new CommunityController();
+        $user = AuthController::isAuthenticated() ? $authController->currentUser() : null;
+        $viewerId = $user ? $user->getId() : 0;
+        $filters = CommunityController::readFilters($_GET);
+        // a notification opens one post (?post=12): alone at the top of the page, with every comment
+        $onlyPost = isset($_GET['post']) ? $communityController->getPost((int) $_GET['post'], $viewerId) : null;
+        if ($onlyPost && $onlyPost->getStatus() !== 'APPROVED') {
+            $onlyPost = null;
+        }
+        [$posts, $hasMore] = $onlyPost ? [[$onlyPost], false] : $communityController->getFeed($filters, $viewerId);
+        $comments = $communityController->getComments(array_map(fn($p) => $p->getId(), $posts), $viewerId, $onlyPost ? 0 : 2);
+        $topicCounts = $communityController->countByTopic();
+        $myPosts = $user && $user->getRole() === 'CLIENT' ? $communityController->getMine($viewerId) : [];
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/community.php';
+        break;
+
+    case 'community_save':
+    case 'community_delete':
+        AuthController::requireAuth();
+        if (!$isPost) {
+            go('community');
+        }
+        $user = $authController->currentUser();
+        $communityController = new CommunityController();
+        if ($action === 'community_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['photo' => 'The photo must be smaller than 2 MB.'];
+        } elseif ($action === 'community_save') {
+            $errors = $communityController->create($user, $_POST, $_FILES);
+        } else {
+            $errors = $communityController->delete($user, (int) ($_POST['id'] ?? 0), $_POST);
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $action === 'community_save' ? 'Thank you! Your post was sent: it will appear here as soon as our team approves it.' : 'The post has been deleted.');
+        }
+        go('community', [], $errors && $action === 'community_save' ? 'write' : '');
+
+    case 'community_photo':
+        (new CommunityController())->streamPhoto((int) ($_GET['id'] ?? 0));
+        break;
+
+    // ---------------- JSON: reactions and comments (every logged-in account) ----------------
+    case 'community_react':
+    case 'community_comment':
+    case 'community_comment_delete':
+        if (!AuthController::isAuthenticated()) {
+            sosJson(['error' => 'Please log in to react and comment.', 'login' => url('login')], 401);
+        }
+        if (!$isPost) {
+            sosJson(['error' => 'Please try again.'], 405);
+        }
+        $user = $authController->currentUser();
+        $communityController = new CommunityController();
+        if ($action === 'community_react') {
+            $answer = $communityController->react($user->getId(), $_POST);
+        } else {
+            $answer = $action === 'community_comment' ? $communityController->comment($user, $_POST) : $communityController->deleteComment($user->getId(), $_POST);
+        }
+        if (isset($answer['error'])) {
+            sosJson($answer, 422);
+        }
+        if (isset($answer['postId'])) {                                // the thread again, up to date
+            $postId = $answer['postId'];
+            $viewerId = $user->getId();
+            $postOwner = $communityController->getPost($postId)?->getUserId() ?? 0;
+            $thread = $communityController->getComments([$postId], $viewerId)[$postId] ?? [];
+            ob_start();
+            require __DIR__ . '/View/frontoffice/includes/community-comments.php';
+            $answer['html'] = Lang::render((string) ob_get_clean());
+            $answer['count'] = $communityController->getPost($postId)?->getCommentsCount() ?? 0;
+        }
+        sosJson($answer);
+
+    // ---------------- JSON: every comment of a post (public) ----------------
+    case 'community_comments':
+        $communityController = new CommunityController();
+        $postId = (int) ($_GET['id'] ?? 0);
+        $viewerId = (int) ($_SESSION['user_id'] ?? 0);
+        $post = $communityController->getPost($postId);
+        if (!$post || $post->getStatus() !== 'APPROVED') {
+            sosJson(['error' => 'This post no longer exists.'], 404);
+        }
+        $postOwner = $post->getUserId();
+        $thread = $communityController->getComments([$postId], $viewerId)[$postId] ?? [];
+        ob_start();
+        require __DIR__ . '/View/frontoffice/includes/community-comments.php';
+        sosJson(['ok' => true, 'html' => Lang::render((string) ob_get_clean()), 'count' => $post->getCommentsCount()]);
+
+    // ---------------- STAFF: approve / refuse (administrator: back office · agent: agent space) ----------------
+    case 'community_moderate':
+        AuthController::requireRole(['ADMIN', 'AGENT']);
+        $isAdmin = AuthController::currentRole() === 'ADMIN';
+        if ($isPost) {
+            [$errors, $ok] = (new CommunityController())->moderate($authController->currentUser(), $_POST);
+            flash($errors ? 'error' : 'success', $errors ? reset($errors) : $ok);
+        }
+        go($isAdmin ? 'admin_community' : 'agent', [], $isAdmin ? '' : 't-news');
+
+    case 'admin_community':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $communityController = new CommunityController();
+        $communityQueue = $communityController->getQueue();
+        $communityStats = $communityController->getStats();
+        $reviewed = $communityController->getReviewed();
+        require __DIR__ . '/View/backoffice/community.php';
+        break;
+
+    case 'admin_community_delete':
+        AuthController::requireRole(['ADMIN']);
+        if ($isPost) {
+            $errors = (new CommunityController())->delete($authController->currentUser(), (int) ($_POST['id'] ?? 0), $_POST);
+            flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'The post has been deleted.');
+        }
+        go('admin_community');
 
     // ---------------- Public article page (only published + date reached) ----------------
     case 'article':

@@ -58,7 +58,7 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Project</th><th>Budget (TND)</th><th>Progress</th><th>Status</th><th>Dates</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Project</th><th>Budget (TND)</th><th>Progress</th><th>Status</th><th>Dates</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($projects as $p): $l = $linked[$p->getId()] ?? [];
           $lost = array_filter(['milestones' => $l['milestones'] ?? 0, 'job offers' => $l['job offers'] ?? 0]);

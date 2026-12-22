@@ -57,10 +57,10 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
              data-colors="<?= e(json_encode([$colors['written'], $colors['published']])) ?>"
              data-labels="<?= e(json_encode($mo['labels'])) ?>" role="img" aria-label="Articles written and published per month (table below)"></svg>
         <div class="tbl-wrap" style="margin-top:10px"><table class="tbl tbl-compact">
-          <thead><tr><th>Articles</th><?php foreach ($mo['labels'] as $l): ?><th style="text-align:right"><?= e($l) ?></th><?php endforeach; ?></tr></thead>
+          <thead><tr><th>Articles</th><?php foreach ($mo['labels'] as $l): ?><th style="text-align:end"><?= e($l) ?></th><?php endforeach; ?></tr></thead>
           <tbody>
             <?php foreach ([['Written', 'written'], ['Published', 'published']] as [$label, $key]): ?>
-            <tr><td><i class="dot-key" style="background:<?= $colors[$key] ?>"></i><?= $label ?></td><?php foreach ($mo[$key] as $v): ?><td style="text-align:right"><?= (int) $v ?></td><?php endforeach; ?></tr>
+            <tr><td><i class="dot-key" style="background:<?= $colors[$key] ?>"></i><?= $label ?></td><?php foreach ($mo[$key] as $v): ?><td style="text-align:end"><?= (int) $v ?></td><?php endforeach; ?></tr>
             <?php endforeach; ?>
           </tbody>
         </table></div>
@@ -101,10 +101,10 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
     <div class="panel">
       <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-projects"/></svg>Projects most covered</h3></div>
       <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Project</th><th style="text-align:right">Articles</th></tr></thead>
+        <thead><tr><th>Project</th><th style="text-align:end">Articles</th></tr></thead>
         <tbody>
         <?php foreach ($stats['byProject'] as $p): ?>
-          <tr><td><a href="<?= e(url('admin_articles', ['project' => $p['id']])) ?>"><b><?= e($p['title']) ?></b></a><br><small class="muted"><?= e($p['governorate']) ?></small></td><td style="text-align:right"><?= (int) $p['n'] ?></td></tr>
+          <tr><td><a href="<?= e(url('admin_articles', ['project' => $p['id']])) ?>"><b><?= e($p['title']) ?></b></a><br><small class="muted"><?= e($p['governorate']) ?></small></td><td style="text-align:end"><?= (int) $p['n'] ?></td></tr>
         <?php endforeach; ?>
         <?php if (!$stats['byProject']): ?><tr class="empty-row"><td colspan="2">No article is linked to a project yet.</td></tr><?php endif; ?>
         </tbody>
@@ -116,10 +116,10 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
     <div class="panel">
       <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-globe"/></svg>Latest publications</h3></div>
       <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Article</th><th>Category</th><th style="text-align:right">Published</th></tr></thead>
+        <thead><tr><th>Article</th><th>Category</th><th style="text-align:end">Published</th></tr></thead>
         <tbody>
         <?php foreach ($stats['latest'] as $a): ?>
-          <tr><td><a href="<?= e(url('article', ['id' => $a->getId()])) ?>"><b><?= e(mb_strimwidth($a->getTitle(), 0, 60, '…')) ?></b></a></td><td><?= e($a->getCategoryName()) ?></td><td style="text-align:right"><?= e($fmt($a->getPublishedAt())) ?></td></tr>
+          <tr><td><a href="<?= e(url('article', ['id' => $a->getId()])) ?>"><b><?= e(mb_strimwidth($a->getTitle(), 0, 60, '…')) ?></b></a></td><td><?= e($a->getCategoryName()) ?></td><td style="text-align:end"><?= e($fmt($a->getPublishedAt())) ?></td></tr>
         <?php endforeach; ?>
         <?php if (!$stats['latest']): ?><tr class="empty-row"><td colspan="3">Nothing published yet.</td></tr><?php endif; ?>
         </tbody>
@@ -128,10 +128,10 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
     <div class="panel">
       <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-clock"/></svg>Coming up (scheduled)</h3></div>
       <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Article</th><th style="text-align:right">Goes online</th></tr></thead>
+        <thead><tr><th>Article</th><th style="text-align:end">Goes online</th></tr></thead>
         <tbody>
         <?php foreach ($stats['upcoming'] as $a): ?>
-          <tr><td><b><?= e(mb_strimwidth($a->getTitle(), 0, 60, '…')) ?></b><br><small class="muted"><?= e($a->getCategoryName()) ?></small></td><td style="text-align:right"><?= e($fmt($a->getPublishedAt())) ?></td></tr>
+          <tr><td><b><?= e(mb_strimwidth($a->getTitle(), 0, 60, '…')) ?></b><br><small class="muted"><?= e($a->getCategoryName()) ?></small></td><td style="text-align:end"><?= e($fmt($a->getPublishedAt())) ?></td></tr>
         <?php endforeach; ?>
         <?php if (!$stats['upcoming']): ?><tr class="empty-row"><td colspan="2">No scheduled publication.</td></tr><?php endif; ?>
         </tbody>

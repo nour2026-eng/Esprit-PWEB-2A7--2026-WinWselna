@@ -56,7 +56,7 @@ $fmtDate = fn(?string $d) => $d ? date('M Y', strtotime($d)) : '…';
         <div class="post-img"><img src="<?= e(projectImage($p->getImageUrl())) ?>" alt="" loading="lazy"><span class="badge <?= $statusBadge[$p->getStatus()] ?? 'b-gray' ?>"><?= e($p->getStatusLabel()) ?></span></div>
         <div class="project-body">
           <span class="muted" style="font-size:12.5px;font-weight:600"><?= e($p->getGovernorate()) ?><?= $p->isLate() ? ' · <span style="color:var(--red)">late</span>' : '' ?></span>
-          <h3><?= e($p->getTitle()) ?></h3>
+          <h3><bdi data-mt><?= e($p->getTitle()) ?></bdi></h3>
           <div class="pb-row"><span>Progress · <?= $p->getMilestonesDone() ?>/<?= $p->getMilestonesTotal() ?> milestones</span><b><?= $p->getProgress() ?>%</b></div>
           <div class="progress"><i data-v="<?= $p->getProgress() ?>"></i></div>
           <div class="pb-row" style="margin-top:10px"><span><?= e(number_format($p->getBudget(), 0, '.', ' ')) ?> TND</span><span><?= e($fmtDate($p->getStartDate())) ?> → <?= e($fmtDate($p->getPlannedEnd())) ?></span></div>

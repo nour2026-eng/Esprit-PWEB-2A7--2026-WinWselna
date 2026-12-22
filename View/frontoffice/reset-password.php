@@ -44,7 +44,7 @@ $errors = $errors ?? [];
     <form method="POST" action="<?= e(url('reset_resend')) ?>" style="text-align:center;margin-top:16px">
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <span class="muted" style="font-size:13px">No email after a minute?</span>
-      <button type="submit" class="btn btn-ghost btn-sm" style="margin-left:6px"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Send a new code</button>
+      <button type="submit" class="btn btn-ghost btn-sm" style="margin-inline-start:6px"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Send a new code</button>
     </form>
   </div>
 </main>

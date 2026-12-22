@@ -100,7 +100,7 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Ticket</th><th>Client</th><th>Line</th><th>Travel date</th><th>Total (TND)</th><th>Status</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Ticket</th><th>Client</th><th>Line</th><th>Travel date</th><th>Total (TND)</th><th>Status</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($tickets as $t):
           $row = ['id' => $t->getId(), 'user_id' => $t->getUserId(), 'line_id' => $t->getLineId(), 'travel_date' => $t->getTravelDate(),

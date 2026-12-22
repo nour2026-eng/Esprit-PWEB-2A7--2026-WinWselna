@@ -59,7 +59,7 @@ $hasProjects = (bool) $projectOptions;
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Milestone</th><th>Project</th><th>Due date</th><th>State</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Milestone</th><th>Project</th><th>Due date</th><th>State</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($milestones as $m):
           [$badge, $state] = $m->isDone() ? ['b-ok', 'Done'] : ($m->isLate() ? ['b-bad', 'Late'] : ['b-warn', 'To do']);

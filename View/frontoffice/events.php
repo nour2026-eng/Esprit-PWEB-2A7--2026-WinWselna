@@ -70,7 +70,7 @@ $page = 'events'; $title = 'Win Event';
       <div class="list-row m-event">
         <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-mail"/></svg></span>
         <div class="grow">
-          <h4><?= e($inv->getInviterName()) ?> invited you to <a href="<?= e(url('event', ['id' => $inv->getEventId()])) ?>"><?= e($inv->getEventTitle()) ?></a></h4>
+          <h4><?= e($inv->getInviterName()) ?> invited you to <a href="<?= e(url('event', ['id' => $inv->getEventId()])) ?>"><bdi data-mt><?= e($inv->getEventTitle()) ?></bdi></a></h4>
           <small><?= e(date('D d M Y · H:i', strtotime($inv->getEventDate()))) ?> · <?= e($inv->getEventPlace()) ?><?= $inv->getMessage() !== '' ? ' — “' . e($inv->getMessage()) . '”' : '' ?></small>
         </div>
         <div class="ev-actions" style="margin:0">
@@ -94,7 +94,7 @@ $page = 'events'; $title = 'Win Event';
       <div class="list-row m-event">
         <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></span>
         <div class="grow">
-          <h4><a href="<?= e(url('event', ['id' => $p->getEventId()])) ?>"><?= e($p->getEventTitle()) ?></a></h4>
+          <h4><a href="<?= e(url('event', ['id' => $p->getEventId()])) ?>"><bdi data-mt><?= e($p->getEventTitle()) ?></bdi></a></h4>
           <small><?= e(date('D d M Y · H:i', strtotime($p->getEventDate()))) ?> · <?= e($p->getEventPlace()) ?></small>
         </div>
         <?php if ($p->hasTicket() && !$p->eventStarted()): ?>
@@ -150,11 +150,11 @@ $page = 'events'; $title = 'Win Event';
           <?php if ($near): ?><span class="badge b-module" title="About a project in your governorate">Near you</span><?php endif; ?>
           <?php if (!$ev->isCanceled() && !$ev->isPast() && $ev->isFull()): ?><span class="badge b-warn">Full</span><?php endif; ?>
         </div>
-        <h3><a href="<?= e(url('event', ['id' => $ev->getId()])) ?>"><?= e($ev->getTitle()) ?></a></h3>
+        <h3><a href="<?= e(url('event', ['id' => $ev->getId()])) ?>"><bdi data-mt><?= e($ev->getTitle()) ?></bdi></a></h3>
         <div class="meta">
           <span><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><?= e($ev->getPlace()) ?></span>
           <span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= e(date('H:i', strtotime($ev->getEventDate()))) ?></span>
-          <?php if ($ev->getProjectTitle() !== ''): ?><span><svg class="ico"><use href="img/icons.svg#i-projects"/></svg><?= e($ev->getProjectTitle()) ?></span><?php endif; ?>
+          <?php if ($ev->getProjectTitle() !== ''): ?><span><svg class="ico"><use href="img/icons.svg#i-projects"/></svg><bdi data-mt><?= e($ev->getProjectTitle()) ?></bdi></span><?php endif; ?>
         </div>
         <div class="cap"><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places</span><span><?= $ev->isFull() ? ($ev->getWaiting() . ' waiting') : ($ev->placesLeft() . ' left') ?></span></div>
         <div class="progress" style="--teal:var(--c-event)"><i data-v="<?= $ev->fillRate() ?>"></i></div>

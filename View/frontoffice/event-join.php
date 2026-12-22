@@ -32,9 +32,9 @@ $page = 'events'; $title = 'Register · ' . $event->getTitle();
   <div class="container">
     <div class="ph-box">
       <div>
-        <div class="crumbs"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('events')) ?>">Win Event</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('event', ['id' => $ev->getId()])) ?>"><?= e($ev->getTitle()) ?></a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Register</span></div>
+        <div class="crumbs"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('events')) ?>">Win Event</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('event', ['id' => $ev->getId()])) ?>"><bdi data-mt><?= e($ev->getTitle()) ?></bdi></a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Register</span></div>
         <h1><?= $waitlist ? 'Join the waiting list' : 'Register for this event' ?></h1>
-        <p><?= e($ev->getTitle()) ?> · <?= e(date('l d F Y · H:i', $ts)) ?> · <?= e($ev->getPlace()) ?></p>
+        <p><bdi data-mt><?= e($ev->getTitle()) ?></bdi> · <?= e(date('l d F Y · H:i', $ts)) ?> · <?= e($ev->getPlace()) ?></p>
       </div>
       <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></span>
     </div>

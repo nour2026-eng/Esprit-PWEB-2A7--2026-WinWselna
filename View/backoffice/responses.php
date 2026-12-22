@@ -83,7 +83,7 @@ $canAnswerFocus = $focus && $focus->getStatus() !== 'DONE';
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Response</th><th>Reclamation</th><th>Author</th><th>Date</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Response</th><th>Reclamation</th><th>Author</th><th>Date</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($responses as $s):
           $row = ['id' => $s->getId(), 'reclamation_id' => $s->getReclamationId(), 'message' => $s->getMessage()];

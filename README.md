@@ -250,6 +250,16 @@ Every page goes through the single entry point `index.php?action=...` (MVC front
 * **Publication date set by the server:** publishing without a date = now; a future date (≤ 1 year) = scheduled article; past dates are refused; a draft has no date. Only published articles whose date is reached appear on the website (home page included).
 * A category that still classifies articles cannot be deleted; deleting a project keeps its articles (link removed); deleting an article deletes its cover file (`uploads/articles/`, ignored by Git).
 
+#### Live headlines, community and languages (advanced features)
+
+- **Headlines** (`?action=news`): two sections, *Tunisia* and *World*, read from the public RSS feeds of 19 newspapers (`NewsFeedController::SOURCES`). No key, no quota. Refreshed when older than 15 minutes; only the title, a short excerpt and the link are stored, a click opens the article on the newspaper's website.
+- **Community** (`?action=community`): citizens write (text, topic, photo), everybody logged in reacts and comments (one level of replies). A post is public only after an agent (agent space, *News & community*) or an admin (*Win News → Community*) approved it; a refusal needs a reason, sent to the author.
+- **Bad words** (English, Arabic, French, Darija): `ModerationController` checks a local word list, then a Groq moderation model. If the AI does not answer, a comment is held for the staff instead of being published.
+- **Languages**: English, French, Arabic (right to left) on every page, chosen with the EN / FR / ع switch. `Controller/Lang.php` translates the page as it leaves the server with `lang/strings.tsv` (English, French, Arabic, separated by tabs); `View/js/i18n.js` does the same for texts written by JavaScript. **To add a text: write it in English in the view, add its line to the file.**
+- **Automatic translation** of public content (headlines, articles, projects, events, jobs, community): any element with `data-mt`. Always labelled, with *Show original*. Each text is translated once and kept in the table `translations`. `translate="no"` protects names. Reclamations and SOS messages are never sent to a translator. PDFs and emails stay in English.
+- **Keys** (`Config/secrets.php`, never committed): works with the existing `GROQ_API_KEY`. Optional: `GROQ_NEWS_API_KEY` (a key of its own) and `MYMEMORY_EMAIL` (larger quota for the backup translator).
+- **Database**: `sql/news_community.sql`, run automatically on first use.
+
 ### Win Projects (Project → Milestone)
 
 | Who | Page | What |

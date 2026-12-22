@@ -10,6 +10,7 @@
       <h4>Modules</h4>
       <ul>
         <li><a href="<?= e(url('news')) ?>">Win News</a></li>
+        <li><a href="<?= e(url('community')) ?>">Community</a></li>
         <li><a href="<?= e(url('projects')) ?>">Win Projects</a></li>
         <li><a href="<?= e(url('reclamations')) ?>">Win Safe</a></li>
         <li><a href="<?= e(url('transport')) ?>">Win Transport</a></li>

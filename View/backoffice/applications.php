@@ -62,7 +62,7 @@ $backOffer = (int) ($filters['offer_id'] ?: 0);
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>ID</th><th>Candidate</th><th>Phone</th><th>Offer</th><th>Status</th><th>Applied</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>ID</th><th>Candidate</th><th>Phone</th><th>Offer</th><th>Status</th><th>Applied</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($applications as $a): $st = $a->getStatus(); $who = $a->getUserFullName(); ?>
           <tr>

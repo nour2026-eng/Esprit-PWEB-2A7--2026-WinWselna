@@ -26,6 +26,11 @@ class NotificationModel
         'SOS'            => ['i-sos', 'b-bad'],
         'SOS_TAKEN'      => ['i-check', 'b-ok'],
         'SOS_SAFE'       => ['i-check', 'b-ok'],
+        // Win News community (CommunityController): post to review (staff) / published / refused / new comment (author)
+        'COMMUNITY_NEW'   => ['i-chat', 'b-info'],
+        'COMMUNITY_OK'    => ['i-check', 'b-ok'],
+        'COMMUNITY_NO'    => ['i-close', 'b-bad'],
+        'COMMUNITY_REPLY' => ['i-chat', 'b-info'],
     ];
 
     public function getId(): int { return $this->id; }

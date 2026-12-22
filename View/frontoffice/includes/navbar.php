@@ -26,7 +26,7 @@ $navRole   = AuthController::currentRole();
     <div class="ts-links">
       <a href="tel:80100100" class="hide-sm"><svg class="ico"><use href="img/icons.svg#i-phone"/></svg>80 100 100</a>
       <a href="mailto:contact@winwselna.tn" class="hide-sm"><svg class="ico"><use href="img/icons.svg#i-mail"/></svg>contact@winwselna.tn</a>
-      <div class="lang" role="group" aria-label="Language"><button class="active">EN</button><button>FR</button><button>ع</button></div>
+      <?= Lang::switcher() ?>
     </div>
   </div>
 </div>

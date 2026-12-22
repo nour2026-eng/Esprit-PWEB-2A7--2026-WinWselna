@@ -36,3 +36,7 @@ uploads/reclamations/*
 # (storage/transit/network.json, the snapshot shipped with the project, IS pushed)
 storage/transit/cache.json
 storage/transit/refresh.lock
+
+# Photos of the community posts (Win News): personal, some wait for an approval; served only through index.php
+uploads/community/*
+!uploads/community/.htaccess

@@ -27,8 +27,8 @@ $days = $offer->getDaysLeft();
     <div class="ph-box">
       <div>
         <div class="crumbs"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('jobs')) ?>">Win Jobs</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Offer #<?= $offer->getId() ?></span></div>
-        <h1><?= e($offer->getTitle()) ?></h1>
-        <p><?= e($offer->getProjectTitle()) ?> · <?= e($offer->getProjectGovernorate()) ?></p>
+        <h1><bdi data-mt><?= e($offer->getTitle()) ?></bdi></h1>
+        <p><bdi data-mt><?= e($offer->getProjectTitle()) ?></bdi> · <?= e($offer->getProjectGovernorate()) ?></p>
       </div>
       <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
     </div>
@@ -45,13 +45,13 @@ $days = $offer->getDaysLeft();
       </div>
       <h2 style="font-size:20px">About this job</h2>
       <?php if ($offer->getDescription() !== ''): ?>
-        <div class="article-body" style="font-size:15px"><?= nl2br(e($offer->getDescription())) ?></div>
+        <div class="article-body" style="font-size:15px"><bdi data-mt><?= nl2br(e($offer->getDescription())) ?></bdi></div>
       <?php else: ?>
         <p class="muted">No description was given for this offer.</p>
       <?php endif; ?>
       <div class="divider"></div>
       <h3 style="font-size:16px">The project behind this job</h3>
-      <div class="list-row m-projects"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-projects"/></svg></span><div class="grow"><h4><?= e($offer->getProjectTitle()) ?></h4><small><?= e($offer->getProjectGovernorate()) ?></small></div></div>
+      <div class="list-row m-projects"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-projects"/></svg></span><div class="grow"><h4><bdi data-mt><?= e($offer->getProjectTitle()) ?></bdi></h4><small><?= e($offer->getProjectGovernorate()) ?></small></div></div>
     </div>
 
     <aside class="aside-sticky">
