@@ -39,8 +39,8 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
       <p>Entity 1 of Win Safe · sent by citizens (user_id), optionally about a project. Agents answer them with Responses (entity 2).</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_reclamations_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-crud-add="reclamation-modal" data-title="Record a reclamation"><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Record a reclamation</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_reclamations_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-crud-add="reclamation-modal" data-title="Record a reclamation"><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Record a reclamation</button>
     </div>
   </div>
 
@@ -49,14 +49,14 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
 
   <!-- ===== Statistics (computed by ReclamationController::stats()) ===== -->
   <div class="kpis">
-    <div class="kpi m-safe"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg><span class="trend"><?= (int) $s['byStatus']['SENT'] ?> to process</span><b data-count="<?= (int) $s['total'] ?>">0</b><span>Reclamations</span></div>
-    <div class="kpi kpi-light m-safe"><svg class="ico"><use href="img/icons.svg#i-sos"/></svg><span class="trend">priority</span><b><?= (int) $s['urgent'] ?></b><span>Open SOS emergencies</span></div>
-    <div class="kpi kpi-light m-safe"><svg class="ico"><use href="img/icons.svg#i-check"/></svg><span class="trend"><?= (int) $s['byStatus']['DONE'] ?> done</span><b><?= (int) $s['resolvedPct'] ?>%</b><span>Resolution rate</span></div>
-    <div class="kpi kpi-light m-safe"><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><span class="trend"><?= (int) $s['responses'] ?> responses</span><b><?= e(ReclamationController::formatDelay($s['avgMinutes'])) ?></b><span>Average time to first response</span></div>
+    <div class="kpi m-safe"><img class="ico" src="img/ico/safe.svg" alt=""><span class="trend"><?= (int) $s['byStatus']['SENT'] ?> to process</span><b data-count="<?= (int) $s['total'] ?>">0</b><span>Reclamations</span></div>
+    <div class="kpi kpi-light m-safe"><img class="ico" src="img/ico/sos.svg" alt=""><span class="trend">priority</span><b><?= (int) $s['urgent'] ?></b><span>Open SOS emergencies</span></div>
+    <div class="kpi kpi-light m-safe"><img class="ico" src="img/ico/check.svg" alt=""><span class="trend"><?= (int) $s['byStatus']['DONE'] ?> done</span><b><?= (int) $s['resolvedPct'] ?>%</b><span>Resolution rate</span></div>
+    <div class="kpi kpi-light m-safe"><img class="ico" src="img/ico/clock.svg" alt=""><span class="trend"><?= (int) $s['responses'] ?> responses</span><b><?= e(ReclamationController::formatDelay($s['avgMinutes'])) ?></b><span>Average time to first response</span></div>
   </div>
   <div class="grid-3" style="margin-bottom:16px">
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-chart"/></svg>By status</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/chart.svg" alt="">By status</h3></div>
       <div class="panel-body mod-bars">
         <?php foreach (ReclamationModel::STATUSES as $k => $l): ?>
           <div class="mod-bar" style="--m:var(--<?= ['SENT' => 'navy-3', 'ONGOING' => 'c-transport', 'DONE' => 'teal'][$k] ?>)"><div class="lbl"><span><?= e($l) ?></span><b><?= (int) $s['byStatus'][$k] ?></b></div><div class="progress"><i data-v="<?= $pct($s['byStatus'][$k], $s['total']) ?>"></i></div></div>
@@ -64,7 +64,7 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-filter"/></svg>By type</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/filter.svg" alt="">By type</h3></div>
       <div class="panel-body mod-bars">
         <?php foreach (ReclamationModel::TYPES as $k => $l): ?>
           <div class="mod-bar" style="--m:var(--<?= ['INCIDENT' => 'c-transport', 'DAMAGE' => 'c-event', 'SOS' => 'red'][$k] ?>)"><div class="lbl"><span><?= e($l) ?></span><b><?= (int) $s['byType'][$k] ?></b></div><div class="progress"><i data-v="<?= $pct($s['byType'][$k], $s['total']) ?>"></i></div></div>
@@ -72,7 +72,7 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg>Last 6 months</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/calendar.svg" alt="">Last 6 months</h3></div>
       <div class="panel-body mod-bars">
         <?php foreach ($s['perMonth'] as $m => $n): ?>
           <div class="mod-bar" style="--m:var(--c-safe)"><div class="lbl"><span><?= e(date('M Y', strtotime($m . '-01'))) ?></span><b><?= (int) $n ?></b></div><div class="progress"><i data-v="<?= $pct($n, $maxMonth) ?>"></i></div></div>
@@ -91,13 +91,13 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
     <!-- live search / filters / sort (common.js): no Apply button, no page reload -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_reclamations">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="#id, location, description, citizen, project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="#id, location, description, citizen, project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="type" aria-label="Filter by type"><option value="">All types</option><?php foreach (ReclamationModel::TYPES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['type'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
       <select class="select" name="status" aria-label="Filter by status"><option value="">All statuses</option><?php foreach (ReclamationModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
       <select class="select" name="project" aria-label="Filter by project"><option value="">Any project</option><option value="none" <?= $filters['project'] === 'none' ? 'selected' : '' ?>>No project</option><?php foreach ($projectOptions as $p): ?><option value="<?= (int) $p['id'] ?>" <?= $filters['project'] === (string) $p['id'] ? 'selected' : '' ?>><?= e($p['title']) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (ReclamationController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_reclamations')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($reclamations) ?> reclamation<?= count($reclamations) === 1 ? '' : 's' ?></span>
       </div>
@@ -114,19 +114,19 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
                . ($r->hasPhoto() ? ' and its photo' : '') . '. This cannot be undone.';
         ?>
           <tr>
-            <td data-v="<?= $r->getId() ?>"><div class="who"><?php if ($r->hasPhoto()): ?><span class="thumb" style="width:54px;height:38px;border-radius:9px;overflow:hidden;flex:none"><img src="<?= e(url('reclamation_photo', ['id' => $r->getId()])) ?>" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span><?php endif; ?><div class="who-txt"><b>#<?= $r->getId() ?> · <?= e($r->getLocation()) ?></b><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small><?php if ($r->getProjectTitle() !== ''): ?><small style="color:var(--c-projects);font-weight:600"><?= e($r->getProjectTitle()) ?></small><?php endif; ?></div></div></td>
+            <td data-v="<?= $r->getId() ?>"><div class="who"><?php if ($r->hasPhoto()): ?><span class="thumb" style="width:54px;height:38px;border-radius:9px;overflow:hidden;flex:none"><img src="<?= e(url('reclamation_photo', ['id' => $r->getId()])) ?>" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span><?php endif; ?><div class="who-txt"><b>#<?= $r->getId() ?> · <?= e($r->getLocation()) ?></b><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small><?php if ($r->getProjectTitle() !== ''): ?><small style="color:var(--flag-t);font-weight:600"><?= e($r->getProjectTitle()) ?></small><?php endif; ?></div></div></td>
             <td data-v="<?= e(mb_strtolower($r->getClientName())) ?>"><div class="cell-2"><b style="font-weight:600;color:var(--ink)"><?= e($r->getClientName()) ?></b><small style="overflow-wrap:anywhere"><?= e($r->getClientEmail()) ?></small></div></td>
             <td data-v="<?= e($r->getType()) ?>"><span class="badge <?= ReclamationModel::TYPE_BADGES[$r->getType()] ?? 'b-gray' ?>" title="<?= e($r->getTypeLabel()) ?>"><?= e($r->getType() === 'SOS' ? 'SOS' : $r->getTypeLabel()) ?></span></td>
             <td data-v="<?= e($r->getStatus()) ?>"><span class="badge <?= ReclamationModel::STATUS_BADGES[$r->getStatus()] ?? 'b-gray' ?>"><?= e($r->getStatusLabel()) ?></span></td>
             <td data-v="<?= $r->getResponsesCount() ?>"><div class="cell-2"><b style="color:var(--ink)"><?= $r->getResponsesCount() ?></b><?php if ($r->getLastResponseAt()): ?><small>last <?= e($fmtDate($r->getLastResponseAt())) ?></small><?php endif; ?></div></td>
             <td data-v="<?= e($r->getCreatedAt()) ?>"><?= e($fmtDate($r->getCreatedAt())) ?></td>
             <td><div class="row-actions">
-              <a class="act view" title="Responses of this reclamation" href="<?= e(url('admin_responses', ['reclamation' => $r->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-reply"/></svg></a>
-              <button class="act edit" title="Edit" data-crud-edit="reclamation-modal" data-title="Edit reclamation #<?= $r->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <a class="act view" title="Responses of this reclamation" href="<?= e(url('admin_responses', ['reclamation' => $r->getId()])) ?>"><img class="ico ico-sm" src="img/ico/reply.svg" alt=""></a>
+              <button class="act edit" title="Edit" data-crud-edit="reclamation-modal" data-title="Edit reclamation #<?= $r->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <form method="POST" action="<?= e(url('admin_reclamation_delete')) ?>" data-confirm="<?= e($msg) ?>" data-confirm-title="Delete this reclamation?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $r->getId() ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>
@@ -166,7 +166,7 @@ $maxMonth = max(1, ...array_values($s['perMonth']));
           <div class="field" style="grid-column:1/-1" data-edit-only hidden><label class="check"><input type="checkbox" name="remove_photo" value="1">Remove the current photo</label></div>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

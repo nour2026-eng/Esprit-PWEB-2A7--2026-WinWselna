@@ -38,6 +38,7 @@
     /* one conversation per account: the answers of somebody who logged out are never shown to the next person */
     try { Object.keys(sessionStorage).filter(k => k.startsWith('ww-chat') && k !== KEY).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* private mode */ }
     try { log = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { log = []; }
+    const cue = (d, ms, el) => dispatchEvent(new CustomEvent('ww:am3', { detail: { do: d, ms, el } }));          // js/am3.js
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(log.slice(-20))); } catch (e) { /* private mode */ } };
     const rtl = t => /[؀-ۿ]/.test(t);
     const add = (content, who, isHtml = false) => {
@@ -57,7 +58,7 @@
       mark();
       r.addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
-        const old = item.r; item.r = +b.dataset.v; mark();
+        const old = item.r; item.r = +b.dataset.v; mark(); cue(item.r > 0 ? 'happy' : 'sad', 1800);
         try {
           const res = await fetch(panel.dataset.rateUrl, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ id: item.id, value: item.r, csrf_token: panel.dataset.csrf }) });
           if (!(await res.json()).ok) throw 0;
@@ -71,20 +72,28 @@
       if (busy || !q) return;
       busy = true; send.disabled = true;
       add(q, 'me'); log.push({ w: 'me', c: q }); save();
-      const wait = add('…', 'bot chat-typing');
+      const wait = add('…', 'bot chat-typing'); cue('think', 60000);
       try {
         const res = await fetch(panel.dataset.chatUrl, { method: 'POST', credentials: 'same-origin',
           body: new URLSearchParams({ ...extra, message: q, csrf_token: panel.dataset.csrf }) });
         const data = await res.json();
         wait.remove();
-        if (data.reply) { const item = { w: 'bot', c: data.reply, id: data.id }; add(data.reply, 'bot', true); log.push(item); save(); rate(item); }
-        else add(data.error || '3am Win could not answer. Please try again.', 'bot chat-error');
+        if (data.reply) { const item = { w: 'bot', c: data.reply, id: data.id }; const said = add(data.reply, 'bot', true); log.push(item); save(); rate(item); cue('talk', Math.min(9000, 900 + said.textContent.length * 32)); }
+        else { add(data.error || '3am Win could not answer. Please try again.', 'bot chat-error'); cue('sad', 2500); }
       } catch (e) {
-        wait.remove(); add('3am Win cannot be reached right now. Please try again.', 'bot chat-error');
+        wait.remove(); add('3am Win cannot be reached right now. Please try again.', 'bot chat-error'); cue('sad', 2500);
       } finally { busy = false; send.disabled = false; input.focus(); }
     }
-    fab.addEventListener('click', () => { panel.classList.toggle('open'); if (panel.classList.contains('open')) { input.focus(); body.scrollTop = body.scrollHeight; } });
-    $('.chat-close', panel).addEventListener('click', () => panel.classList.remove('open'));
+    /* one short sentence when he appears */
+    const say = $('.am3-say');
+    if (say) {
+      const K = 'ww-say-' + say.dataset.page; let told = false; try { told = !!sessionStorage.getItem(K); } catch (e) { /* private mode */ }
+      const hush = () => say.classList.remove('on');
+      if (!told) setTimeout(() => { if (panel.classList.contains('open')) return; say.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => say.classList.add('on'))); cue('talk', 2400); try { sessionStorage.setItem(K, '1'); } catch (e) { /* private mode */ } setTimeout(hush, 7000); }, 3800);
+      say.addEventListener('click', () => { hush(); fab.click(); }); fab.addEventListener('click', hush);
+    }
+    fab.addEventListener('click', () => { panel.classList.toggle('open'); document.body.classList.toggle('chat-open', panel.classList.contains('open')); if (panel.classList.contains('open')) { cue('wave', 1600); input.focus(); body.scrollTop = body.scrollHeight; } });
+    $('.chat-close', panel).addEventListener('click', () => { panel.classList.remove('open'); document.body.classList.remove('chat-open'); });
     $('.chat-reset', panel).addEventListener('click', () => {
       log = []; save(); $$('.msg,.chat-rate', body).forEach(m => { if (m !== hello) m.remove(); });
       fetch(panel.dataset.chatUrl, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ reset: 1, csrf_token: panel.dataset.csrf }) }).catch(() => {});

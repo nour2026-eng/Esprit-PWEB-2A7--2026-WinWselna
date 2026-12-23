@@ -31,7 +31,7 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
         <h1>Need help now?</h1>
         <p>We find where you are, the closest hospital and police station, and the number to call.<?= $isClient ? ' One tap also alerts the municipal agents with your exact position.' : '' ?></p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-sos"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/sos.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -55,7 +55,7 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
     <a class="sos-hotline" href="tel:<?= $n ?>" role="listitem" data-num="<?= $n ?>">
       <b><?= $n ?></b>
       <span><strong><?= e($nl) ?></strong><small><?= e($nd) ?></small></span>
-      <svg class="ico"><use href="img/icons.svg#i-phone"/></svg>
+      <img class="ico" src="img/ico/phone.svg" alt="">
     </a>
     <?php endforeach; ?>
   </div>
@@ -67,7 +67,7 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
       <div class="card sos-map-card">
         <div class="sos-map is-big" data-map role="img" aria-label="Map: your position and the nearest hospitals and police stations"></div>
         <div class="sos-map-state" data-map-state>
-          <svg class="ico"><use href="img/icons.svg#i-locate"/></svg>
+          <img class="ico" src="img/ico/locate.svg" alt="">
           <b>Finding where you are…</b>
           <small>Allow the location when your browser asks.</small>
         </div>
@@ -75,15 +75,15 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
       <div class="sos-where" data-where aria-live="polite">
         <span class="muted">Your position will appear here.</span>
       </div>
-      <div class="alert alert-warn" data-rough hidden><svg class="ico"><use href="img/icons.svg#i-locate"/></svg><span data-rough-text></span></div>
+      <div class="alert alert-warn" data-rough hidden><img class="ico" src="img/ico/locate.svg" alt=""><span data-rough-text></span></div>
 
       <div class="grid-2 sos-near-grid">
         <div class="card card-pad">
-          <h3 class="sos-h3"><svg class="ico ico-sm"><use href="img/icons.svg#i-sos"/></svg>Closest hospitals</h3>
+          <h3 class="sos-h3"><img class="ico ico-sm" src="img/ico/hospital.svg" alt="">Closest hospitals</h3>
           <div data-list="hospitals"><p class="muted" style="margin:0;font-size:14px">Waiting for your position…</p></div>
         </div>
         <div class="card card-pad">
-          <h3 class="sos-h3"><svg class="ico ico-sm"><use href="img/icons.svg#i-safe"/></svg>Closest police stations</h3>
+          <h3 class="sos-h3"><img class="ico ico-sm" src="img/ico/shield.svg" alt="">Closest police stations</h3>
           <div data-list="police"><p class="muted" style="margin:0;font-size:14px">Waiting for your position…</p></div>
         </div>
       </div>
@@ -94,13 +94,13 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
     <aside class="aside-sticky" style="min-width:0">
       <div class="card card-pad sos-call-first" data-call-first hidden>
         <small class="muted" style="font-weight:600">Call first</small>
-        <a class="sos-big-call" href="tel:190" data-call-first-link><b data-call-first-num>190</b><span data-call-first-label>SAMU · ambulance</span><svg class="ico"><use href="img/icons.svg#i-phone"/></svg></a>
+        <a class="sos-big-call" href="tel:190" data-call-first-link><b data-call-first-num>190</b><span data-call-first-label>SAMU · ambulance</span><img class="ico" src="img/ico/phone.svg" alt=""></a>
       </div>
 
       <?php if (!$isClient): ?>
       <div class="card card-pad">
         <div class="empty m-safe" style="padding:18px 6px">
-          <div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-bell"/></svg></div>
+          <div class="empty-ico"><img class="ico" src="img/ico/bell.svg" alt=""></div>
           <?php if (!$sosRole): ?>
             <h3>Alert the municipal agents</h3>
             <p>Log in with your citizen account to send your exact position and phone to the agents, who check on you and send help to where you are.</p>
@@ -121,7 +121,7 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
         <fieldset class="field sos-cats">
           <legend>What is happening? <span class="req">*</span></legend>
           <?php foreach (SosController::CATEGORIES as $k => [$cl, $ci]): ?>
-          <label class="sos-cat"><input type="radio" name="category" value="<?= $k ?>" required><span><svg class="ico"><use href="img/icons.svg#<?= $ci ?>"/></svg><?= e($cl) ?></span></label>
+          <label class="sos-cat"><input type="radio" name="category" value="<?= $k ?>" required><span><?= ico($ci, 'ico') ?><?= e($cl) ?></span></label>
           <?php endforeach; ?>
           <span class="err-srv" data-err="category" hidden></span>
         </fieldset>
@@ -137,7 +137,7 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
         </div>
         <span class="err-srv" data-err="position" hidden></span>
         <button class="btn sos-send" type="submit" data-send disabled>
-          <svg class="ico"><use href="img/icons.svg#i-sos"/></svg><span data-send-label>Waiting for your position…</span>
+          <img class="ico" src="img/ico/sos.svg" alt=""><span data-send-label>Waiting for your position…</span>
         </button>
         <small class="muted" style="display:block;margin-top:8px;font-size:12px">Your position is shared only with the municipal staff, and only for this alert. The AI reads your message only (no name, phone or position) to suggest first steps.</small>
       </form>
@@ -153,15 +153,15 @@ $phone = $sosActive['phone'] ?? ($sosUser ? SosController::normalizePhone($sosUs
           <li data-track="handled"><b>An agent is on it</b><small data-track-handled>Waiting for an agent…</small></li>
           <li data-track="done"><b>Closed</b><small data-track-done>When the agents close it</small></li>
         </ol>
-        <p class="sos-sharing" data-sharing><svg class="ico ico-sm"><use href="img/icons.svg#i-locate"/></svg><span>Sharing your live position · keep this page open</span></p>
+        <p class="sos-sharing" data-sharing><img class="ico ico-sm" src="img/ico/locate.svg" alt=""><span>Sharing your live position · keep this page open</span></p>
         <div class="sos-ai" data-ai>
-          <h3 class="sos-h3"><svg class="ico ico-sm"><use href="img/icons.svg#i-chat"/></svg><span data-ai-title>First steps</span></h3>
+          <h3 class="sos-h3"><img class="ico ico-sm" src="img/ico/chat.svg" alt=""><span data-ai-title>First steps</span></h3>
           <ol class="sos-tips" data-tips><li class="muted">Preparing advice for your situation…</li></ol>
         </div>
         <div data-responses></div>
         <div class="flex wrap" style="gap:8px;margin-top:14px">
-          <button class="btn btn-teal btn-sm" type="button" data-safe-btn><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>I'm safe now</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-edit-btn><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg>Add details</button>
+          <button class="btn btn-teal btn-sm" type="button" data-safe-btn><img class="ico ico-sm" src="img/ico/check.svg" alt="">I'm safe now</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-edit-btn><img class="ico ico-sm" src="img/ico/edit.svg" alt="">Add details</button>
         </div>
       </div>
       <?php endif; ?>

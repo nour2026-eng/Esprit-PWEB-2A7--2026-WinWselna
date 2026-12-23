@@ -111,7 +111,7 @@
     if (!loose.length) return;
     bar = document.createElement('div');
     bar.className = 'mt-bar'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<svg class="ico ico-sm"><use href="img/icons.svg#i-globe"/></svg><span></span><button type="button" data-go></button><button type="button" data-x><svg class="ico ico-sm"><use href="img/icons.svg#i-close"/></svg></button>';
+    bar.innerHTML = '<img class="ico ico-sm" src="img/ico/globe.svg" alt=""><span></span><button type="button" data-go></button><button type="button" data-x><svg class="ico ico-sm"><use href="img/icons.svg#i-close"/></svg></button>';
     const go = bar.querySelector('[data-go]'), x = bar.querySelector('[data-x]');
     bar.querySelector('span').textContent = tr('Part of this page was translated automatically');
     go.textContent = tr('Show original'); x.setAttribute('aria-label', tr('Close'));

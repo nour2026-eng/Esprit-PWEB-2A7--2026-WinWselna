@@ -119,21 +119,21 @@
     const top = Math.max(4, ...sets.flat()), step = Math.ceil(top / 4), max = step * 4, n = sets[0].length;
     const X = i => P + (n > 1 ? i * (W - P * 2) / (n - 1) : (W - P * 2) / 2), Y = v => H - P - v / max * (H - P * 2);
     let s = '';
-    for (let g = 0; g <= 4; g++) { const v = step * g, y = Y(v); s += `<line x1="${P}" x2="${W - P}" y1="${y}" y2="${y}" stroke="#EEF0F4"/><text x="${P - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="#8A97A8">${v}</text>`; }
-    labels.forEach((l, i) => s += `<text x="${X(i)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#8A97A8">${l}</text>`);
+    for (let g = 0; g <= 4; g++) { const v = step * g, y = Y(v); s += `<line x1="${P}" x2="${W - P}" y1="${y}" y2="${y}" stroke="var(--line-2)"/><text x="${P - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${v}</text>`; }
+    labels.forEach((l, i) => s += `<text x="${X(i)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="var(--muted)">${l}</text>`);
     sets.forEach((d, k) => {
       const pts = d.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`);
       if (k === 0) s += `<path d="M${pts.join(' L')} L${X(n - 1)},${H - P} L${X(0)},${H - P}Z" fill="${cols[k]}" fill-opacity=".08"/>`;
       s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${cols[k]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
-      d.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${cols[k]}" stroke="#fff" stroke-width="2"><title>${labels[i] || ''}: ${v}</title></circle>`);
+      d.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${cols[k]}" stroke="var(--surface)" stroke-width="2"><title>${labels[i] || ''}: ${v}</title></circle>`);
     });
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
   });
   $$('svg[data-donut]').forEach(svg => {
     const vals = JSON.parse(svg.dataset.donut).map(Number), cols = JSON.parse(svg.dataset.colors), tot = vals.reduce((a, b) => a + b, 0), R = 52, C = 2 * Math.PI * R;
-    let off = 0, s = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="#EEF0F4" stroke-width="18"/>`;
+    let off = 0, s = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--line-2)" stroke-width="18"/>`;
     if (tot > 0) vals.forEach((v, i) => { const len = v / tot * C; s += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${cols[i]}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off += len; });
-    s += `<text x="70" y="68" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="24" fill="#0B2545">${tot.toLocaleString('en-US')}</text><text x="70" y="86" text-anchor="middle" font-size="10.5" fill="#8A97A8">${svg.dataset.label || ''}</text>`;
+    s += `<text x="70" y="68" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="24" fill="var(--ink)">${tot.toLocaleString('en-US')}</text><text x="70" y="86" text-anchor="middle" font-size="10.5" fill="var(--muted)">${svg.dataset.label || ''}</text>`;
     svg.setAttribute('viewBox', '0 0 140 140'); svg.innerHTML = s;
   });
 })();

@@ -17,21 +17,22 @@ $errors = $errors ?? []; $old = $old ?? [];
 
 <main class="auth">
   <div class="auth-art">
-    <a href="<?= e(url('home')) ?>" class="brand" style="color:#fff"><img src="img/logo-white.svg" alt=""><b>WIN WSELNA<i>?</i></b></a>
+    <a href="<?= e(url('home')) ?>" class="brand"><span class="logo-disc"><img src="img/logo.svg" alt=""></span><b>WIN WSELNA<i>?</i></b></a>
     <div>
       <p class="ar">وجهك هو كلمة السر</p>
       <h2>Log in with your face.</h2>
-      <p style="color:#C9D4E3;max-width:420px">Enter your email, look at the camera and take a photo. It is compared with the profile photo of your account, then deleted: the camera photo is never stored.</p>
+      <p style="color:var(--body);max-width:420px">Enter your email, look at the camera and take a photo. It is compared with the profile photo of your account, then deleted: the camera photo is never stored.</p>
     </div>
-    <div class="flex" style="gap:12px"><img src="img/mascot.webp" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:62% 22%;border:2px solid var(--teal)"><small style="color:#C9D4E3">“Good light, face the camera, no sunglasses.” · 3am Win</small></div>
+    <div class="auth-am3"><span class="am3"><img src="img/am3.webp" alt=""></span><small>“Good light, face the camera, no sunglasses.” · 3am Win</small></div>
   </div>
   <div class="auth-form">
+    <?php require __DIR__ . '/includes/theme-toggle.php'; ?>
     <form method="POST" action="<?= e(url('face_login')) ?>" data-validate novalidate id="face-form">
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <input type="hidden" name="image" value="">
       <span class="kicker">Face login</span>
       <h1>Show us your face</h1>
-      <p class="muted">Prefer your password? <a href="<?= e(url('login')) ?>" style="color:var(--red);font-weight:700">Back to log in</a></p>
+      <p class="muted">Prefer your password? <a href="<?= e(url('login')) ?>" style="color:var(--flag-t);font-weight:700">Back to log in</a></p>
 
       <?php require __DIR__ . '/includes/flash.php'; ?>
       <?php if (!$faceReady): ?>
@@ -41,19 +42,19 @@ $errors = $errors ?? []; $old = $old ?? [];
         <div class="alert alert-error" role="alert"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><span><?= e($errors['form']) ?></span></div>
       <?php endif; ?>
 
-      <div class="field<?= isset($errors['email']) ? ' has-error' : '' ?>"><label for="fl-email">Email of your account <span class="req">*</span></label><div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-mail"/></svg><input id="fl-email" name="email" type="email" class="input" required maxlength="150" autocomplete="email" placeholder="you@example.com" value="<?= e($old['email'] ?? '') ?>"></div><span class="err">Enter a valid email</span><?php if (isset($errors['email'])): ?><span class="err-srv"><?= e($errors['email']) ?></span><?php endif; ?></div>
+      <div class="field<?= isset($errors['email']) ? ' has-error' : '' ?>"><label for="fl-email">Email of your account <span class="req">*</span></label><div class="input-ico"><img class="ico" src="img/ico/mail.svg" alt=""><input id="fl-email" name="email" type="email" class="input" required maxlength="150" autocomplete="email" placeholder="you@example.com" value="<?= e($old['email'] ?? '') ?>"></div><span class="err">Enter a valid email</span><?php if (isset($errors['email'])): ?><span class="err-srv"><?= e($errors['email']) ?></span><?php endif; ?></div>
 
       <div class="face-cam" data-face-cam>
         <video autoplay playsinline muted hidden></video>
         <img alt="Your photo" hidden>
         <div class="face-guide" hidden></div>
-        <div class="face-off"><div><svg class="ico"><use href="img/icons.svg#i-user"/></svg>The camera is off.<br>Click <b style="color:#fff">Open the camera</b> and allow access.</div></div>
+        <div class="face-off"><div><img class="ico" src="img/ico/user.svg" alt="">The camera is off.<br>Click <b style="color:#fff">Open the camera</b> and allow access.</div></div>
       </div>
       <canvas hidden></canvas>
 
       <div class="face-actions">
-        <button type="button" class="btn btn-navy" data-face-start><svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg>Open the camera</button>
-        <button type="button" class="btn btn-teal" data-face-shot hidden><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Take the photo</button>
+        <button type="button" class="btn btn-navy" data-face-start><img class="ico ico-sm" src="img/ico/camera.svg" alt="">Open the camera</button>
+        <button type="button" class="btn btn-teal" data-face-shot hidden><img class="ico ico-sm" src="img/ico/check.svg" alt="">Take the photo</button>
         <button type="button" class="btn btn-ghost" data-face-retake hidden>Retake</button>
       </div>
       <button class="btn btn-primary btn-lg" type="submit" style="width:100%" data-face-submit disabled<?= $faceReady ? '' : ' aria-disabled="true"' ?>>Log in with my face</button>
@@ -66,7 +67,7 @@ $errors = $errors ?? []; $old = $old ?? [];
 <div class="modal ww-ask open" id="banned-modal" role="alertdialog" aria-modal="true" aria-labelledby="banned-title">
   <div class="modal-backdrop"></div>
   <div class="modal-box ask-box">
-    <div class="ask-ico danger"><svg class="ico ico-lg"><use href="img/icons.svg#i-ban"/></svg></div>
+    <div class="ask-ico danger"><img class="ico ico-lg" src="img/ico/ban.svg" alt=""></div>
     <h3 id="banned-title">Your account is banned</h3>
     <p class="muted"><?= e(AuthController::BANNED_MESSAGE) ?></p>
     <div class="ask-actions"><a class="btn btn-ghost" href="<?= e(url('home')) ?>">Back to the website</a><button type="button" class="btn btn-primary" data-close>I understand</button></div>

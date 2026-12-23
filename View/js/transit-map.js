@@ -158,7 +158,7 @@
       s.i = i;
       const r0 = net.routes[s.routes[0]];
       s._groups = [...new Set(s.routes.map(ri => MODE_GROUP[net.routes[ri].mode]))];
-      s._marker = L.circleMarker([s.lat, s.lon], { radius: s.routes.length > 2 ? 6 : 4.5, color: r0 ? r0.colour : '#0B2545', weight: 2.5, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
+      s._marker = L.circleMarker([s.lat, s.lon], { radius: s.routes.length > 2 ? 6 : 4.5, color: r0 ? r0.colour : '#6B4423', weight: 2.5, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false })
         .bindTooltip(esc(s.name), { direction: 'top', offset: [0, -4] })
         .on('click', () => selectStation(i, true));
     });
@@ -214,7 +214,7 @@
   // ==============================================================
   function vehicleIcon(r) {
     const txt = shortLabel(r);
-    const inner = txt ? esc(txt) : '<svg class="ico"><use href="img/icons.svg#i-transport"/></svg>';
+    const inner = txt ? esc(txt) : '<img class="ico" src="img/ico/transport.svg" alt="">';
     return L.divIcon({ className: 'tm-veh', html: `<span style="--c:${esc(r.colour)}">${inner}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
   }
 
@@ -494,7 +494,7 @@
     });
     const far = list[0].d > 30000;
     const rough = !manualPos && userPos.acc > ROUGH_M
-      ? `<p class="alert alert-warn tm-rough"><svg class="ico ico-sm"><use href="img/icons.svg#i-locate"/></svg><span>Your device only gives an <b>approximate position (± ${km(userPos.acc)})</b>: computers have no GPS and guess from the Wi-Fi or internet connection. <b>Drag the blue dot</b> or <b>click the map</b> where you really are.</span></p>`
+      ? `<p class="alert alert-warn tm-rough"><img class="ico ico-sm" src="img/ico/locate.svg" alt=""><span>Your device only gives an <b>approximate position (± ${km(userPos.acc)})</b>: computers have no GPS and guess from the Wi-Fi or internet connection. <b>Drag the blue dot</b> or <b>click the map</b> where you really are.</span></p>`
       : manualPos ? `<p class="muted" style="font-size:13px;margin:0 0 6px">Position set by you. <button class="link-btn" type="button" data-locate>Use my location again</button></p>` : '';
     nearMsg(rough + (far ? `<p class="muted" style="font-size:13px;margin:0 0 6px">You seem far from the rail network.</p>` : '') + list.map((n, idx) => `
       <div class="list-row tm-near-row">

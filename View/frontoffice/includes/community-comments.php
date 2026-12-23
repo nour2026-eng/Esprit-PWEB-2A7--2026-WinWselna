@@ -13,12 +13,12 @@ $one = function (array $c, bool $reply) use ($viewerId, $postOwner, $staff): voi
     <span class="avatar cm-av av-<?= $uid % 6 ?>" translate="no"><?= e(CommunityPostModel::initials($c['full_name'])) ?></span>
     <div class="cm-c-main">
       <div class="cm-c-bubble">
-        <div class="cm-c-name"><b translate="no"><?= e($name) ?></b><?php if ($isStaff): ?><span class="cm-tag is-staff"><svg class="ico"><use href="img/icons.svg#i-check"/></svg>Municipality</span><?php elseif ($uid === $postOwner): ?><span class="cm-tag">Author</span><?php endif; ?></div>
+        <div class="cm-c-name"><b translate="no"><?= e($name) ?></b><?php if ($isStaff): ?><span class="cm-tag is-staff"><img class="ico" src="img/ico/check.svg" alt="">Municipality</span><?php elseif ($uid === $postOwner): ?><span class="cm-tag">Author</span><?php endif; ?></div>
         <?php foreach (preg_split('/\n+/', $c['content']) as $line): ?><p data-mt="<?= e($c['lang']) ?>" dir="auto"><?= e($line) ?></p><?php endforeach; ?>
       </div>
       <div class="cm-c-foot">
         <span><?= e(NewsFeedController::ago($c['created_at'])) ?></span>
-        <?php if ($c['status'] === 'PENDING'): ?><span class="cm-wait"><svg class="ico"><use href="img/icons.svg#i-clock"/></svg>Being checked, only you see it</span><?php elseif ($viewerId): ?><button type="button" data-cm-reply="<?= (int) $c['id'] ?>" data-name="<?= e($name) ?>">Reply</button><?php endif; ?>
+        <?php if ($c['status'] === 'PENDING'): ?><span class="cm-wait"><img class="ico" src="img/ico/clock.svg" alt="">Being checked, only you see it</span><?php elseif ($viewerId): ?><button type="button" data-cm-reply="<?= (int) $c['id'] ?>" data-name="<?= e($name) ?>">Reply</button><?php endif; ?>
         <?php if ($viewerId && ($staff || $uid === $viewerId || $postOwner === $viewerId)): ?><button type="button" data-cm-del="<?= (int) $c['id'] ?>">Delete</button><?php endif; ?>
         <span class="mt-note" data-mt-note hidden></span>
       </div>

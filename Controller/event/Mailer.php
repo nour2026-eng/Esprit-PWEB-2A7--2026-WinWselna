@@ -40,14 +40,14 @@ class Mailer
     public static function layout(string $title, string $bodyHtml, ?string $buttonText = null, ?string $buttonUrl = null): string
     {
         $button = $buttonText && $buttonUrl
-            ? '<p style="margin:26px 0 6px"><a href="' . htmlspecialchars($buttonUrl, ENT_QUOTES) . '" style="background:#E4572E;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">' . htmlspecialchars($buttonText) . '</a></p>'
+            ? '<p style="margin:26px 0 6px"><a href="' . htmlspecialchars($buttonUrl, ENT_QUOTES) . '" style="background:#E0001A;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">' . htmlspecialchars($buttonText) . '</a></p>'
             : '';
-        return '<!DOCTYPE html><html><body style="margin:0;background:#F4F1EA;font-family:Arial,Helvetica,sans-serif;color:#1B2B3A">'
+        return '<!DOCTYPE html><html><body style="margin:0;background:#FAF6F6;font-family:Arial,Helvetica,sans-serif;color:#1F1214">'
             . '<div style="max-width:560px;margin:0 auto;padding:24px">'
-            . '<div style="background:#0B2545;color:#fff;padding:18px 24px;border-radius:14px 14px 0 0;font-size:18px;font-weight:bold">' . APP_NAME . ' · Win Event</div>'
+            . '<div style="background:#B00014;color:#fff;padding:18px 24px;border-radius:14px 14px 0 0;font-size:18px;font-weight:bold">' . APP_NAME . ' · Win Event</div>'
             . '<div style="background:#fff;padding:26px 24px;border-radius:0 0 14px 14px;line-height:1.55">'
-            . '<h2 style="margin:0 0 12px;font-size:20px;color:#0B2545">' . htmlspecialchars($title) . '</h2>' . $bodyHtml . $button
-            . '</div><p style="font-size:12px;color:#8A97A8;text-align:center;margin-top:16px">You receive this mail because you have a citizen account on '
+            . '<h2 style="margin:0 0 12px;font-size:20px;color:#B00014">' . htmlspecialchars($title) . '</h2>' . $bodyHtml . $button
+            . '</div><p style="font-size:12px;color:#7A696C;text-align:center;margin-top:16px">You receive this mail because you have a citizen account on '
             . APP_NAME . '.</p></div></body></html>';
     }
 

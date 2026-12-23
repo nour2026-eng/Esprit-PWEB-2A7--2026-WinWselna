@@ -30,7 +30,7 @@ $page = 'events'; $title = 'Proposals';
         <h1>What should we organise?</h1>
         <p>Propose a meeting or a consultation for your neighbourhood and vote for the ideas of the others. With <?= PROPOSAL_VOTES ?> votes, the administration must answer.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/flag.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -41,7 +41,7 @@ $page = 'events'; $title = 'Proposals';
 
   <?php if ($canPropose): ?>
   <details class="card ev-propose" id="propose" <?= $errors || ($old['title'] ?? '') !== '' ? 'open' : '' ?>>
-    <summary><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-plus"/></svg></span><span class="grow"><b>Propose an event</b><small>A title, a place on the map and a date: it takes two minutes.</small></span><svg class="ico ev-propose-arrow"><use href="img/icons.svg#i-chevron"/></svg></summary>
+    <summary><span class="m-ico"><img class="ico" src="img/ico/plus.svg" alt=""></span><span class="grow"><b>Propose an event</b><small>A title, a place on the map and a date: it takes two minutes.</small></span><svg class="ico ev-propose-arrow"><use href="img/icons.svg#i-chevron"/></svg></summary>
     <form method="POST" action="<?= e(url('proposal_save')) ?>" data-validate data-server novalidate>
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <?php if (!empty($errors['form'])): ?><div class="alert alert-error"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><span><?= e($errors['form']) ?></span></div><?php endif; ?>
@@ -55,14 +55,14 @@ $page = 'events'; $title = 'Proposals';
       </div>
       <div class="flex wrap between">
         <label class="check"><input type="checkbox" name="is_outdoor" value="1" <?= !empty($old['is_outdoor']) ? 'checked' : '' ?>>It takes place outdoors</label>
-        <button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Publish my proposal</button>
+        <button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/send.svg" alt="">Publish my proposal</button>
       </div>
     </form>
   </details>
   <?php elseif ($isClient): ?>
-  <p class="card card-pad ev-note" id="propose"><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><span>You already have <?= ProposalController::MAX_OPEN ?> proposals open for votes: you can propose again when one of them is closed.</span></p>
+  <p class="card card-pad ev-note" id="propose"><img class="ico" src="img/ico/clock.svg" alt=""><span>You already have <?= ProposalController::MAX_OPEN ?> proposals open for votes: you can propose again when one of them is closed.</span></p>
   <?php elseif (!$user): ?>
-  <p class="card card-pad ev-note" id="propose"><svg class="ico"><use href="img/icons.svg#i-user"/></svg><span class="grow">Log in with your citizen account to propose an event and to vote.</span><a class="btn btn-primary btn-sm" href="<?= e(url('login')) ?>">Log in</a></p>
+  <p class="card card-pad ev-note" id="propose"><img class="ico" src="img/ico/user.svg" alt=""><span class="grow">Log in with your citizen account to propose an event and to vote.</span><a class="btn btn-primary btn-sm" href="<?= e(url('login')) ?>">Log in</a></p>
   <?php endif; ?>
 
   <?php if ($mine): ?>
@@ -70,7 +70,7 @@ $page = 'events'; $title = 'Proposals';
   <div class="card card-pad">
     <?php foreach ($mine as $p): [$badge, $label] = ProposalModel::STATUSES[$p->getStatus()]; ?>
     <div class="list-row m-event"<?= in_array($p->getStatus(), ['REFUSED', 'EXPIRED'], true) ? ' id="proposal-' . $p->getId() . '"' : '' ?>>
-      <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg></span>
+      <span class="m-ico"><img class="ico" src="img/ico/flag.svg" alt=""></span>
       <div class="grow"><h4 translate="no"><?= e($p->getTitle()) ?></h4>
         <small><?= $p->getVotes() ?> of <?= PROPOSAL_VOTES ?> votes<?= $p->getStatus() === 'VOTING' ? ' · ' . $p->daysLeft() . ' days left' : '' ?></small>
         <?php if ($p->getRefusalReason() !== ''): ?><small class="ev-reason">Reason: <bdi data-mt><?= e($p->getRefusalReason()) ?></bdi></small><?php endif; ?></div>
@@ -88,7 +88,7 @@ $page = 'events'; $title = 'Proposals';
       <noscript><button class="btn btn-navy btn-sm" type="submit">Filter</button></noscript></form>
   </div>
   <?php if (!$voting): ?>
-  <div class="empty"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg></div><h3>No proposal open for votes</h3><p>Be the first to propose an event here.</p></div>
+  <div class="empty"><div class="empty-ico"><img class="ico" src="img/ico/flag.svg" alt=""></div><h3>No proposal open for votes</h3><p>Be the first to propose an event here.</p></div>
   <?php else: ?>
   <div class="evp-grid">
     <?php foreach ($voting as $p): $own = $user && $p->getUserId() === $user->getId(); ?>
@@ -96,14 +96,14 @@ $page = 'events'; $title = 'Proposals';
       <div class="flex wrap" style="gap:6px"><span class="badge <?= $typeBadge[$p->getType()] ?>"><?= e(EventModel::TYPES[$p->getType()]) ?></span><span class="muted evp-days"><?= $p->daysLeft() ?> days left</span></div>
       <h3><bdi data-mt><?= e($p->getTitle()) ?></bdi></h3>
       <?php if ($p->getDescription() !== ''): ?><p class="evp-text"><bdi data-mt><?= e(mb_strimwidth($p->getDescription(), 0, 260, '…')) ?></bdi></p><?php endif; ?>
-      <div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><a href="https://www.openstreetmap.org/?mlat=<?= $p->getLatitude() ?>&amp;mlon=<?= $p->getLongitude() ?>#map=16/<?= $p->getLatitude() ?>/<?= $p->getLongitude() ?>" target="_blank" rel="noopener" translate="no"><?= e($p->getPlace()) ?></a></span><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e(date('d M Y', strtotime($p->getWantedDate()))) ?></span>
-        <span><svg class="ico"><use href="img/icons.svg#i-user"/></svg><i translate="no"><?= e(CommunityPostModel::publicName($p->getAuthorFullName())) ?></i></span></div>
+      <div class="meta"><span><img class="ico" src="img/ico/pin.svg" alt=""><a href="https://www.openstreetmap.org/?mlat=<?= $p->getLatitude() ?>&amp;mlon=<?= $p->getLongitude() ?>#map=16/<?= $p->getLatitude() ?>/<?= $p->getLongitude() ?>" target="_blank" rel="noopener" translate="no"><?= e($p->getPlace()) ?></a></span><span><img class="ico" src="img/ico/calendar.svg" alt=""><?= e(date('d M Y', strtotime($p->getWantedDate()))) ?></span>
+        <span><img class="ico" src="img/ico/user.svg" alt=""><i translate="no"><?= e(CommunityPostModel::publicName($p->getAuthorFullName())) ?></i></span></div>
       <div class="evp-vote">
         <div class="grow"><div class="cap"><span><b data-votes><?= $p->getVotes() ?></b> of <?= PROPOSAL_VOTES ?> votes</span></div><div class="progress" style="--teal:var(--c-event)"><i data-v="<?= $p->votePercent() ?>"></i></div></div>
         <?php if ($own): ?><span class="badge b-gray">Your proposal</span>
         <?php elseif ($isClient): ?>
         <form method="POST" action="<?= e(url('proposal_vote')) ?>" data-vote data-goal="<?= PROPOSAL_VOTES ?>"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>"><input type="hidden" name="on" value="<?= $p->hasMyVote() ? 0 : 1 ?>">
-          <button class="btn btn-sm evp-btn" type="submit" aria-pressed="<?= $p->hasMyVote() ? 'true' : 'false' ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-<?= $p->hasMyVote() ? 'check' : 'up' ?>"/></svg><span><?= $p->hasMyVote() ? 'Voted' : 'Vote' ?></span></button></form>
+          <button class="btn btn-sm evp-btn" type="submit" aria-pressed="<?= $p->hasMyVote() ? 'true' : 'false' ?>"><?= ico($p->hasMyVote() ? 'check' : 'up', 'ico ico-sm') ?><span><?= $p->hasMyVote() ? 'Voted' : 'Vote' ?></span></button></form>
         <?php elseif (!$user): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('login')) ?>">Log in to vote</a><?php endif; ?>
       </div>
     </article>
@@ -114,7 +114,7 @@ $page = 'events'; $title = 'Proposals';
   <?php if ($accepted): ?>
   <h2 class="ev-h2">They became events</h2>
   <div class="evp-done">
-    <?php foreach ($accepted as $p): ?><a class="card" href="<?= e(url('event', ['id' => $p->getEventId()])) ?>"><svg class="ico"><use href="img/icons.svg#i-check"/></svg><span><b><bdi data-mt><?= e($p->getTitle()) ?></bdi></b><small class="muted"><?= $p->getVotes() ?> votes · <i translate="no"><?= e($p->getGovernorate()) ?></i></small></span></a><?php endforeach; ?>
+    <?php foreach ($accepted as $p): ?><a class="card" href="<?= e(url('event', ['id' => $p->getEventId()])) ?>"><img class="ico" src="img/ico/check.svg" alt=""><span><b><bdi data-mt><?= e($p->getTitle()) ?></bdi></b><small class="muted"><?= $p->getVotes() ?> votes · <i translate="no"><?= e($p->getGovernorate()) ?></i></small></span></a><?php endforeach; ?>
   </div>
   <?php endif; ?>
 </section>

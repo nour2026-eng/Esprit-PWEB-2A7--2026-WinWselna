@@ -32,7 +32,7 @@ $page = 'events'; $title = $event->getTitle();
         <p><span class="badge <?= $typeBadge[$ev->getType()] ?? 'b-gray' ?>"><?= e(EventModel::TYPES[$ev->getType()] ?? $ev->getType()) ?></span>
           <?php if ($ev->isCanceled()): ?><span class="badge b-bad">Canceled</span><?php endif; ?></p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/event.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -72,12 +72,12 @@ $page = 'events'; $title = $event->getTitle();
       <!-- ===== My registration (data of my form) ===== -->
       <h3 style="font-size:18px;margin-top:24px">My registration</h3>
       <div class="list-row m-event">
-        <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-user"/></svg></span>
+        <span class="m-ico"><img class="ico" src="img/ico/user.svg" alt=""></span>
         <div class="grow"><h4><?= e($user->getFullName()) ?> <small class="muted">(you)</small></h4><small><?= e($myReg->getPhone()) ?><?= $myReg->needsAccess() ? ' · accessible access requested' : '' ?></small></div>
       </div>
       <?php foreach ($myReg->getGuests() as $g): ?>
       <div class="list-row m-event">
-        <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-users"/></svg></span>
+        <span class="m-ico"><img class="ico" src="img/ico/users.svg" alt=""></span>
         <div class="grow"><h4><?= e($g->getFullName()) ?> <small class="muted">(guest)</small></h4><small><?= e(implode(' · ', array_filter([$g->getEmail(), $g->getPhone()]))) ?: '—' ?></small></div>
       </div>
       <?php endforeach; ?>
@@ -96,19 +96,19 @@ $page = 'events'; $title = $event->getTitle();
             <p class="muted" style="font-size:13px;margin:6px 0 10px">Show this QR code at the entrance (on your phone or printed).</p>
           <?php endif; ?>
           <div class="ev-actions" style="margin:8px 0 0">
-            <a class="btn btn-primary btn-sm" href="<?= e(url('event_ticket', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Ticket (PDF)</a>
+            <a class="btn btn-primary btn-sm" href="<?= e(url('event_ticket', ['id' => $myReg->getId()])) ?>"><img class="ico ico-sm" src="img/ico/download.svg" alt="">Ticket (PDF)</a>
             <?php if (!$myReg->eventStarted()): ?>
-              <a class="btn btn-ghost btn-sm" href="<?= e(url('event_ics', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-calendar"/></svg>Add to my calendar</a>
+              <a class="btn btn-ghost btn-sm" href="<?= e(url('event_ics', ['id' => $myReg->getId()])) ?>"><img class="ico ico-sm" src="img/ico/calendar.svg" alt="">Add to my calendar</a>
               <a class="btn btn-ghost btn-sm" href="<?= e(IcsBuilder::googleLink($ev)) ?>" target="_blank" rel="noopener">Google Calendar</a>
             <?php endif; ?>
             <?php if ($myReg->canGetCertificate()): ?>
-              <a class="btn btn-teal btn-sm" href="<?= e(url('event_certificate', ['id' => $myReg->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-file"/></svg>Certificate of participation</a>
+              <a class="btn btn-teal btn-sm" href="<?= e(url('event_certificate', ['id' => $myReg->getId()])) ?>"><img class="ico ico-sm" src="img/ico/file.svg" alt="">Certificate of participation</a>
             <?php endif; ?>
           </div>
         </div>
       </div>
       <?php elseif ($myReg->getStatus() === 'WAITLIST'): ?>
-        <p class="muted" style="font-size:13.5px"><svg class="ico ico-sm"><use href="img/icons.svg#i-clock"/></svg> You are #<?= (int) $myReg->getWaitPosition() ?> on the waiting list. As soon as places are freed for your group, you are registered automatically and you receive your ticket by mail.</p>
+        <p class="muted" style="font-size:13.5px"><img class="ico ico-sm" src="img/ico/clock.svg" alt=""> You are #<?= (int) $myReg->getWaitPosition() ?> on the waiting list. As soon as places are freed for your group, you are registered automatically and you receive your ticket by mail.</p>
       <?php endif; ?>
       <?php endif; ?>
 
@@ -125,7 +125,7 @@ $page = 'events'; $title = $event->getTitle();
           <div class="field<?= $fe('invitee_email') ?>"><label>Their email <span class="req">*</span></label><input name="invitee_email" type="email" class="input" required maxlength="150" placeholder="name@example.tn" value="<?= e($old['invitee_email'] ?? '') ?>"><span class="err">Valid email required</span><?= $fm('invitee_email') ?></div>
           <div class="field<?= $fe('message') ?>"><label>Message</label><input name="message" class="input" data-max="300" placeholder="Optional — why should they come?" value="<?= e($old['message'] ?? '') ?>"><span class="err">At most 300 characters</span><?= $fm('message') ?></div>
         </div>
-        <button class="btn btn-teal btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Send the invitation</button>
+        <button class="btn btn-teal btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/send.svg" alt="">Send the invitation</button>
       </form>
       <?php if ($sent): ?>
         <ul class="sent-list">
@@ -140,9 +140,9 @@ $page = 'events'; $title = $event->getTitle();
 
     <aside class="card card-pad aside-sticky">
       <div class="ev-facts">
-        <div><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><span><b><?= e(date('l d F Y', $ts)) ?></b><br><?= e(date('H:i', $ts)) ?> – <?= e(date('H:i', $ev->endsAt())) ?> <span class="muted">(<?= $ev->durationLabel() ?>)</span></span></div>
-        <div><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><span><i translate="no" style="font-style:normal"><?= e($ev->getPlace()) ?><?= $ev->getGovernorate() !== '' ? '<br>' . e($ev->getGovernorate()) : '' ?></i><?php if ($ev->isOutdoor()): ?> · <span>outdoors</span><?php endif; ?></span></div>
-        <div><svg class="ico"><use href="img/icons.svg#i-users"/></svg><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places taken<?= $ev->getWaiting() ? ' · ' . $ev->getWaiting() . ' on the waiting list' : '' ?></span></div>
+        <div><img class="ico" src="img/ico/calendar.svg" alt=""><span><b><?= e(date('l d F Y', $ts)) ?></b><br><?= e(date('H:i', $ts)) ?> – <?= e(date('H:i', $ev->endsAt())) ?> <span class="muted">(<?= $ev->durationLabel() ?>)</span></span></div>
+        <div><img class="ico" src="img/ico/pin.svg" alt=""><span><i translate="no" style="font-style:normal"><?= e($ev->getPlace()) ?><?= $ev->getGovernorate() !== '' ? '<br>' . e($ev->getGovernorate()) : '' ?></i><?php if ($ev->isOutdoor()): ?> · <span>outdoors</span><?php endif; ?></span></div>
+        <div><img class="ico" src="img/ico/users.svg" alt=""><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places taken<?= $ev->getWaiting() ? ' · ' . $ev->getWaiting() . ' on the waiting list' : '' ?></span></div>
       </div>
       <div class="progress" style="--teal:var(--c-event);margin-top:14px"><i data-v="<?= $ev->fillRate() ?>" style="--v:<?= $ev->fillRate() ?>%"></i></div>
       <?php if ($ev->isOutdoor() && $ev->getWeather() && !$ev->isPast() && !$ev->isCanceled()): ?>

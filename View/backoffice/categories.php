@@ -34,8 +34,8 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '—';
       <p>Entity 1 of Win News · each article belongs to one category (category_id). A category that still classifies articles cannot be deleted.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_categories_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-crud-add="category-modal" data-title="Add a category"><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add a category</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_categories_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-crud-add="category-modal" data-title="Add a category"><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add a category</button>
     </div>
   </div>
 
@@ -43,11 +43,11 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '—';
     <!-- live search / filter / sort (common.js): no page reload -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_categories">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Name or description…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Name or description…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="usage" aria-label="Filter by usage"><option value="">All categories</option><?php foreach (CategoryController::USAGES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['usage'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="name"><?php foreach (CategoryController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_categories')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'name') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($categories) ?> categor<?= count($categories) === 1 ? 'y' : 'ies' ?></span>
       </div>
@@ -67,16 +67,16 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '—';
             <td data-v="<?= $c->getArticlesPublished() ?>"><span class="badge <?= $c->getArticlesPublished() ? 'b-ok' : 'b-gray' ?>"><?= $c->getArticlesPublished() ?> published</span></td>
             <td data-v="<?= e($c->getCreatedAt()) ?>"><?= e($fmtDate($c->getCreatedAt())) ?></td>
             <td><div class="row-actions">
-              <a class="act view" title="Articles of this category" href="<?= e(url('admin_articles', ['category' => $c->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-news"/></svg></a>
-              <button class="act edit" title="Edit" data-crud-edit="category-modal" data-title="Edit category #<?= $c->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <a class="act view" title="Articles of this category" href="<?= e(url('admin_articles', ['category' => $c->getId()])) ?>"><img class="ico ico-sm" src="img/ico/news.svg" alt=""></a>
+              <button class="act edit" title="Edit" data-crud-edit="category-modal" data-title="Edit category #<?= $c->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <?php if ($c->isDeletable()): ?>
               <form method="POST" action="<?= e(url('admin_category_delete')) ?>" data-confirm="The category &quot;<?= e($c->getName()) ?>&quot; will be permanently deleted. This cannot be undone." data-confirm-title="Delete this category?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $c->getId() ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
               <?php else: ?>
-              <button class="act del" type="button" disabled style="opacity:.35;cursor:not-allowed" title="Cannot be deleted: it still classifies <?= $n ?> article<?= $n === 1 ? '' : 's' ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+              <button class="act del" type="button" disabled style="opacity:.35;cursor:not-allowed" title="Cannot be deleted: it still classifies <?= $n ?> article<?= $n === 1 ? '' : 's' ?>"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               <?php endif; ?>
             </div></td>
           </tr>
@@ -107,7 +107,7 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '—';
         <div class="field<?= $fe('name') ?>"><label>Name <span class="req">*</span></label><input name="name" class="input" required data-min="3" data-max="60" maxlength="60" placeholder="e.g. Road works" value="<?= $o('name') ?>"><span class="err">3 to 60 characters</span><small class="muted">Must be unique (case is ignored).</small><?= $fm('name') ?></div>
         <div class="field<?= $fe('description') ?>"><label>Description</label><textarea name="description" class="textarea" rows="3" data-max="255" maxlength="255" placeholder="What kind of articles go in this category?"><?= $o('description') ?></textarea><span class="err">255 characters maximum</span><?= $fm('description') ?></div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

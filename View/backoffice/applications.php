@@ -35,7 +35,7 @@ $backOffer = (int) ($filters['offer_id'] ?: 0);
       <p>Entity 2 of Win Jobs · a client (user_id) applies to a job offer (job_offer_id) with a CV. Accept, refuse or set back to "Sent" if you made a mistake.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_applications_pdf', array_filter($filters, fn($v) => $v !== ''))) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
+      <a class="btn btn-ghost" href="<?= e(url('admin_applications_pdf', array_filter($filters, fn($v) => $v !== ''))) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
       <?php if ($offerTitle !== ''): ?><a class="btn btn-ghost" href="<?= e(url('admin_applications')) ?>">All applications</a><?php endif; ?>
     </div>
   </div>
@@ -50,12 +50,12 @@ $backOffer = (int) ($filters['offer_id'] ?: 0);
   <div class="panel" data-table>
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_applications">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Candidate name or email…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Candidate name or email…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="offer_id" aria-label="Filter by offer"><option value="">All offers</option><?php foreach ($offerOptions as $op): ?><option value="<?= (int) $op['id'] ?>" <?= $filters['offer_id'] === (string) $op['id'] ? 'selected' : '' ?>>#<?= (int) $op['id'] ?> · <?= e($op['title']) ?></option><?php endforeach; ?></select>
       <select class="select" name="status" aria-label="Filter by status"><option value="">All statuses</option><?php foreach (ApplicationModel::LABELS as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (ApplicationController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_applications')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($applications) ?> result<?= count($applications) === 1 ? '' : 's' ?></span>
       </div>
@@ -73,7 +73,7 @@ $backOffer = (int) ($filters['offer_id'] ?: 0);
             <td data-v="<?= e($st) ?>"><span class="badge <?= $a->getStatusBadge() ?>"><?= e($a->getStatusLabel()) ?></span></td>
             <td data-v="<?= e($a->getAppliedAt()) ?>"><?= e($fmtDate($a->getAppliedAt())) ?></td>
             <td class="no-dl"><div class="row-actions">
-              <a class="act view" href="<?= e(url('job_cv', ['id' => $a->getId()])) ?>" target="_blank" rel="noopener" title="View CV"><svg class="ico ico-sm"><use href="img/icons.svg#i-file"/></svg></a>
+              <a class="act view" href="<?= e(url('job_cv', ['id' => $a->getId()])) ?>" target="_blank" rel="noopener" title="View CV"><img class="ico ico-sm" src="img/ico/file.svg" alt=""></a>
               <?php
               // SENT → accept / refuse · OK / REFUSED → back to "Sent" (admin mistake)
               $moves = $st === 'SENT'
@@ -86,14 +86,14 @@ $backOffer = (int) ($filters['offer_id'] ?: 0);
                 <input type="hidden" name="id" value="<?= $a->getId() ?>">
                 <input type="hidden" name="status" value="<?= $to ?>">
                 <input type="hidden" name="back_offer" value="<?= $backOffer ?>">
-                <button class="act <?= $cls ?>" type="submit" title="<?= e($label) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-<?= $ico ?>"/></svg></button>
+                <button class="act <?= $cls ?>" type="submit" title="<?= e($label) ?>"><?= ico($ico, 'ico ico-sm') ?></button>
               </form>
               <?php endforeach; ?>
               <form method="POST" action="<?= e(url('admin_application_delete')) ?>" data-confirm="The application of <?= e($who) ?> and the CV file will be permanently deleted." data-confirm-title="Delete this application?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $a->getId() ?>">
                 <input type="hidden" name="back_offer" value="<?= $backOffer ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>

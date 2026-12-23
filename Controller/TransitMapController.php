@@ -59,7 +59,7 @@ class TransitMapController extends AuthController
     private const COLOURS = [
         'metro:1' => '#2F6FDB', 'metro:2' => '#E8590C', 'metro:3' => '#2F9E44', 'metro:4' => '#7B5CFF',
         'metro:5' => '#D99A00', 'metro:6' => '#C2255C', 'tgm' => '#0F9488', 'rfr:D' => '#0B7285', 'rfr:E' => '#5C940D',
-        'suburb' => '#13315C', 'mainline' => '#0B2545',
+        'suburb' => '#A0522D', 'mainline' => '#6B4423',
     ];
     /** Operator of the Algerian railways (SNTF): its routes near the border are inside the bounding box */
     private const FOREIGN_OPERATORS = ['الشركة الوطنية للنقل بالسكك الحديدية', 'SNTF'];
@@ -379,7 +379,7 @@ class TransitMapController extends AuthController
                 'name'   => self::nameOf($t),
                 'from'   => $stations[$routeStops[0]['s']]['name'],
                 'to'     => $stations[end($routeStops)['s']]['name'],
-                'colour' => self::COLOURS[$key] ?? (self::COLOURS[$mode] ?? '#0B2545'),
+                'colour' => self::COLOURS[$key] ?? (self::COLOURS[$mode] ?? '#6B4423'),
                 'length' => (int) round(end($simpleCum)),
                 'path'   => array_map(fn($p) => [round($p[0], 5), round($p[1], 5)], $simple),
                 'stops'  => $routeStops,

@@ -18,24 +18,25 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
 
 <main class="auth">
   <div class="auth-art">
-    <a href="<?= e(url('home')) ?>" class="brand" style="color:#fff"><img src="img/logo-white.svg" alt=""><b>WIN WSELNA<i>?</i></b></a>
+    <a href="<?= e(url('home')) ?>" class="brand"><span class="logo-disc"><img src="img/logo.svg" alt=""></span><b>WIN WSELNA<i>?</i></b></a>
     <div>
       <p class="ar">الدولة في جيبك</p>
       <h2>One account,<br>six public services.</h2>
-      <ul style="list-style:none;padding:0;margin:18px 0 0;display:flex;flex-direction:column;gap:10px;color:#C9D4E3">
-        <li class="flex"><svg class="ico" style="color:var(--teal)"><use href="img/icons.svg#i-check"/></svg>Submit and track reclamations, buy transport tickets</li>
-        <li class="flex"><svg class="ico" style="color:var(--teal)"><use href="img/icons.svg#i-check"/></svg>Follow projects and register for consultations</li>
-        <li class="flex"><svg class="ico" style="color:var(--teal)"><use href="img/icons.svg#i-check"/></svg>Apply to jobs created near you</li>
+      <ul style="list-style:none;padding:0;margin:18px 0 0;display:flex;flex-direction:column;gap:10px;color:var(--body)">
+        <li class="flex"><img class="ico" src="img/ico/check.svg" alt="">Submit and track reclamations, buy transport tickets</li>
+        <li class="flex"><img class="ico" src="img/ico/check.svg" alt="">Follow projects and register for consultations</li>
+        <li class="flex"><img class="ico" src="img/ico/check.svg" alt="">Apply to jobs created near you</li>
       </ul>
     </div>
-    <small style="color:#8DA0B9">Your password is stored as an irreversible hash (bcrypt), never in clear text.</small>
+    <small style="color:var(--body)">Your password is stored as an irreversible hash (bcrypt), never in clear text.</small>
   </div>
   <div class="auth-form">
+    <?php require __DIR__ . '/includes/theme-toggle.php'; ?>
     <form method="POST" action="<?= e(url('register')) ?>" data-validate data-server novalidate>
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <span class="kicker">Create an account</span>
       <h1>Join Win Wselna?</h1>
-      <p class="muted">Already registered? <a href="<?= e(url('login')) ?>" style="color:var(--red);font-weight:700">Log in</a></p>
+      <p class="muted">Already registered? <a href="<?= e(url('login')) ?>" style="color:var(--flag-t);font-weight:700">Log in</a></p>
 
       <?php if ($errors): ?>
         <div class="alert alert-error" role="alert"><svg class="ico"><use href="img/icons.svg#i-close"/></svg><div>Please fix the following:<ul><?php foreach ($errors as $msg): ?><li><?= e($msg) ?></li><?php endforeach; ?></ul></div></div>

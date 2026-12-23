@@ -18,7 +18,7 @@ $hlMeta = function (HeadlineModel $h) use ($here): string {
     $out = '<div class="hl-meta"><b translate="no">' . e($h->getSourceName()) . '</b><span>' . e($h->getAge()) . '</span>';
     if ($h->getLang() !== $here) {                          // the article itself is in another language: Google can open it translated
         $out .= '<a class="hl-gt" target="_blank" rel="noopener noreferrer" title="Open the full article translated by Google" href="'
-              . e('https://translate.google.com/translate?' . http_build_query(['sl' => $h->getLang(), 'tl' => $here, 'u' => $h->getUrl()])) . '"><svg class="ico"><use href="img/icons.svg#i-globe"/></svg>Read it translated</a>';
+              . e('https://translate.google.com/translate?' . http_build_query(['sl' => $h->getLang(), 'tl' => $here, 'u' => $h->getUrl()])) . '"><img class="ico" src="img/ico/globe.svg" alt="">Read it translated</a>';
     }
     return $out . '</div><div class="mt-note" data-mt-note hidden></div>';
 };
@@ -39,12 +39,12 @@ $modeUrl = function (string $mode) use ($f, $scope): string {
     <a href="<?= e($modeUrl('all')) ?>" class="<?= $f['mode'] === 'all' ? 'active' : '' ?>"<?= $f['mode'] === 'all' ? ' aria-current="true"' : '' ?>>All, translated</a>
   </div>
   <?php elseif ($items): ?>
-  <span class="hl-allnote"><svg class="ico ico-sm"><use href="img/icons.svg#i-globe"/></svg>Tunisian newspapers write in Arabic and French: titles are translated for you</span>
+  <span class="hl-allnote"><img class="ico ico-sm" src="img/ico/globe.svg" alt="">Tunisian newspapers write in Arabic and French: titles are translated for you</span>
   <?php endif; ?>
 </div>
 
 <?php if (!$items): ?>
-  <div class="empty m-news"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></div><h3>The newspapers do not answer right now</h3><p>Headlines come back by themselves as soon as the connection does. Reload the page in a few minutes.</p></div>
+  <div class="empty m-news"><div class="empty-ico"><img class="ico" src="img/ico/news.svg" alt=""></div><h3>The newspapers do not answer right now</h3><p>Headlines come back by themselves as soon as the connection does. Reload the page in a few minutes.</p></div>
 <?php return; endif; ?>
 
 <?php $lead = $items[0]; $side = array_slice($items, 1, 5); $more = array_slice($items, 6); ?>

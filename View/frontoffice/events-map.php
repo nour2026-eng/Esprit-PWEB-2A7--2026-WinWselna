@@ -28,7 +28,7 @@ $page = 'events'; $title = 'Events map';
         <h1>What is happening near you?</h1>
         <p>Every upcoming consultation, meeting and opening, on the map. Share your position or choose a governorate to see the closest ones first.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-map"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/map.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -38,7 +38,7 @@ $page = 'events'; $title = 'Events map';
   <?php require __DIR__ . '/includes/flash.php'; ?>
 
   <div class="evm-tools" data-evm-tools>
-    <button class="btn btn-primary" type="button" data-near><svg class="ico ico-sm"><use href="img/icons.svg#i-locate"/></svg>Near me</button>
+    <button class="btn btn-primary" type="button" data-near><img class="ico ico-sm" src="img/ico/locate.svg" alt="">Near me</button>
     <select class="select" data-gov aria-label="Governorate">
       <option value="">All governorates</option>
       <?php foreach (Geo::CENTRES as $g => [$lat, $lon]): ?><option value="<?= e($g) ?>" data-lat="<?= $lat ?>" data-lon="<?= $lon ?>"><?= e($g) ?></option><?php endforeach; ?>
@@ -71,10 +71,10 @@ $page = 'events'; $title = 'Events map';
           <p class="evm-left"><?= $ev->isFull() ? 'Full, waiting list' : $ev->placesLeft() . ' places left' ?></p>
           <?php require __DIR__ . '/event-action.php'; ?>
         </div>
-        <button class="act evm-go" type="button" data-show title="Show on the map" aria-label="Show on the map"><svg class="ico ico-sm"><use href="img/icons.svg#i-pin"/></svg></button>
+        <button class="act evm-go" type="button" data-show title="Show on the map" aria-label="Show on the map"><img class="ico ico-sm" src="img/ico/pin.svg" alt=""></button>
       </article>
       <?php endforeach; ?>
-      <div class="empty" data-evm-empty <?= $events ? 'hidden' : '' ?>><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-map"/></svg></div>
+      <div class="empty" data-evm-empty <?= $events ? 'hidden' : '' ?>><div class="empty-ico"><img class="ico" src="img/ico/map.svg" alt=""></div>
         <h3><?= $events ? 'No event in this area' : 'No event scheduled yet' ?></h3>
         <p>Try a bigger distance, or propose an event for your neighbourhood.</p>
         <a class="btn btn-primary btn-sm" href="<?= e(url('proposals')) ?>#propose">Propose an event</a></div>

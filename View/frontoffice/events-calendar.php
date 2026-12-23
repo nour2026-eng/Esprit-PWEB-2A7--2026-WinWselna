@@ -26,7 +26,7 @@ $page = 'events'; $title = 'Events calendar';
         <h1>Which day suits you?</h1>
         <p>All the scheduled events, by month or by week. Those you are registered to are highlighted; click an event to open its page.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/calendar.svg" alt=""></span>
     </div>
   </div>
 </section>

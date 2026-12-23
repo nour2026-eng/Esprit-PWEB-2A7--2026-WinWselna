@@ -29,10 +29,10 @@ $page = 'participations'; $title = 'Participations';
       <p>Entity 2 of Win Event · a client (user_id) registered to an event (event_id) — JOIN ON participations.event_id. Admins confirm attendance.</p>
     </div>
     <div class="flex">
-      <a class="btn btn-ghost" href="<?= e(url('admin_events')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-event"/></svg>Events</a>
+      <a class="btn btn-ghost" href="<?= e(url('admin_events')) ?>"><img class="ico ico-sm" src="img/ico/event.svg" alt="">Events</a>
       <?php if ($selected): ?>
-        <a class="btn btn-ghost" href="<?= e(url('admin_checkin', ['event' => $selected->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-qr"/></svg>Check-in (scan)</a>
-        <a class="btn btn-primary" href="<?= e(url('admin_participations_export', ['event' => $selected->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export sign-in sheet (CSV)</a>
+        <a class="btn btn-ghost" href="<?= e(url('admin_checkin', ['event' => $selected->getId()])) ?>"><img class="ico ico-sm" src="img/ico/qr.svg" alt="">Check-in (scan)</a>
+        <a class="btn btn-primary" href="<?= e(url('admin_participations_export', ['event' => $selected->getId()])) ?>"><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export sign-in sheet (CSV)</a>
       <?php endif; ?>
     </div>
   </div>
@@ -60,11 +60,11 @@ $page = 'participations'; $title = 'Participations';
   <div class="panel" data-table>
     <form class="table-tools" method="GET" action="<?= e(BASE_URL) ?>index.php">
       <input type="hidden" name="action" value="admin_participations">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Citizen name or email…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Citizen name or email…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <div class="flex">
         <select class="select" name="event" aria-label="Event"><option value="">All events</option><?php foreach ($events as $ev): ?><option value="<?= $ev->getId() ?>" <?= $filters['event_id'] === $ev->getId() ? 'selected' : '' ?>><?= e(date('d/m/Y', strtotime($ev->getEventDate()))) ?> · <?= e(mb_strimwidth($ev->getTitle(), 0, 40, '…')) ?></option><?php endforeach; ?></select>
         <select class="select" name="status" aria-label="Status"><option value="">All statuses</option><?php foreach (ParticipationModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Filter</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Filter</button>
         <?php if ($filtered): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('admin_participations')) ?>">Reset</a><?php endif; ?>
       </div>
     </form>
@@ -97,7 +97,7 @@ $page = 'participations'; $title = 'Participations';
                 <?php if ($p->isAttended()): ?>
                   <button class="btn btn-ghost btn-sm" type="submit">Mark absent</button>
                 <?php else: ?>
-                  <button class="btn btn-teal btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Present</button>
+                  <button class="btn btn-teal btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Present</button>
                 <?php endif; ?>
               </form>
               <?php else: ?>

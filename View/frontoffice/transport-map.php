@@ -28,7 +28,7 @@ $page = 'transport'; $title = 'Live map · Win Transport';
         <h1>Where's my metro?</h1>
         <p>Metro, TGM and train stations of Tunisia, the vehicles on their way with their speed, and the stations closest to you.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-map"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/map.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -48,11 +48,11 @@ $page = 'transport'; $title = 'Live map · Win Transport';
       <button class="chip active" type="button" data-mode="metro" aria-pressed="true"><span class="tm-dot" style="--c:#2F6FDB"></span>Metro</button>
       <button class="chip active" type="button" data-mode="tgm" aria-pressed="true"><span class="tm-dot" style="--c:#0F9488"></span>TGM</button>
       <button class="chip active" type="button" data-mode="rfr" aria-pressed="true"><span class="tm-dot" style="--c:#0B7285"></span>RFR</button>
-      <button class="chip active" type="button" data-mode="train" aria-pressed="true"><span class="tm-dot" style="--c:#0B2545"></span>Trains</button>
+      <button class="chip active" type="button" data-mode="train" aria-pressed="true"><span class="tm-dot" style="--c:#6B4423"></span>Trains</button>
     </div>
     <div class="flex wrap" style="gap:12px">
-      <span class="muted tm-clock"><svg class="ico ico-sm"><use href="img/icons.svg#i-clock"/></svg><span data-clock>--:--</span> Tunis time</span>
-      <button class="btn btn-module btn-sm" type="button" data-locate><svg class="ico ico-sm"><use href="img/icons.svg#i-locate"/></svg>Locate me</button>
+      <span class="muted tm-clock"><img class="ico ico-sm" src="img/ico/clock.svg" alt=""><span data-clock>--:--</span> Tunis time</span>
+      <button class="btn btn-module btn-sm" type="button" data-locate><img class="ico ico-sm" src="img/ico/locate.svg" alt="">Locate me</button>
     </div>
   </div>
 
@@ -61,14 +61,14 @@ $page = 'transport'; $title = 'Live map · Win Transport';
       <div class="card tm-map-card">
         <div class="tm-map" id="transit-map" role="application" aria-label="Map of the stations and vehicles"></div>
         <div class="empty tm-map-state" data-map-state>
-          <div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-map"/></svg></div>
+          <div class="empty-ico"><img class="ico" src="img/ico/map.svg" alt=""></div>
           <h3>Loading the map…</h3>
           <p>Stations, lines and vehicles are on their way.</p>
         </div>
         <div class="tm-legend" data-legend aria-label="Lines"></div>
       </div>
       <p class="muted tm-note">
-        <svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg>
+        <img class="ico ico-sm" src="img/ico/eye.svg" alt="">
         <span>Stations and lines: © OpenStreetMap contributors. Vehicle positions, speeds and arrival times are <b>estimated</b>
         from the timetable of each line (frequency and status set by the municipality); Transtu and SNCFT publish no live position.</span>
       </p>
@@ -80,7 +80,7 @@ $page = 'transport'; $title = 'Live map · Win Transport';
         <div class="flex between" style="margin-bottom:8px"><h3 style="font-size:17px;margin:0">Near you</h3><span class="badge b-module" data-near-badge hidden>GPS</span></div>
         <div data-near>
           <p class="muted" style="font-size:13.5px;margin:0 0 12px">Allow your location to highlight the stations closest to you on the map.</p>
-          <button class="btn btn-ghost btn-sm" type="button" data-locate><svg class="ico ico-sm"><use href="img/icons.svg#i-locate"/></svg>Use my location</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-locate><img class="ico ico-sm" src="img/ico/locate.svg" alt="">Use my location</button>
         </div>
       </div>
 

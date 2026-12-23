@@ -8,7 +8,7 @@ $cmHidden = fn(int $id, string $d) => '<input type="hidden" name="csrf_token" va
 ?>
 <div class="cmq">
   <?php if (!$communityQueue['posts'] && !$communityQueue['comments']): ?>
-    <div class="sos-calm"><svg class="ico"><use href="img/icons.svg#i-check"/></svg><span>Nothing to review: every community post has its answer.</span></div>
+    <div class="sos-calm"><img class="ico" src="img/ico/check.svg" alt=""><span>Nothing to review: every community post has its answer.</span></div>
   <?php endif; ?>
   <?php foreach ($communityQueue['posts'] as $p): ?>
   <article class="cmq-item t-<?= strtolower($p->getTopic()) ?>" id="post-<?= $p->getId() ?>" data-mt-scope>
@@ -17,7 +17,7 @@ $cmHidden = fn(int $id, string $d) => '<input type="hidden" name="csrf_token" va
     <?php if ($p->getImage()): ?><a href="<?= e(url('community_photo', ['id' => $p->getId()])) ?>" target="_blank" rel="noopener"><img src="<?= e(url('community_photo', ['id' => $p->getId()])) ?>" alt="Photo of the post"></a><?php endif; ?>
     <div class="mt-note" data-mt-note hidden></div>
     <div class="cmq-actions">
-      <form method="POST" action="<?= e($cmAction) ?>"><?= $cmHidden($p->getId(), 'approve') ?><button class="btn btn-teal btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Approve and publish</button></form>
+      <form method="POST" action="<?= e($cmAction) ?>"><?= $cmHidden($p->getId(), 'approve') ?><button class="btn btn-teal btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Approve and publish</button></form>
       <details>
         <summary class="btn btn-ghost btn-sm"><svg class="ico ico-sm"><use href="img/icons.svg#i-close"/></svg>Refuse</summary>
         <form method="POST" action="<?= e($cmAction) ?>" data-validate data-server novalidate><?= $cmHidden($p->getId(), 'reject') ?>

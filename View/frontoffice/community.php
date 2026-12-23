@@ -49,7 +49,7 @@ $topicIcon = ['NEIGHBOURHOOD' => '🏡', 'IDEA' => '💡', 'QUESTION' => '❓', 
         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
         <input type="hidden" name="MAX_FILE_SIZE" value="<?= (int) PHOTO_MAX_BYTES ?>">
         <div class="cm-write-top">
-          <?= avatar($user->getId(), $user->getImage(), $user->getInitials(), 'width:46px;height:46px;background:linear-gradient(135deg,var(--navy),var(--teal))') ?>
+          <?= avatar($user->getId(), $user->getImage(), $user->getInitials(), 'width:46px;height:46px;background:linear-gradient(135deg,var(--flag),var(--flag-deep))') ?>
           <div class="field<?= $fe('content') ?>">
             <label class="sr-only" for="cm-content">Your post</label>
             <textarea id="cm-content" name="content" class="textarea" dir="auto" required data-min="<?= CommunityController::POST_MIN ?>" data-max="<?= CommunityController::POST_MAX ?>" maxlength="<?= CommunityController::POST_MAX ?>" placeholder="What is happening around you?" data-cm-count="cm-left"><?= e($old['content'] ?? '') ?></textarea>
@@ -66,9 +66,9 @@ $topicIcon = ['NEIGHBOURHOOD' => '🏡', 'IDEA' => '💡', 'QUESTION' => '❓', 
         <div class="cm-preview" data-cm-preview hidden><img alt="Your photo"><button type="button" class="btn btn-light btn-icon" data-cm-nophoto title="Remove the photo"><svg class="ico ico-sm"><use href="img/icons.svg#i-close"/></svg></button></div>
         <?= $fm('photo') ?>
         <div class="cm-write-foot">
-          <label class="btn btn-ghost btn-sm"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="sr-only" data-cm-photo><svg class="ico ico-sm"><use href="img/icons.svg#i-upload"/></svg>Add a photo</label>
+          <label class="btn btn-ghost btn-sm"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="sr-only" data-cm-photo><img class="ico ico-sm" src="img/ico/upload.svg" alt="">Add a photo</label>
           <small class="muted" id="cm-left" translate="no"></small>
-          <button class="btn btn-primary" type="submit">Send for approval<svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg></button>
+          <button class="btn btn-primary" type="submit">Send for approval<img class="ico ico-sm" src="img/ico/send.svg" alt=""></button>
         </div>
       </form>
       <?php elseif (!$user): ?>
@@ -88,7 +88,7 @@ $topicIcon = ['NEIGHBOURHOOD' => '🏡', 'IDEA' => '💡', 'QUESTION' => '❓', 
       <?php endif; ?>
 
       <?php if (!$posts): ?>
-        <div class="empty"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-chat"/></svg></div><h3>No post here yet</h3><p>Be the first to write: a photo of your street, a question, a thank-you to a neighbour.</p></div>
+        <div class="empty"><div class="empty-ico"><img class="ico" src="img/ico/chat.svg" alt=""></div><h3>No post here yet</h3><p>Be the first to write: a photo of your street, a question, a thank-you to a neighbour.</p></div>
       <?php endif; ?>
       <div class="cm-feed" data-cm-feed>
       <?php foreach ($posts as $p): $postOwner = $p->getUserId(); $postId = $p->getId(); $thread = $comments[$postId] ?? []; $n = $p->getCommentsCount();
@@ -111,10 +111,10 @@ $topicIcon = ['NEIGHBOURHOOD' => '🏡', 'IDEA' => '💡', 'QUESTION' => '❓', 
               <?php endforeach; ?>
               <span class="cm-total" data-cm-total translate="no"<?= $p->getReactionsTotal() ? '' : ' hidden' ?>><?= $p->getReactionsTotal() ?></span>
             </div>
-            <button type="button" class="cm-act" data-cm-focus><svg class="ico ico-sm"><use href="img/icons.svg#i-chat"/></svg><span>Comments</span> <b data-cm-n translate="no"><?= $n ?></b></button>
-            <button type="button" class="cm-act" data-cm-share="<?= e(absoluteUrl('community', ['post' => $postId])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg><span>Share</span></button>
+            <button type="button" class="cm-act" data-cm-focus><img class="ico ico-sm" src="img/ico/chat.svg" alt=""><span>Comments</span> <b data-cm-n translate="no"><?= $n ?></b></button>
+            <button type="button" class="cm-act" data-cm-share="<?= e(absoluteUrl('community', ['post' => $postId])) ?>"><img class="ico ico-sm" src="img/ico/send.svg" alt=""><span>Share</span></button>
             <?php if ($viewerId === $postOwner || AuthController::isStaff()): ?>
-            <form method="POST" action="<?= e(url('community_delete')) ?>" data-confirm="The post, its photo and its comments will be deleted for everyone." data-confirm-title="Delete this post?" data-confirm-ok="Yes, delete"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $postId ?>"><button class="cm-act is-del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button></form>
+            <form method="POST" action="<?= e(url('community_delete')) ?>" data-confirm="The post, its photo and its comments will be deleted for everyone." data-confirm-title="Delete this post?" data-confirm-ok="Yes, delete"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $postId ?>"><button class="cm-act is-del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button></form>
             <?php endif; ?>
           </div>
           <div class="cm-comments">
@@ -126,7 +126,7 @@ $topicIcon = ['NEIGHBOURHOOD' => '🏡', 'IDEA' => '💡', 'QUESTION' => '❓', 
               <div class="cm-form-box">
                 <div class="cm-replying" data-cm-replying hidden><span>Replying to <b data-name translate="no"></b></span><button type="button" data-cm-unreply aria-label="Cancel the reply"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
                 <textarea name="content" rows="1" maxlength="<?= CommunityController::COMMENT_MAX ?>" dir="auto" placeholder="Write a comment…" aria-label="Write a comment"></textarea>
-                <button type="submit" aria-label="Send the comment"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg></button>
+                <button type="submit" aria-label="Send the comment"><img class="ico ico-sm" src="img/ico/send.svg" alt=""></button>
               </div>
               <p class="cm-form-err" role="alert" data-cm-err hidden></p>
             </form>

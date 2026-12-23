@@ -7,7 +7,7 @@
 <body class="front">
 <main class="container" style="min-height:100vh;display:grid;place-items:center">
   <div class="empty" style="max-width:520px;border-style:solid">
-    <div class="empty-ico" style="--m:var(--red)"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></div>
+    <div class="empty-ico" style="--m:var(--flag)"><img class="ico" src="img/ico/shield.svg" alt=""></div>
     <span class="kicker">Error 403</span>
     <h3 style="font-size:26px;margin-top:6px">Access denied</h3>
     <p>Your account does not have the permissions required to open this page.</p>

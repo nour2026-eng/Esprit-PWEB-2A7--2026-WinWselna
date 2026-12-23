@@ -3,7 +3,7 @@
 $flashMsg = flash();
 if ($flashMsg): ?>
 <div class="alert alert-<?= $flashMsg['type'] === 'success' ? 'success' : 'error' ?>" role="status">
-  <svg class="ico"><use href="img/icons.svg#i-<?= $flashMsg['type'] === 'success' ? 'check' : 'close' ?>"/></svg>
+  <?= ico($flashMsg['type'] === 'success' ? 'check' : 'close', 'ico') ?>
   <span><?= e($flashMsg['message']) ?></span>
 </div>
 <?php endif; ?>

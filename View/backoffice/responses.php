@@ -37,9 +37,9 @@ $canAnswerFocus = $focus && $focus->getStatus() !== 'DONE';
       <p>Entity 2 of Win Safe · each response belongs to one reclamation (reclamation_id) and is written by an agent or an administrator (agent_id).</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_responses_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
+      <a class="btn btn-ghost" href="<?= e(url('admin_responses_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
       <?php if (!$focus || $canAnswerFocus): ?>
-      <button class="btn btn-primary" data-crud-add="response-modal" data-title="Answer a reclamation"><svg class="ico ico-sm"><use href="img/icons.svg#i-reply"/></svg>Answer a reclamation</button>
+      <button class="btn btn-primary" data-crud-add="response-modal" data-title="Answer a reclamation"><img class="ico ico-sm" src="img/ico/reply.svg" alt="">Answer a reclamation</button>
       <?php endif; ?>
     </div>
   </div>
@@ -49,7 +49,7 @@ $canAnswerFocus = $focus && $focus->getStatus() !== 'DONE';
   <?php elseif ($focus): ?>
   <!-- the reclamation being answered (master of the join) -->
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-safe"/></svg>#<?= $focus->getId() ?> · <?= e($focus->getLocation()) ?></h3>
+    <div class="panel-head"><h3><img class="ico" src="img/ico/safe.svg" alt="">#<?= $focus->getId() ?> · <?= e($focus->getLocation()) ?></h3>
       <div class="flex wrap" style="gap:6px"><span class="badge <?= ReclamationModel::TYPE_BADGES[$focus->getType()] ?? 'b-gray' ?>"><?= e($focus->getTypeLabel()) ?></span><span class="badge <?= ReclamationModel::STATUS_BADGES[$focus->getStatus()] ?? 'b-gray' ?>"><?= e($focus->getStatusLabel()) ?></span></div></div>
     <div class="panel-body" style="display:grid;grid-template-columns:<?= $focus->hasPhoto() ? '220px 1fr' : '1fr' ?>;gap:18px">
       <?php if ($focus->hasPhoto()): ?><a href="<?= e(url('reclamation_photo', ['id' => $focus->getId()])) ?>" target="_blank" rel="noopener"><img src="<?= e(url('reclamation_photo', ['id' => $focus->getId()])) ?>" alt="Photo of the reclamation" style="width:100%;border-radius:12px;display:block;object-fit:cover;max-height:170px"></a><?php endif; ?>
@@ -70,12 +70,12 @@ $canAnswerFocus = $focus && $focus->getStatus() !== 'DONE';
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_responses">
       <?php if ($filters['reclamation'] !== ''): ?><input type="hidden" name="reclamation" value="<?= e($filters['reclamation']) ?>"><?php endif; ?>
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Message, author, citizen, location…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Message, author, citizen, location…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="status" aria-label="Filter by reclamation status"><option value="">Any reclamation status</option><?php foreach (ReclamationModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
       <select class="select" name="author" aria-label="Filter by author"><option value="">All authors</option><?php foreach ($authorOptions as $a): ?><option value="<?= (int) $a['id'] ?>" <?= $filters['author'] === (string) $a['id'] ? 'selected' : '' ?>><?= e($a['full_name']) ?> (<?= e(strtolower($a['role'])) ?>)</option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (ResponseController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_responses', $filters['reclamation'] !== '' ? ['reclamation' => $filters['reclamation']] : [])) ?>" data-reset<?= ($filters['q'] !== '' || $filters['status'] !== '' || $filters['author'] !== '' || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <?php if ($focus): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('admin_responses')) ?>">All responses</a><?php endif; ?>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($responses) ?> response<?= count($responses) === 1 ? '' : 's' ?></span>
@@ -96,13 +96,13 @@ $canAnswerFocus = $focus && $focus->getStatus() !== 'DONE';
             <td data-v="<?= e($s->getCreatedAt()) ?>"><?= e($fmtDate($s->getCreatedAt())) ?></td>
             <td><div class="row-actions">
               <?php if ($s->isEditable()): ?>
-              <button class="act edit" title="Edit the message" data-crud-edit="response-modal" data-title="Edit response #<?= $s->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <button class="act edit" title="Edit the message" data-crud-edit="response-modal" data-title="Edit response #<?= $s->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <?php endif; ?>
               <form method="POST" action="<?= e(url('admin_response_delete')) ?>" data-confirm="<?= e($msg) ?>" data-confirm-title="Delete this response?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $s->getId() ?>">
                 <input type="hidden" name="back_reclamation" value="<?= e($filters['reclamation']) ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>
@@ -135,7 +135,7 @@ $canAnswerFocus = $focus && $focus->getStatus() !== 'DONE';
         <div class="field<?= $fe('status') ?>" data-create-only><label>New status of the reclamation <span class="req">*</span></label><select name="status" class="select" <?= $editing ? '' : 'required' ?> data-default="ONGOING"><?php foreach (ResponseController::NEXT_STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= ($old['status'] ?? 'ONGOING') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select><span class="err">Choose the new status</span><?= $fm('status') ?></div>
         <div class="field<?= $fe('message') ?>"><label>Message to the citizen <span class="req">*</span></label><textarea name="message" class="textarea" rows="5" required data-min="<?= ResponseController::MSG_MIN ?>" data-max="<?= ResponseController::MSG_MAX ?>" maxlength="<?= ResponseController::MSG_MAX ?>"><?= $o('message') ?></textarea><span class="err"><?= ResponseController::MSG_MIN ?> to <?= ResponseController::MSG_MAX ?> characters</span><?= $fm('message') ?></div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/send.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

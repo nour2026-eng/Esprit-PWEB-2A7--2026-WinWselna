@@ -12,7 +12,7 @@
           data-read-url="<?= e(url('sos_notifications_read')) ?>"
           data-panel-url="<?= e(url('sos_panel')) ?>"
           data-csrf="<?= e($_SESSION['csrf_token'] ?? '') ?>">
-    <svg class="ico<?= str_contains($sosBellClass, 'btn-sm') ? ' ico-sm' : '' ?>"><use href="img/icons.svg#i-bell"/></svg>
+    <?= ico('bell', str_contains($sosBellClass, 'btn-sm') ? 'ico ico-sm' : 'ico') ?>
     <span class="sos-bell-count" data-sos-count hidden>0</span>
   </button>
   <div class="sos-menu" data-sos-menu hidden></div>

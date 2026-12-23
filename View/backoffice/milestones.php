@@ -36,23 +36,23 @@ $hasProjects = (bool) $projectOptions;
       <p>Entity 2 of Win Projects · each milestone belongs to one project (project_id). Every change recalculates the project progress; agents mark milestones as done from their agent space.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_milestones_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-crud-add="milestone-modal" data-title="Add a milestone"<?= $hasProjects ? '' : ' disabled title="Create a project first"' ?>><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add a milestone</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_milestones_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-crud-add="milestone-modal" data-title="Add a milestone"<?= $hasProjects ? '' : ' disabled title="Create a project first"' ?>><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add a milestone</button>
     </div>
   </div>
   <?php if (!$hasProjects): ?>
-    <div class="alert alert-error" role="status"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg><span>A milestone belongs to a project: <a href="<?= e(url('admin_projects')) ?>" style="font-weight:700;text-decoration:underline">create a project first</a>.</span></div>
+    <div class="alert alert-error" role="status"><img class="ico" src="img/ico/flag.svg" alt=""><span>A milestone belongs to a project: <a href="<?= e(url('admin_projects')) ?>" style="font-weight:700;text-decoration:underline">create a project first</a>.</span></div>
   <?php endif; ?>
 
   <div class="panel" data-table>
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_milestones">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Milestone or project title…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Milestone or project title…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="project" aria-label="Filter by project"><option value="">All projects</option><?php foreach ($projectOptions as $po): ?><option value="<?= (int) $po['id'] ?>" <?= $filters['project'] === (string) $po['id'] ? 'selected' : '' ?>><?= e($po['title']) ?></option><?php endforeach; ?></select>
       <select class="select" name="state" aria-label="Filter by state"><option value="">All states</option><?php foreach (MilestoneController::STATES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['state'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="due"><?php foreach (MilestoneController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_milestones')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'due') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($milestones) ?> milestone<?= count($milestones) === 1 ? '' : 's' ?></span>
       </div>
@@ -75,13 +75,13 @@ $hasProjects = (bool) $projectOptions;
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $m->getId() ?>">
                 <input type="hidden" name="done" value="<?= $m->isDone() ? 0 : 1 ?>">
-                <button class="act <?= $m->isDone() ? 'ban' : 'unban' ?>" type="submit" title="<?= $m->isDone() ? 'Set back to "to do"' : 'Mark as done' ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-<?= $m->isDone() ? 'close' : 'check' ?>"/></svg></button>
+                <button class="act <?= $m->isDone() ? 'ban' : 'unban' ?>" type="submit" title="<?= $m->isDone() ? 'Set back to "to do"' : 'Mark as done' ?>"><?= ico($m->isDone() ? 'close' : 'check', 'ico ico-sm') ?></button>
               </form>
-              <button class="act edit" title="Edit" data-crud-edit="milestone-modal" data-title="Edit milestone #<?= $m->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <button class="act edit" title="Edit" data-crud-edit="milestone-modal" data-title="Edit milestone #<?= $m->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <form method="POST" action="<?= e(url('admin_milestone_delete')) ?>" data-confirm="The milestone &quot;<?= e($m->getTitle()) ?>&quot; will be permanently deleted and the progress of its project recalculated." data-confirm-title="Delete this milestone?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $m->getId() ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>
@@ -116,7 +116,7 @@ $hasProjects = (bool) $projectOptions;
           <div class="field" style="align-self:center"><label class="check"><input type="checkbox" name="is_done" value="1" <?= !empty($old['is_done']) ? 'checked' : '' ?>>Milestone done</label></div>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

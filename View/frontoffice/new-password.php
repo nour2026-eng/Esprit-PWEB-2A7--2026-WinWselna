@@ -19,15 +19,16 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
 
 <main class="auth">
   <div class="auth-art">
-    <a href="<?= e(url('home')) ?>" class="brand" style="color:#fff"><img src="img/logo-white.svg" alt=""><b>WIN WSELNA<i>?</i></b></a>
+    <a href="<?= e(url('home')) ?>" class="brand"><span class="logo-disc"><img src="img/logo.svg" alt=""></span><b>WIN WSELNA<i>?</i></b></a>
     <div>
       <p class="ar">كلمة سر جديدة</p>
       <h2>Almost done.</h2>
-      <p style="color:#C9D4E3;max-width:420px">Your code is confirmed. Choose a new password you have not used before: at least 8 characters, with a letter and a digit.</p>
+      <p style="color:var(--body);max-width:420px">Your code is confirmed. Choose a new password you have not used before: at least 8 characters, with a letter and a digit.</p>
     </div>
-    <div class="flex" style="gap:12px"><img src="img/mascot.webp" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:62% 22%;border:2px solid var(--teal)"><small style="color:#C9D4E3">“A strong password, a safe account.” · 3am Win</small></div>
+    <div class="auth-am3"><span class="am3"><img src="img/am3.webp" alt=""></span><small>“A strong password, a safe account.” · 3am Win</small></div>
   </div>
   <div class="auth-form">
+    <?php require __DIR__ . '/includes/theme-toggle.php'; ?>
     <form method="POST" action="<?= e(url('new_password')) ?>" data-validate data-server novalidate>
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <span class="kicker">Password reset · step 3 of 3</span>
@@ -41,7 +42,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
 
       <div class="field<?= $fe('new_password') ?>"><label for="n-pass">New password <span class="req">*</span></label><input id="n-pass" name="new_password" type="password" class="input" required data-strong autocomplete="new-password"><span class="err">8+ characters, a letter and a digit</span><?= $fm('new_password') ?></div>
       <div class="field<?= $fe('new_password_confirm') ?>"><label for="n-pass2">Confirm the new password <span class="req">*</span></label><input id="n-pass2" name="new_password_confirm" type="password" class="input" required data-match="new_password" autocomplete="new-password"><span class="err">Passwords don't match</span><?= $fm('new_password_confirm') ?></div>
-      <button class="btn btn-primary btn-lg" type="submit" style="width:100%"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save my new password</button>
+      <button class="btn btn-primary btn-lg" type="submit" style="width:100%"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save my new password</button>
     </form>
   </div>
 </main>

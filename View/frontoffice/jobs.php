@@ -26,7 +26,7 @@ $contractBadge = ['CDD' => 'b-ok', 'CDI' => 'b-info'];
         <h1>Is there work near me?</h1>
         <p>Every public project publishes the jobs it creates. Apply with your CV and follow your application until the answer.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/jobs.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -36,18 +36,18 @@ $contractBadge = ['CDD' => 'b-ok', 'CDI' => 'b-info'];
   <!-- server-side search / filters / sort (GET); jobs.js submits when a select changes -->
   <form class="toolbar" method="GET" action="<?= e(BASE_URL) ?>index.php" data-jobs-filter>
     <input type="hidden" name="action" value="jobs">
-    <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Job title, project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+    <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Job title, project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
     <div class="chips">
       <select class="select" name="contract" aria-label="Filter by contract" style="width:auto"><option value="">All contracts</option><?php foreach (JobOfferModel::CONTRACTS as $c): ?><option value="<?= $c ?>" <?= $filters['contract'] === $c ? 'selected' : '' ?>><?= $c ?></option><?php endforeach; ?></select>
       <select class="select" name="gov" aria-label="Filter by governorate" style="width:auto"><option value="">All governorates</option><?php foreach ($governorates as $g): ?><option value="<?= e($g) ?>" <?= $filters['gov'] === $g ? 'selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" style="width:auto"><?php foreach (JobOfferController::FRONT_SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
-      <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Search</button>
+      <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Search</button>
       <?php if ($filtered || $filters['sort'] !== 'newest'): ?><a class="btn btn-ghost btn-sm" href="<?= e(url('jobs')) ?>">Reset</a><?php endif; ?>
     </div>
   </form>
 
   <?php if (!$offers): ?>
-    <div class="empty m-jobs"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></div>
+    <div class="empty m-jobs"><div class="empty-ico"><img class="ico" src="img/ico/jobs.svg" alt=""></div>
       <?php if ($filtered): ?>
         <h3>No job offer matches your search</h3><p>Try another word, contract or governorate.</p><a class="btn btn-primary btn-sm" href="<?= e(url('jobs')) ?>">See every offer</a>
       <?php else: ?>
@@ -60,7 +60,7 @@ $contractBadge = ['CDD' => 'b-ok', 'CDI' => 'b-info'];
       <?php foreach ($offers as $o): $days = $o->getDaysLeft(); ?>
         <a class="card job lift" href="<?= e(url('job', ['id' => $o->getId()])) ?>">
           <div class="job-top">
-            <span class="job-logo"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
+            <span class="job-logo"><img class="ico" src="img/ico/jobs.svg" alt=""></span>
             <div class="grow"><h3><bdi data-mt><?= e($o->getTitle()) ?></bdi></h3><small class="muted"><bdi data-mt><?= e($o->getProjectTitle()) ?></bdi></small></div>
           </div>
           <div class="tags">
@@ -69,9 +69,9 @@ $contractBadge = ['CDD' => 'b-ok', 'CDI' => 'b-info'];
             <?php if (!$o->isOpen()): ?><span class="badge b-bad">Closed</span><?php else: ?><span class="badge b-warn"><?= $days === 0 ? 'Last day' : $days . ' day' . ($days > 1 ? 's' : '') . ' left' ?></span><?php endif; ?>
           </div>
           <div class="meta">
-            <span><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><?= e($o->getProjectGovernorate()) ?></span>
-            <span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg>Deadline <?= e($fmtDate($o->getDeadline())) ?></span>
-            <?php if ($o->getSalary() !== null): ?><span><svg class="ico"><use href="img/icons.svg#i-money"/></svg><?= e(number_format($o->getSalary(), 0, '.', ' ')) ?> TND / month</span><?php endif; ?>
+            <span><img class="ico" src="img/ico/pin.svg" alt=""><?= e($o->getProjectGovernorate()) ?></span>
+            <span><img class="ico" src="img/ico/calendar.svg" alt="">Deadline <?= e($fmtDate($o->getDeadline())) ?></span>
+            <?php if ($o->getSalary() !== null): ?><span><img class="ico" src="img/ico/money.svg" alt=""><?= e(number_format($o->getSalary(), 0, '.', ' ')) ?> TND / month</span><?php endif; ?>
           </div>
         </a>
       <?php endforeach; ?>

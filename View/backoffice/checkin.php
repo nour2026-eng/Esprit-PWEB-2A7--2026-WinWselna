@@ -29,14 +29,14 @@ $page = 'checkin'; $title = 'Check-in';
       <p>Scan the QR code of the ticket: the attendance is confirmed automatically. Check-in opens <?= ParticipationModel::CHECKIN_OPENS_HOURS_BEFORE ?> hours before the start; a ticket is valid only once.</p>
     </div>
     <div class="flex">
-      <a class="btn btn-ghost" href="<?= e(url('admin_participations', array_filter(['event' => $eventParam]))) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-users"/></svg>Participants</a>
+      <a class="btn btn-ghost" href="<?= e(url('admin_participations', array_filter(['event' => $eventParam]))) ?>"><img class="ico ico-sm" src="img/ico/users.svg" alt="">Participants</a>
     </div>
   </div>
 
   <?php if ($result): [$cls, $ico] = $resultStyle[$result['type']] ?? $resultStyle['error']; ?>
   <!-- ===== Result of the last scan ===== -->
   <div class="alert <?= $cls ?> checkin-result" role="status">
-    <svg class="ico"><use href="img/icons.svg#<?= $ico ?>"/></svg>
+    <?= ico($ico, 'ico') ?>
     <div>
       <b><?= e($result['message']) ?></b>
       <?php if ($result['name'] !== ''): ?>
@@ -65,7 +65,7 @@ $page = 'checkin'; $title = 'Check-in';
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <input type="hidden" name="code" value="<?= e($scanned->getTicketCode()) ?>">
             <input type="hidden" name="event" value="<?= $scanned->getEventId() ?>">
-            <button class="btn btn-teal" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Confirm attendance</button>
+            <button class="btn btn-teal" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Confirm attendance</button>
           </form>
         </div>
       <?php endif; ?>
@@ -76,7 +76,7 @@ $page = 'checkin'; $title = 'Check-in';
   <div class="dash-grid">
     <!-- ===== Scanner ===== -->
     <div class="panel" data-scan-scope>
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-qr"/></svg>Scan a ticket</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/qr.svg" alt="">Scan a ticket</h3></div>
       <div class="panel-body">
         <form class="flex wrap" method="GET" action="<?= e(BASE_URL) ?>index.php" style="margin-bottom:14px">
           <input type="hidden" name="action" value="admin_checkin">
@@ -92,10 +92,10 @@ $page = 'checkin'; $title = 'Check-in';
         <div class="qr-scanner" data-qr-scanner>
           <video playsinline muted aria-label="Camera"></video>
           <div class="qr-frame" aria-hidden="true"></div>
-          <div class="qr-idle"><svg class="ico"><use href="img/icons.svg#i-qr"/></svg><span>Point the camera at the QR code of the ticket</span></div>
+          <div class="qr-idle"><img class="ico" src="img/ico/qr.svg" alt=""><span>Point the camera at the QR code of the ticket</span></div>
         </div>
         <div class="flex wrap" style="justify-content:space-between;margin-top:10px">
-          <button class="btn btn-primary btn-sm" type="button" data-scan-start><svg class="ico ico-sm"><use href="img/icons.svg#i-qr"/></svg>Start the camera</button>
+          <button class="btn btn-primary btn-sm" type="button" data-scan-start><img class="ico ico-sm" src="img/ico/qr.svg" alt="">Start the camera</button>
           <small class="muted" data-scan-status>Or scan the ticket with the camera of a phone (logged in as admin): it opens this page.</small>
         </div>
 
@@ -104,14 +104,14 @@ $page = 'checkin'; $title = 'Check-in';
           <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
           <input type="hidden" name="event" value="<?= $eventParam ?: '' ?>">
           <input class="input" name="code" required autocomplete="off" placeholder="Or type the ticket number: 3F9A-21C0-…" aria-label="Ticket number" style="flex:1;min-width:220px">
-          <button class="btn btn-teal btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Check in</button>
+          <button class="btn btn-teal btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Check in</button>
         </form>
       </div>
     </div>
 
     <!-- ===== Live counter of the selected event ===== -->
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-users"/></svg>Arrivals</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/users.svg" alt="">Arrivals</h3></div>
       <div class="panel-body">
         <?php if (!$selected): ?>
           <p class="muted" style="margin:0">Choose the event being checked in to see the arrivals and to refuse the tickets of other events.</p>

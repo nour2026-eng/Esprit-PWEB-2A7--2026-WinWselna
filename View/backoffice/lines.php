@@ -36,9 +36,9 @@ $topMax = $lineStats['top'] ? max(array_map(fn($r) => (float) $r['revenue'], $li
       <p>Entity 1 of Win Transport · bus, metro, train and louage lines, optionally served or improved by a project. A suspended line sells no ticket.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_tickets')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-ticket"/></svg>Tickets</a>
-      <a class="btn btn-ghost" href="<?= e(url('admin_lines_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-crud-add="line-modal" data-title="Add a line"><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add a line</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_tickets')) ?>"><img class="ico ico-sm" src="img/ico/ticket.svg" alt="">Tickets</a>
+      <a class="btn btn-ghost" href="<?= e(url('admin_lines_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-crud-add="line-modal" data-title="Add a line"><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add a line</button>
     </div>
   </div>
 
@@ -48,7 +48,7 @@ $topMax = $lineStats['top'] ? max(array_map(fn($r) => (float) $r['revenue'], $li
     <?php foreach (TransportLineModel::STATUSES as $k => $l): ?>
       <div class="sum-chip" style="--c:<?= $statusColors[$k] ?>"><i></i><b><?= (int) $lineStats['byStatus'][$k] ?></b><?= e(strtolower($l)) ?></div>
     <?php endforeach; ?>
-    <div class="sum-chip" style="--c:var(--navy)"><i></i><b><?= e(number_format($lineStats['avgFare'], 3)) ?></b>TND average fare</div>
+    <div class="sum-chip" style="--c:var(--ink)"><i></i><b><?= e(number_format($lineStats['avgFare'], 3)) ?></b>TND average fare</div>
   </div>
   <div class="tr-stats">
     <div class="panel"><div class="panel-head"><h3>Lines by type</h3></div><div class="panel-body">
@@ -76,13 +76,13 @@ $topMax = $lineStats['top'] ? max(array_map(fn($r) => (float) $r['revenue'], $li
     <!-- live search / filters / sort (common.js): no Apply button, no page reload -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_lines">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Line, departure, arrival, governorate, project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Line, departure, arrival, governorate, project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="type" aria-label="Filter by type"><option value="">All types</option><?php foreach (TransportLineModel::TYPES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['type'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="status" aria-label="Filter by status"><option value="">All statuses</option><?php foreach (TransportLineModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="gov" aria-label="Filter by governorate"><option value="">All governorates</option><?php foreach ($governorates as $g): ?><option value="<?= e($g) ?>" <?= $filters['gov'] === $g ? 'selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (TransportLineController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_lines')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($lines) ?> line<?= count($lines) === 1 ? '' : 's' ?></span>
       </div>
@@ -108,12 +108,12 @@ $topMax = $lineStats['top'] ? max(array_map(fn($r) => (float) $r['revenue'], $li
             <td data-v="<?= e($l->getStatus()) ?>"><span class="badge <?= $l->getStatusBadge() ?>"><?= e($l->getStatusLabel()) ?></span></td>
             <td data-v="<?= $l->getTicketsCount() ?>"><div class="cell-2"><span><?= $l->getTicketsCount() ?> sold</span><small><?= e(number_format($l->getRevenue(), 3)) ?> TND<?= $l->getUpcomingValid() ? ' · ' . $l->getUpcomingValid() . ' upcoming' : '' ?></small></div></td>
             <td><div class="row-actions">
-              <a class="act view" title="Tickets of this line" href="<?= e(url('admin_tickets', ['line' => $l->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-ticket"/></svg></a>
-              <button class="act edit" title="Edit" data-crud-edit="line-modal" data-title="Edit line #<?= $l->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <a class="act view" title="Tickets of this line" href="<?= e(url('admin_tickets', ['line' => $l->getId()])) ?>"><img class="ico ico-sm" src="img/ico/ticket.svg" alt=""></a>
+              <button class="act edit" title="Edit" data-crud-edit="line-modal" data-title="Edit line #<?= $l->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <form method="POST" action="<?= e(url('admin_line_delete')) ?>" data-confirm="<?= e($msg) ?>" data-confirm-title="Delete this line?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $l->getId() ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>
@@ -153,7 +153,7 @@ $topMax = $lineStats['top'] ? max(array_map(fn($r) => (float) $r['revenue'], $li
           <div class="field<?= $fe('project_id') ?>" style="grid-column:1/-1"><label>Linked project <small class="muted">(optional)</small></label><select name="project_id" class="select"><option value="">None</option><?php foreach ($projectOptions as $p): ?><option value="<?= (int) $p['id'] ?>" <?= (string) ($old['project_id'] ?? '') === (string) $p['id'] ? 'selected' : '' ?>><?= e($p['title']) ?> · <?= e($p['governorate']) ?></option><?php endforeach; ?></select><span class="err">Choose a project from the list</span><?php if (!$projectOptions): ?><small class="muted">No project in the database yet (Win Projects).</small><?php endif; ?><?= $fm('project_id') ?></div>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

@@ -110,9 +110,9 @@ class EventNotifier
     {
         $body = '<p>Hello,</p><p><b>' . e($inviterName) . '</b> invites you to <b>' . e($eventTitle) . '</b>, on '
               . e(date('l d F Y \a\t H:i', strtotime($eventDate))) . ' — ' . e($place) . '.</p>'
-              . ($message !== '' ? '<p style="border-left:3px solid #E4572E;padding-left:10px;color:#555">“' . e($message) . '”</p>' : '')
+              . ($message !== '' ? '<p style="border-left:3px solid #E0001A;padding-left:10px;color:#555">“' . e($message) . '”</p>' : '')
               . '<p>Log in (or create your citizen account) with this email address to register with the form, or decline the invitation.</p>'
-              . '<p style="font-size:13px;color:#8A97A8">This invitation does not reserve a place.</p>';
+              . '<p style="font-size:13px;color:#7A696C">This invitation does not reserve a place.</p>';
         Mailer::send($email, $email, $inviterName . ' invites you to "' . $eventTitle . '"',
             Mailer::layout('You are invited', $body, 'See the event', absoluteUrl('event', ['id' => $eventId])));
     }
@@ -175,7 +175,7 @@ class EventNotifier
             $active = $p->getStatus() === 'ACTIVE';
             $this->mail($p, 'New date or place — ' . $new->getTitle(), 'This event changed',
                 '<p>Hello ' . e($p->getUserName()) . ',</p><p><b>' . e($new->getTitle()) . '</b> was changed by the organiser.</p>'
-                . '<p><s style="color:#8A97A8">' . e($when($old) . ' — ' . $old->getPlace()) . '</s><br><b>' . e($when($new) . ' — ' . $new->getPlace()) . '</b></p>'
+                . '<p><s style="color:#7A696C">' . e($when($old) . ' — ' . $old->getPlace()) . '</s><br><b>' . e($when($new) . ' — ' . $new->getPlace()) . '</b></p>'
                 . ($active ? '<p>Your registration is still valid. The new ticket and the new calendar file are attached: your calendar moves the event by itself.</p>'
                              . '<p>The new date does not suit you? Cancel on the website so that the next citizen gets your place.</p>'
                            : '<p>You are still on the waiting list.</p>'), $active, null, null, $active ? 'REQUEST' : '');
@@ -274,11 +274,11 @@ class EventNotifier
     private function eventFacts(ParticipationModel $p): string
     {
         $ts = strtotime($p->getEventDate());
-        return '<table style="background:#F4F1EA;border-radius:10px;padding:12px 16px;margin:14px 0;font-size:14px;width:100%">'
-             . '<tr><td style="color:#8A97A8;width:90px">Date</td><td><b>' . e(date('l d F Y', $ts)) . '</b></td></tr>'
-             . '<tr><td style="color:#8A97A8">Time</td><td><b>' . e(date('H:i', $ts)) . '</b></td></tr>'
-             . '<tr><td style="color:#8A97A8">Place</td><td>' . e($p->getEventPlace()) . '</td></tr>'
-             . '<tr><td style="color:#8A97A8">Places</td><td>' . $p->getSeats() . '</td></tr></table>';
+        return '<table style="background:#FAF6F6;border-radius:10px;padding:12px 16px;margin:14px 0;font-size:14px;width:100%">'
+             . '<tr><td style="color:#7A696C;width:90px">Date</td><td><b>' . e(date('l d F Y', $ts)) . '</b></td></tr>'
+             . '<tr><td style="color:#7A696C">Time</td><td><b>' . e(date('H:i', $ts)) . '</b></td></tr>'
+             . '<tr><td style="color:#7A696C">Place</td><td>' . e($p->getEventPlace()) . '</td></tr>'
+             . '<tr><td style="color:#7A696C">Places</td><td>' . $p->getSeats() . '</td></tr></table>';
     }
 
     /** Short SMS "WinWselna: <text>" to the phone of the registration form, or of the account. */

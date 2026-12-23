@@ -21,7 +21,7 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '';
   <div class="crumbs" style="color:var(--muted);margin-bottom:14px"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('news')) ?>">Win News</a><?php if ($article): ?><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('news', ['category' => $article->getCategoryId()])) ?>"><bdi data-mt><?= e($article->getCategoryName()) ?></bdi></a><?php endif; ?></div>
 
   <?php if (!$article): ?>
-    <div class="empty m-news"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></div><h3>Article not found</h3><p>This article does not exist or has not been published yet.</p><a class="btn btn-module btn-sm m-news" href="<?= e(url('news')) ?>">Back to the news</a></div>
+    <div class="empty m-news"><div class="empty-ico"><img class="ico" src="img/ico/news.svg" alt=""></div><h3>Article not found</h3><p>This article does not exist or has not been published yet.</p><a class="btn btn-module btn-sm m-news" href="<?= e(url('news')) ?>">Back to the news</a></div>
   <?php else: ?>
 
   <div class="with-aside">
@@ -31,9 +31,9 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '';
         <?php if ($article->getProjectTitle() !== null): ?><a class="badge b-gray" href="<?= e(url('project', ['id' => $article->getProjectId()])) ?>"><bdi data-mt><?= e(mb_strimwidth($article->getProjectTitle(), 0, 50, '…')) ?></bdi></a><?php endif; ?>
       </div>
       <h1 style="font-size:clamp(26px,3.4vw,38px);margin:0 0 10px"><bdi data-mt><?= e($article->getTitle()) ?></bdi></h1>
-      <div class="meta" style="margin:0 0 20px;padding:0"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg>Published on <?= e($fmtDate($article->getPublishedAt())) ?></span><span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= $article->getReadingMinutes() ?> min read</span></div>
+      <div class="meta" style="margin:0 0 20px;padding:0"><span><img class="ico" src="img/ico/calendar.svg" alt="">Published on <?= e($fmtDate($article->getPublishedAt())) ?></span><span><img class="ico" src="img/ico/clock.svg" alt=""><?= $article->getReadingMinutes() ?> min read</span></div>
       <div class="article-cover"><img src="<?= e(articleImage($article->getImageUrl())) ?>" alt=""></div>
-      <div class="ai-box"><img src="img/mascot.webp" alt=""><div><b>The 60-second summary</b><p style="margin:4px 0 0"><bdi data-mt><?= e($article->getSummary(260)) ?></bdi></p></div></div>
+      <div class="ai-box"><span class="am3 is-face"><img src="img/am3.webp" alt=""></span><div><b>The 60-second summary</b><p style="margin:4px 0 0"><bdi data-mt><?= e($article->getSummary(260)) ?></bdi></p></div></div>
       <div class="article-body">
         <?php foreach ($article->getParagraphs() as $para): ?><p data-mt dir="auto"><?= e($para) ?></p><?php endforeach; ?>
       </div>
@@ -45,7 +45,7 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '';
       <?php if ($article->getProjectTitle() !== null): ?>
       <div class="card card-pad m-projects">
         <h3 style="font-size:17px;margin-top:0">About this project</h3>
-        <a class="list-row m-projects" href="<?= e(url('project', ['id' => $article->getProjectId()])) ?>"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-projects"/></svg></span><div class="grow"><h4><bdi data-mt><?= e($article->getProjectTitle()) ?></bdi></h4><small>See its progress and milestones</small></div></a>
+        <a class="list-row m-projects" href="<?= e(url('project', ['id' => $article->getProjectId()])) ?>"><span class="m-ico"><img class="ico" src="img/ico/projects.svg" alt=""></span><div class="grow"><h4><bdi data-mt><?= e($article->getProjectTitle()) ?></bdi></h4><small>See its progress and milestones</small></div></a>
       </div>
       <?php endif; ?>
       <div class="card card-pad m-news">
@@ -53,7 +53,7 @@ $fmtDate = fn(?string $d) => $d ? date('d M Y', strtotime($d)) : '';
         <?php if (!$related): ?>
           <p class="muted" style="margin:0;font-size:14px">No other article in this category yet.</p>
         <?php else: foreach ($related as $r): ?>
-          <a class="list-row m-news" href="<?= e(url('article', ['id' => $r->getId()])) ?>"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></span><div class="grow"><h4><bdi data-mt><?= e($r->getTitle()) ?></bdi></h4><small><?= e($fmtDate($r->getPublishedAt())) ?> · <?= $r->getReadingMinutes() ?> min</small></div></a>
+          <a class="list-row m-news" href="<?= e(url('article', ['id' => $r->getId()])) ?>"><span class="m-ico"><img class="ico" src="img/ico/news.svg" alt=""></span><div class="grow"><h4><bdi data-mt><?= e($r->getTitle()) ?></bdi></h4><small><?= e($fmtDate($r->getPublishedAt())) ?> · <?= $r->getReadingMinutes() ?> min</small></div></a>
         <?php endforeach; endif; ?>
       </div>
     </aside>

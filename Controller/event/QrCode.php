@@ -51,7 +51,7 @@ class QrCode
     }
 
     /** Inline SVG (crisp at any size, no JavaScript, CSP friendly). */
-    public static function svg(string $text, int $px = 180, string $dark = '#0B2545'): string
+    public static function svg(string $text, int $px = 180, string $dark = '#1A0508'): string
     {
         $m = self::encode($text);
         $n = count($m);

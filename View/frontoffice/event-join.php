@@ -36,7 +36,7 @@ $page = 'events'; $title = 'Register · ' . $event->getTitle();
         <h1><?= $waitlist ? 'Join the waiting list' : 'Register for this event' ?></h1>
         <p><bdi data-mt><?= e($ev->getTitle()) ?></bdi> · <?= e(date('l d F Y · H:i', $ts)) ?> · <?= e($ev->getPlace()) ?></p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/event.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -76,7 +76,7 @@ $page = 'events'; $title = 'Register · ' . $event->getTitle();
           </div>
         </fieldset>
         <?php endfor; ?>
-        <button type="button" class="btn btn-ghost btn-sm" data-guest-add><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add a guest</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-guest-add><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add a guest</button>
       </div>
 
       <div class="join-summary" data-guest-summary>
@@ -87,15 +87,15 @@ $page = 'events'; $title = 'Register · ' . $event->getTitle();
 
       <div class="flex" style="justify-content:flex-end;margin-top:16px">
         <a class="btn btn-ghost" href="<?= e(url('event', ['id' => $ev->getId()])) ?>">Back</a>
-        <button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg><?= $waitlist ? 'Join the waiting list' : 'Confirm my registration' ?></button>
+        <button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt=""><?= $waitlist ? 'Join the waiting list' : 'Confirm my registration' ?></button>
       </div>
     </form>
 
     <aside class="card card-pad aside-sticky">
       <div class="ev-facts">
-        <div><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><span><b><?= e(date('l d F Y', $ts)) ?></b><br><?= e(date('H:i', $ts)) ?></span></div>
-        <div><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><span><?= e($ev->getPlace()) ?></span></div>
-        <div><svg class="ico"><use href="img/icons.svg#i-users"/></svg><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places taken<?= $ev->getWaiting() ? ' · ' . $ev->getWaiting() . ' waiting' : '' ?></span></div>
+        <div><img class="ico" src="img/ico/calendar.svg" alt=""><span><b><?= e(date('l d F Y', $ts)) ?></b><br><?= e(date('H:i', $ts)) ?></span></div>
+        <div><img class="ico" src="img/ico/pin.svg" alt=""><span><?= e($ev->getPlace()) ?></span></div>
+        <div><img class="ico" src="img/ico/users.svg" alt=""><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places taken<?= $ev->getWaiting() ? ' · ' . $ev->getWaiting() . ' waiting' : '' ?></span></div>
       </div>
       <div class="progress" style="--teal:var(--c-event);margin-top:14px"><i style="--v:<?= $ev->fillRate() ?>%"></i></div>
       <ul class="muted rules-list">

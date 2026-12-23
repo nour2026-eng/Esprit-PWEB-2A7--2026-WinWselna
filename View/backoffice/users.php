@@ -26,7 +26,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
 <?php require __DIR__ . '/includes/sidebar.php'; ?>
 <div class="main">
 <?php require __DIR__ . '/includes/topbar.php'; ?>
-<main class="content m-user" style="--m:var(--navy)">
+<main class="content m-user" style="--m:var(--flag)">
   <?php require __DIR__ . '/../frontoffice/includes/flash.php'; ?>
   <div class="page-title">
     <div>
@@ -35,13 +35,13 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
       <p>Every account of the platform. Passwords are stored hashed (bcrypt); the role decides where the user lands after login.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_users_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-user-add><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add a user</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_users_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-user-add><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add a user</button>
     </div>
   </div>
 
   <div class="sum-chips">
-    <div class="sum-chip" style="--c:var(--navy)"><i></i><b><?= (int) $counts['ALL'] ?></b>accounts</div>
+    <div class="sum-chip" style="--c:var(--ink)"><i></i><b><?= (int) $counts['ALL'] ?></b>accounts</div>
     <div class="sum-chip" style="--c:#6B7A8F"><i></i><b><?= (int) $counts['CLIENT'] ?></b>clients</div>
     <div class="sum-chip" style="--c:var(--teal)"><i></i><b><?= (int) $counts['AGENT'] ?></b>agents</div>
     <div class="sum-chip" style="--c:var(--c-news)"><i></i><b><?= (int) $counts['ADMIN'] ?></b>admins</div>
@@ -53,14 +53,14 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
     <!-- data-live: results refresh while typing / choosing (admin.js); without JavaScript the "Apply" button still works -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_users">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Name, email, phone or governorate…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Name, email, phone or governorate…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="role" aria-label="Filter by role"><option value="">All roles</option><?php foreach ($roleLabel as $k => $l): ?><option value="<?= $k ?>" <?= $filters['role'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="status" aria-label="Filter by status"><option value="">All statuses</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Active</option><option value="banned" <?= $filters['status'] === 'banned' ? 'selected' : '' ?>>Banned</option></select>
       <select class="select" name="verified" aria-label="Filter by verification"><option value="">Verified or not</option><option value="yes" <?= $filters['verified'] === 'yes' ? 'selected' : '' ?>>Verified</option><option value="no" <?= $filters['verified'] === 'no' ? 'selected' : '' ?>>Not verified</option></select>
       <select class="select" name="gov" aria-label="Filter by governorate"><option value="">All governorates</option><?php foreach ($governorates as $g): ?><option value="<?= e($g) ?>" <?= $filters['gov'] === $g ? 'selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (UserController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_users')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($users) ?> result<?= count($users) === 1 ? '' : 's' ?></span>
       </div>
@@ -77,20 +77,20 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
             <td data-v="<?= ($banned ? 2 : 0) + ($u->isVerified() ? 0 : 1) ?>"><div class="cell-2"><?= $banned ? '<span class="badge b-bad">Banned</span>' : '<span class="badge b-ok">Active</span>' ?><small><?= $u->isVerified() ? '✔ Verified' : 'Not verified' ?></small></div></td>
             <td data-v="<?= e($u->getCreatedAt()) ?>"><?= e(date('d M Y', strtotime($u->getCreatedAt()))) ?></td>
             <td class="no-dl"><div class="row-actions">
-              <button class="act edit" title="Edit" data-user="<?= e(json_encode(['id' => $u->getId(), 'full_name' => $u->getFullName(), 'email' => $u->getEmail(), 'phone' => $u->getPhone(), 'governorate' => $u->getGovernorate(), 'role' => $u->getRole(), 'is_verified' => $u->isVerified(), 'self' => $self])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <button class="act edit" title="Edit" data-user="<?= e(json_encode(['id' => $u->getId(), 'full_name' => $u->getFullName(), 'email' => $u->getEmail(), 'phone' => $u->getPhone(), 'governorate' => $u->getGovernorate(), 'role' => $u->getRole(), 'is_verified' => $u->isVerified(), 'self' => $self])) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <?php if (!$self): ?>
               <!-- ban / unban: is_banned = 1 / 0 -->
               <form method="POST" action="<?= e(url('admin_user_ban')) ?>" data-confirm="<?= $banned ? e($u->getFullName()) . ' will be able to log in again.' : e($u->getFullName()) . ' will be logged out and will no longer be able to log in.' ?>" data-confirm-title="<?= $banned ? 'Unban this account?' : 'Ban this account?' ?>" data-confirm-ok="<?= $banned ? 'Yes, unban' : 'Yes, ban' ?>"<?= $banned ? ' data-confirm-safe' : '' ?>>
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $u->getId() ?>">
                 <input type="hidden" name="ban" value="<?= $banned ? 0 : 1 ?>">
-                <button class="act <?= $banned ? 'unban' : 'ban' ?>" type="submit" title="<?= $banned ? 'Unban' : 'Ban' ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-<?= $banned ? 'check' : 'ban' ?>"/></svg></button>
+                <button class="act <?= $banned ? 'unban' : 'ban' ?>" type="submit" title="<?= $banned ? 'Unban' : 'Ban' ?>"><?= ico($banned ? 'check' : 'ban', 'ico ico-sm') ?></button>
               </form>
               <form method="POST" action="<?= e(url('admin_user_delete')) ?>" data-confirm="The account of <?= e($u->getFullName()) ?> will be permanently deleted. This cannot be undone." data-confirm-title="Delete this account?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $u->getId() ?>">
                 <input type="hidden" name="delete" value="1">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
               <?php endif; ?>
             </div></td>
@@ -131,7 +131,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
         </div>
         <p class="muted" style="font-size:12.5px;margin:0" data-self-note hidden>This is your own account: your role cannot be changed here.</p>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

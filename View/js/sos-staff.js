@@ -44,7 +44,7 @@
     menu.innerHTML = `<div class="sos-menu-head"><b>Notifications</b>${unread ? '<button type="button" class="link-btn" data-sos-readall>Mark all as read</button>' : ''}</div>` +
       (notes.length ? notes.map(n => `
         <a class="sos-menu-item${n.read ? '' : ' is-unread'}${n.type === 'SOS' ? ' is-sos' : ''}" href="${esc(n.link || '#')}">
-          <span class="sos-menu-ico"><svg class="ico ico-sm"><use href="img/icons.svg#${n.type === 'SOS_SAFE' ? 'i-check' : n.type.startsWith('SOS') ? 'i-sos' : 'i-bell'}"/></svg></span>
+          <span class="sos-menu-ico"><img class="ico ico-sm" src="img/ico/${n.type === 'SOS_SAFE' ? 'check' : n.type.startsWith('SOS') ? 'sos' : 'bell'}.svg" alt=""></span>
           <span class="grow"><b>${esc(n.title)}</b><small>${esc(n.message)}</small><small class="muted">${esc(n.at)}</small></span>
         </a>`).join('') : '<p class="muted" style="margin:0;padding:14px;font-size:13.5px">No notification yet.</p>');
   }

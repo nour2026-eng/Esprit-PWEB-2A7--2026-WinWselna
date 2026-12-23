@@ -25,7 +25,7 @@ $page = 'events'; $title = 'Leaderboard';
         <h1>Citizens who make things move</h1>
         <p>Come to the events, propose, vote: every action gives points. The ranking starts again on the first day of each month.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-chart"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/trophy.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -43,7 +43,7 @@ $page = 'events'; $title = 'Leaderboard';
           <noscript><button class="btn btn-navy btn-sm" type="submit">Filter</button></noscript></form>
       </div>
       <?php if (!$ranking): ?>
-      <div class="empty"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-chart"/></svg></div><h3>Nobody has points this month yet</h3><p>Attend an event and you will be the first of this list.</p><a class="btn btn-primary btn-sm" href="<?= e(url('events')) ?>">See the events</a></div>
+      <div class="empty"><div class="empty-ico"><img class="ico" src="img/ico/chart.svg" alt=""></div><h3>Nobody has points this month yet</h3><p>Attend an event and you will be the first of this list.</p><a class="btn btn-primary btn-sm" href="<?= e(url('events')) ?>">See the events</a></div>
       <?php else: $best = max(1, (int) $ranking[0]['points']); ?>
       <ol class="card evl">
         <?php foreach ($ranking as $i => $r): $isMe = $user && $user->getId() === (int) $r['id']; ?>

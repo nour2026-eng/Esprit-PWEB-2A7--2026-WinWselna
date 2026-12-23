@@ -27,7 +27,7 @@ $waiting = count($communityQueue['posts']) + count($communityQueue['comments']);
       <h1><span class="m-dot"></span>Community</h1>
       <p><?= (int) $communityStats['approved'] ?> published posts · <?= (int) $communityStats['comments'] ?> comments · <?= (int) $communityStats['reactions'] ?> reactions · <?= (int) $communityStats['rejected'] ?> refused</p>
     </div>
-    <a class="btn btn-ghost" href="<?= e(url('community')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg>See the community</a>
+    <a class="btn btn-ghost" href="<?= e(url('community')) ?>"><img class="ico ico-sm" src="img/ico/eye.svg" alt="">See the community</a>
   </div>
 
   <h2 style="font-size:18px">To review <?php if ($waiting): ?><span class="badge b-warn"><?= $waiting ?></span><?php endif; ?></h2>
@@ -46,9 +46,9 @@ $waiting = count($communityQueue['posts']) + count($communityQueue['comments']);
             <td data-v="<?= $p->getStatus() ?>"><span class="badge <?= $badge ?>"><?= $label ?></span></td>
             <td data-v="<?= e($p->getDate()) ?>"><div class="cell-2"><span><?= e($fmtDate($p->getDate())) ?></span><small translate="no"><?= e($p->getReviewer()) ?></small></div></td>
             <td><div class="row-actions">
-              <?php if ($p->getStatus() === 'APPROVED'): ?><a class="act view" title="Public page" href="<?= e(url('community', ['post' => $p->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg></a>
-              <?php else: ?><form method="POST" action="<?= e(url('community_moderate')) ?>"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>"><input type="hidden" name="decision" value="approve"><button class="act unban" type="submit" title="Publish it after all"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg></button></form><?php endif; ?>
-              <form method="POST" action="<?= e(url('admin_community_delete')) ?>" data-confirm="The post, its photo and its comments will be deleted for everyone." data-confirm-title="Delete this post?" data-confirm-ok="Yes, delete"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>"><button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button></form>
+              <?php if ($p->getStatus() === 'APPROVED'): ?><a class="act view" title="Public page" href="<?= e(url('community', ['post' => $p->getId()])) ?>"><img class="ico ico-sm" src="img/ico/eye.svg" alt=""></a>
+              <?php else: ?><form method="POST" action="<?= e(url('community_moderate')) ?>"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>"><input type="hidden" name="decision" value="approve"><button class="act unban" type="submit" title="Publish it after all"><img class="ico ico-sm" src="img/ico/check.svg" alt=""></button></form><?php endif; ?>
+              <form method="POST" action="<?= e(url('admin_community_delete')) ?>" data-confirm="The post, its photo and its comments will be deleted for everyone." data-confirm-title="Delete this post?" data-confirm-ok="Yes, delete"><input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>"><button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button></form>
             </div></td>
           </tr>
         <?php endforeach; ?>

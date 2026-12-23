@@ -35,7 +35,7 @@ class SosController extends AuthController
     /** National emergency numbers of Tunisia (checked against the French, UK and Swiss foreign ministries' travel advice). */
     public const NUMBERS = [
         '190' => ['SAMU · ambulance',  'Medical emergency, injured or unconscious person', 'i-sos'],
-        '197' => ['Police secours',    'Aggression, theft, danger, accident (in towns)',   'i-safe'],
+        '197' => ['Police secours',    'Aggression, theft, danger, accident (in towns)',   'i-shield'],
         '198' => ['Protection civile', 'Fire, gas leak, flood, someone trapped',           'i-bell'],
         '193' => ['Garde nationale',   'Outside towns: roads, countryside, small villages', 'i-flag'],
     ];
@@ -43,7 +43,7 @@ class SosController extends AuthController
     /** Kind of emergency => [label, icon, numbers in the order to call]. */
     public const CATEGORIES = [
         'MEDICAL'  => ['Medical',            'i-sos',       ['190', '198', '197']],
-        'DANGER'   => ['Danger · aggression', 'i-safe',     ['197', '193', '190']],
+        'DANGER'   => ['Danger · aggression', 'i-shield',     ['197', '193', '190']],
         'FIRE'     => ['Fire · gas · flood',  'i-bell',     ['198', '190', '197']],
         'ACCIDENT' => ['Road accident',       'i-transport', ['190', '197', '198']],
         'OTHER'    => ['Other',               'i-chat',      ['197', '190', '198']],

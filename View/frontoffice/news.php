@@ -30,9 +30,9 @@ $grid = $featured ? array_slice($articles, 1) : $articles;
         <div class="crumbs"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>Win News</span></div>
         <h1>What's happening today?</h1>
         <p>Live headlines from Tunisia and the world, the official articles of your municipality, and the voice of your neighbours.</p>
-        <div class="nw-stamp"><span><svg class="ico ico-sm"><use href="img/icons.svg#i-calendar"/></svg><?= e(date('D, d M Y')) ?></span><?php if ($feedUpdated): ?><span data-feed-state data-stale="<?= $feedStale ? 1 : 0 ?>" data-url="<?= e(url('news_refresh')) ?>"><i class="hl-live"></i>Updated <?= e(NewsFeedController::ago($feedUpdated)) ?></span><?php endif; ?></div>
+        <div class="nw-stamp"><span><img class="ico ico-sm" src="img/ico/calendar.svg" alt=""><?= e(date('D, d M Y')) ?></span><?php if ($feedUpdated): ?><span data-feed-state data-stale="<?= $feedStale ? 1 : 0 ?>" data-url="<?= e(url('news_refresh')) ?>"><i class="hl-live"></i>Updated <?= e(NewsFeedController::ago($feedUpdated)) ?></span><?php endif; ?></div>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/news.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -50,7 +50,7 @@ $grid = $featured ? array_slice($articles, 1) : $articles;
     <span class="kicker">Community</span>
     <h2>And you, what's new in your street?</h2>
     <p>Share a photo, an idea or good news. Your neighbours react, comment and answer.</p>
-    <a class="btn btn-primary btn-lg" href="<?= e(url('community')) ?>"><svg class="ico"><use href="img/icons.svg#i-chat"/></svg>Join the conversation</a>
+    <a class="btn btn-primary btn-lg" href="<?= e(url('community')) ?>"><img class="ico" src="img/ico/chat.svg" alt="">Join the conversation</a>
   </div>
   <div class="cm-teaser-posts">
     <?php foreach ($communityPosts as $p): ?>
@@ -67,11 +67,11 @@ $grid = $featured ? array_slice($articles, 1) : $articles;
 
 <!-- ===== 4. Official articles ===== -->
 <section class="container m-news" id="official" style="padding:56px 0 60px">
-  <div class="hl-head"><div><span class="kicker" style="color:#8A6200">From your municipality</span><h2>Official articles</h2></div></div>
+  <div class="hl-head"><div><span class="kicker" style="color:var(--flag-t)">From your municipality</span><h2>Official articles</h2></div></div>
   <!-- live search / category / sort: the cards below refresh without reloading the page -->
   <form class="toolbar live-toolbar" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live data-live-target="#news-results">
     <input type="hidden" name="action" value="news">
-    <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Search an article, a project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+    <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Search an article, a project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
     <div class="flex wrap" style="gap:8px">
       <select class="select" name="category" data-mt aria-label="Filter by category"><option value="">All categories</option><?php foreach ($categoryOptions as $co): ?><option value="<?= (int) $co['id'] ?>" <?= $filters['category'] === (string) $co['id'] ? 'selected' : '' ?>><?= e($co['name']) ?> (<?= (int) $co['n'] ?>)</option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="latest"><?php foreach (ArticleController::FRONT_SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
@@ -83,16 +83,16 @@ $grid = $featured ? array_slice($articles, 1) : $articles;
 
   <div id="news-results" data-live-results>
     <?php if (!$articles): ?>
-      <div class="empty m-news"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></div><h3><?= $filtered ? 'No article matches your search' : 'No article published yet' ?></h3><p><?= $filtered ? 'Try another word or category.' : 'Articles and their categories will appear here as soon as the newsroom publishes them.' ?></p></div>
+      <div class="empty m-news"><div class="empty-ico"><img class="ico" src="img/ico/news.svg" alt=""></div><h3><?= $filtered ? 'No article matches your search' : 'No article published yet' ?></h3><p><?= $filtered ? 'Try another word or category.' : 'Articles and their categories will appear here as soon as the newsroom publishes them.' ?></p></div>
     <?php else: ?>
       <?php if ($featured): ?>
       <a href="<?= e(url('article', ['id' => $featured->getId()])) ?>" class="card post featured lift">
         <div class="post-img"><img src="<?= e(articleImage($featured->getImageUrl())) ?>" alt=""><span class="badge b-module" data-mt><?= e($featured->getCategoryName()) ?></span></div>
         <div class="post-body">
-          <span class="kicker" style="color:var(--c-news)">Latest article</span>
+          <span class="kicker" style="color:var(--flag-t)">Latest article</span>
           <h2 data-mt dir="auto"><?= e($featured->getTitle()) ?></h2>
           <p data-mt dir="auto"><?= e($featured->getSummary(240)) ?></p>
-          <div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e($fmtDate($featured->getPublishedAt())) ?></span><span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= $featured->getReadingMinutes() ?> min read</span><?php if ($featured->getProjectTitle() !== null): ?><span><svg class="ico"><use href="img/icons.svg#i-projects"/></svg><?= e(mb_strimwidth($featured->getProjectTitle(), 0, 40, '…')) ?></span><?php endif; ?></div>
+          <div class="meta"><span><img class="ico" src="img/ico/calendar.svg" alt=""><?= e($fmtDate($featured->getPublishedAt())) ?></span><span><img class="ico" src="img/ico/clock.svg" alt=""><?= $featured->getReadingMinutes() ?> min read</span><?php if ($featured->getProjectTitle() !== null): ?><span><img class="ico" src="img/ico/projects.svg" alt=""><?= e(mb_strimwidth($featured->getProjectTitle(), 0, 40, '…')) ?></span><?php endif; ?></div>
         </div>
       </a>
       <?php endif; ?>
@@ -104,7 +104,7 @@ $grid = $featured ? array_slice($articles, 1) : $articles;
           <div class="post-body">
             <h3 data-mt dir="auto"><?= e($a->getTitle()) ?></h3>
             <p data-mt dir="auto"><?= e($a->getSummary(120)) ?></p>
-            <div class="meta"><span><svg class="ico"><use href="img/icons.svg#i-calendar"/></svg><?= e($fmtDate($a->getPublishedAt())) ?></span><span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= $a->getReadingMinutes() ?> min</span><?php if ($a->getProjectTitle() !== null): ?><span><svg class="ico"><use href="img/icons.svg#i-projects"/></svg>Project</span><?php endif; ?></div>
+            <div class="meta"><span><img class="ico" src="img/ico/calendar.svg" alt=""><?= e($fmtDate($a->getPublishedAt())) ?></span><span><img class="ico" src="img/ico/clock.svg" alt=""><?= $a->getReadingMinutes() ?> min</span><?php if ($a->getProjectTitle() !== null): ?><span><img class="ico" src="img/ico/projects.svg" alt="">Project</span><?php endif; ?></div>
           </div>
         </a>
         <?php endforeach; ?>

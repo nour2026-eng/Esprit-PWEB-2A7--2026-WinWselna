@@ -76,7 +76,7 @@
   function showWhere() {
     const w = $('[data-where]');
     const precision = pos.manual ? 'set by you on the map' : `± ${km(pos.acc)}`;
-    w.innerHTML = `<svg class="ico ico-sm"><use href="img/icons.svg#i-pin"/></svg>
+    w.innerHTML = `<img class="ico ico-sm" src="img/ico/pin.svg" alt="">
       <b>${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}</b><span class="muted">${esc(precision)}</span>
       ${pos.manual && 'geolocation' in navigator && window.isSecureContext ? '<button type="button" class="link-btn" data-relocate>Use my GPS again</button>' : ''}`;
     const rough = $('[data-rough]');
@@ -111,7 +111,7 @@
   function noGps(why) {
     const s = $('[data-map-state]');
     s.hidden = false;
-    s.innerHTML = `<svg class="ico"><use href="img/icons.svg#i-pin"/></svg><b>${esc(why)}</b>
+    s.innerHTML = `<img class="ico" src="img/ico/pin.svg" alt=""><b>${esc(why)}</b>
       <small>Tap the map where you are. The numbers above work anyway.</small>
       <button type="button" class="btn btn-ghost btn-sm" data-pick>Place me on the map</button>`;
     updateSendButton();
@@ -148,10 +148,10 @@
           <b>${esc(p.n)}</b>${p.er ? ' <span class="badge b-bad">Emergencies</span>' : ''}
           <small>${esc(placeKind(p))} · ${km(p.dist)} · ≈ ${p.drive} min by car</small>
           <div class="flex wrap" style="gap:6px;margin-top:6px">
-            ${p.tel ? `<a class="btn btn-module btn-sm" href="tel:${esc(p.tel)}"><svg class="ico ico-sm"><use href="img/icons.svg#i-phone"/></svg>${esc(p.tel)}</a>`
-                    : `<a class="btn btn-ghost btn-sm" href="tel:${national}"><svg class="ico ico-sm"><use href="img/icons.svg#i-phone"/></svg>No phone listed · call ${national}</a>`}
+            ${p.tel ? `<a class="btn btn-module btn-sm" href="tel:${esc(p.tel)}"><img class="ico ico-sm" src="img/ico/phone.svg" alt="">${esc(p.tel)}</a>`
+                    : `<a class="btn btn-ghost btn-sm" href="tel:${national}"><img class="ico ico-sm" src="img/ico/phone.svg" alt="">No phone listed · call ${national}</a>`}
             <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener"
-               href="https://www.google.com/maps/dir/?api=1&origin=${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}&destination=${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}&travelmode=driving"><svg class="ico ico-sm"><use href="img/icons.svg#i-map"/></svg>Directions</a>
+               href="https://www.google.com/maps/dir/?api=1&origin=${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}&destination=${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}&travelmode=driving"><img class="ico ico-sm" src="img/ico/map.svg" alt="">Directions</a>
           </div>
         </div>
       </div>`; }).join('');
@@ -254,7 +254,7 @@
       $('[data-tips]').innerHTML = t.steps.map(x => `<li>${esc(x)}</li>`).join('');
       showCallFirst(t.call);
     }
-    $('[data-responses]').innerHTML = s.responses.length ? `<h3 class="sos-h3" style="margin-top:14px"><svg class="ico ico-sm"><use href="img/icons.svg#i-reply"/></svg>Messages from the agents</h3>` +
+    $('[data-responses]').innerHTML = s.responses.length ? `<h3 class="sos-h3" style="margin-top:14px"><img class="ico ico-sm" src="img/ico/reply.svg" alt="">Messages from the agents</h3>` +
       s.responses.map(r => `<div class="sos-msg"><small>${esc(r.who)} · ${esc(r.at)}</small><span>${esc(r.text)}</span></div>`).join('') : '';
     if (done || s.safe) { clearInterval(pollTimer); pollTimer = s.safe && !done ? setInterval(() => pushPosition(true), 20000) : null; }
   }

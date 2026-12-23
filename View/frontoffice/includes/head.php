@@ -4,6 +4,7 @@
 <base href="<?= e(BASE_URL) ?>View/">
 <title><?= isset($title) ? e($title) . ' · ' : '' ?>Win Wselna? · The state in your pocket</title>
 <meta name="description" content="Win Wselna? — news, public projects, reclamations, public transport, events and local jobs in one citizen platform.">
+<script src="js/theme.js?v=<?= filemtime(__DIR__ . "/../../js/theme.js") ?>"></script>
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

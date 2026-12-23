@@ -2349,3 +2349,15 @@ Not useful	Pas utile	غير مفيدة
 Rules: no two events at the same place (or less than {n} m apart) less than {n} hours apart · a new date or place is sent to the registered citizens · the capacity can't go below the citizens already registered · raising it gives places to the waiting list.	Règles : pas deux événements au même lieu (ou à moins de {n} m) à moins de {n} heures d'écart · une nouvelle date ou un nouveau lieu est envoyé aux inscrits · la capacité ne peut pas descendre sous le nombre d'inscrits · l'augmenter donne des places à la liste d'attente.	القواعد: لا فعاليتين في نفس المكان (أو على بعد أقل من {n} م) بفارق أقل من {n} ساعات · يرسل التاريخ أو المكان الجديد إلى المسجلين · لا يمكن أن تقل السعة عن عدد المسجلين · زيادتها تمنح أماكن لقائمة الانتظار.
 From {n} h before the start	À partir de {n} h avant le début	ابتداء من {n} ساعة قبل البداية
 No article yet.	Aucun article pour l'instant.	لا توجد مقالات بعد.
+Dark mode	Mode sombre	الوضع الداكن
+Light or dark mode	Mode clair ou sombre	الوضع الفاتح أو الداكن
+Administrator	Administrateur	المدير
+Play the animations	Lancer les animations	تشغيل الحركة
+Stop the animations	Arrêter les animations	إيقاف الحركة
+Aslema! Where do you want to go today?	Aslema ! Où voulez-vous aller aujourd'hui ?	عسلامة! وين تحب تمشي اليوم؟
+I can sum up the news for you in one minute.	Je peux vous résumer l'actualité en une minute.	نجم نلخصلك الأخبار في دقيقة.
+Ask me where a project is at.	Demandez-moi où en est un projet.	اسألني وين وصل أي مشروع.
+Something broken in your street? Tell me.	Quelque chose de cassé dans votre rue ? Dites-le-moi.	فما حاجة مكسرة في نهجك؟ قلي.
+Looking for a bus or a metro? Ask me.	Vous cherchez un bus ou un métro ? Demandez-moi.	تلوج على كار ولا مترو؟ اسألني.
+I can find the events near you.	Je peux trouver les événements près de chez vous.	نجم نلقالك الفعاليات القريبة منك.
+I know which jobs are open today.	Je sais quels emplois sont ouverts aujourd'hui.	نعرف الوظائف المفتوحة اليوم.

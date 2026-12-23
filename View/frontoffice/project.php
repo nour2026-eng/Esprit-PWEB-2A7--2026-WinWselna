@@ -25,7 +25,7 @@ $nextDone = false;                      // the first milestone still to do is th
   <div class="crumbs" style="color:var(--muted);margin-bottom:14px"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('projects')) ?>">Win Projects</a><?php if ($project): ?><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span><bdi data-mt><?= e($project->getTitle()) ?></bdi></span><?php endif; ?></div>
 
   <?php if (!$project): ?>
-    <div class="empty m-projects"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-projects"/></svg></div><h3>Project not found</h3><p>This project does not exist or has been removed.</p><a class="btn btn-module btn-sm m-projects" href="<?= e(url('projects')) ?>">Back to the projects</a></div>
+    <div class="empty m-projects"><div class="empty-ico"><img class="ico" src="img/ico/projects.svg" alt=""></div><h3>Project not found</h3><p>This project does not exist or has been removed.</p><a class="btn btn-module btn-sm m-projects" href="<?= e(url('projects')) ?>">Back to the projects</a></div>
   <?php else: ?>
   <?php require __DIR__ . '/includes/flash.php'; ?>
 
@@ -41,7 +41,7 @@ $nextDone = false;                      // the first milestone still to do is th
         <div><span>Start</span><b><?= e($fmtDate($project->getStartDate())) ?></b></div>
         <div><span>Planned end</span><b><?= e($fmtDate($project->getPlannedEnd())) ?></b></div>
       </div>
-      <a class="btn btn-navy btn-sm" href="<?= e(url('project_pdf', ['id' => $project->getId()])) ?>" style="align-self:flex-start"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Download the project sheet (PDF)</a>
+      <a class="btn btn-navy btn-sm" href="<?= e(url('project_pdf', ['id' => $project->getId()])) ?>" style="align-self:flex-start"><img class="ico ico-sm" src="img/ico/download.svg" alt="">Download the project sheet (PDF)</a>
     </div>
   </div>
 
@@ -49,13 +49,13 @@ $nextDone = false;                      // the first milestone still to do is th
   <section class="card ai-panel m-projects" aria-label="AI insights">
     <!-- delay prediction ON DEMAND: button → POST project_predict → animated result (js/ai-risk.js) -->
     <div class="ai-col ai-predict" data-ai-predict="<?= $project->getId() ?>" data-url="<?= e(url('project_predict')) ?>" data-csrf="<?= e($csrfToken) ?>" data-milestones="<?= $project->getMilestonesTotal() ?>">
-      <span class="kicker ai-kicker"><svg class="ico ico-sm"><use href="img/icons.svg#i-chart"/></svg>AI · Delay prediction</span>
+      <span class="kicker ai-kicker"><img class="ico ico-sm" src="img/ico/chart.svg" alt="">AI · Delay prediction</span>
 
       <!-- 1. idle -->
       <div class="aip-idle" data-step="idle">
-        <div class="aip-orb"><svg class="ico"><use href="img/icons.svg#i-chart"/></svg></div>
+        <div class="aip-orb"><img class="ico" src="img/ico/chart.svg" alt=""></div>
         <p>Will this project finish on time? Our machine-learning model compares its progress, its milestones and the time already used with thousands of past projects.</p>
-        <button type="button" class="btn btn-primary aip-go" data-ai-go><svg class="ico ico-sm"><use href="img/icons.svg#i-chart"/></svg>Calculate the delay risk</button>
+        <button type="button" class="btn btn-primary aip-go" data-ai-go><img class="ico ico-sm" src="img/ico/chart.svg" alt="">Calculate the delay risk</button>
       </div>
 
       <!-- 2. analysing -->
@@ -84,7 +84,7 @@ $nextDone = false;                      // the first milestone still to do is th
         <h4 class="ai-sub" data-why-title hidden>Why?</h4>
         <ul class="ai-factors" data-factors></ul>
         <p class="muted ai-note" data-model></p>
-        <button type="button" class="btn btn-ghost btn-sm" data-ai-go><svg class="ico ico-sm"><use href="img/icons.svg#i-chart"/></svg>Calculate again</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ai-go><img class="ico ico-sm" src="img/ico/chart.svg" alt="">Calculate again</button>
       </div>
 
       <!-- message (finished project, missing dates, service off) -->
@@ -95,7 +95,7 @@ $nextDone = false;                      // the first milestone still to do is th
     </div>
 
     <div class="ai-col" data-ai data-id="<?= $project->getId() ?>" data-url="<?= e(url('project_ai')) ?>" data-csrf="<?= e($csrfToken) ?>">
-      <span class="kicker ai-kicker"><svg class="ico ico-sm"><use href="img/icons.svg#i-news"/></svg>AI · Summary &amp; report</span>
+      <span class="kicker ai-kicker"><img class="ico ico-sm" src="img/ico/news.svg" alt="">AI · Summary &amp; report</span>
       <?php if (!ProjectAiController::groqConfigured() && !$firstText): ?>
         <p class="muted ai-note">The AI texts are not configured on this server yet (Groq API key missing).</p>
       <?php else: ?>
@@ -106,8 +106,8 @@ $nextDone = false;                      // the first milestone still to do is th
         <select class="select" data-ai-lang aria-label="Language of the AI text">
           <?php foreach (ProjectAiController::LANGS as $code => [$label]): ?><option value="<?= $code ?>" <?= $firstText && $firstText->getLang() === $code ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select>
-        <button type="button" class="btn btn-teal btn-sm" data-ai-kind="summary"><svg class="ico ico-sm"><use href="img/icons.svg#i-chat"/></svg>Summary</button>
-        <button type="button" class="btn btn-navy btn-sm" data-ai-kind="report"><svg class="ico ico-sm"><use href="img/icons.svg#i-file"/></svg>Full report</button>
+        <button type="button" class="btn btn-teal btn-sm" data-ai-kind="summary"><img class="ico ico-sm" src="img/ico/chat.svg" alt="">Summary</button>
+        <button type="button" class="btn btn-navy btn-sm" data-ai-kind="report"><img class="ico ico-sm" src="img/ico/file.svg" alt="">Full report</button>
         <?php if (AuthController::currentRole() === 'ADMIN'): ?>
           <label class="check ai-force" title="Ask the AI for a new version even if the data did not change"><input type="checkbox" data-ai-force>New version</label>
         <?php endif; ?>
@@ -122,7 +122,7 @@ $nextDone = false;                      // the first milestone still to do is th
       </div>
       <div class="ai-meta">
         <small class="muted" data-ai-meta><?= $firstText ? e('Written by ' . $firstText->getModel() . ' on ' . date('d M Y \a\t H:i', strtotime($firstText->getCreatedAt()))) : '' ?></small>
-        <a class="btn btn-ghost btn-sm" data-ai-pdf href="<?= $firstText && $firstText->getKind() === 'REPORT' && in_array($firstText->getLang(), ProjectAiController::PDF_LANGS, true) ? e(url('project_ai_pdf', ['id' => $project->getId(), 'lang' => $firstText->getLang()])) : '#' ?>"<?= $firstText && $firstText->getKind() === 'REPORT' && in_array($firstText->getLang(), ProjectAiController::PDF_LANGS, true) ? '' : ' hidden' ?>><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Report (PDF)</a>
+        <a class="btn btn-ghost btn-sm" data-ai-pdf href="<?= $firstText && $firstText->getKind() === 'REPORT' && in_array($firstText->getLang(), ProjectAiController::PDF_LANGS, true) ? e(url('project_ai_pdf', ['id' => $project->getId(), 'lang' => $firstText->getLang()])) : '#' ?>"<?= $firstText && $firstText->getKind() === 'REPORT' && in_array($firstText->getLang(), ProjectAiController::PDF_LANGS, true) ? '' : ' hidden' ?>><img class="ico ico-sm" src="img/ico/download.svg" alt="">Report (PDF)</a>
       </div>
       <?php endif; ?>
     </div>
@@ -156,7 +156,7 @@ $nextDone = false;                      // the first milestone still to do is th
         <?php if (!$jobs): ?>
           <p class="muted" style="margin:0;font-size:14px">No open job offer on this project right now.</p>
         <?php else: foreach ($jobs as $j): ?>
-          <a class="list-row m-jobs" href="<?= e(url('jobs')) ?>"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span><div class="grow"><h4><bdi data-mt><?= e($j['title']) ?></bdi></h4><small><?= e($j['contract_type']) ?> · <?= (int) $j['positions'] ?> position<?= $j['positions'] > 1 ? 's' : '' ?> · until <?= e(date('d M Y', strtotime($j['deadline']))) ?></small></div></a>
+          <a class="list-row m-jobs" href="<?= e(url('jobs')) ?>"><span class="m-ico"><img class="ico" src="img/ico/jobs.svg" alt=""></span><div class="grow"><h4><bdi data-mt><?= e($j['title']) ?></bdi></h4><small><?= e($j['contract_type']) ?> · <?= (int) $j['positions'] ?> position<?= $j['positions'] > 1 ? 's' : '' ?> · until <?= e(date('d M Y', strtotime($j['deadline']))) ?></small></div></a>
         <?php endforeach; endif; ?>
       </div>
     </aside>

@@ -38,24 +38,24 @@ $hasCategories = (bool) $categoryOptions;
       <p>Entity 2 of Win News · linked to a category (category_id) and optionally to a project (project_id). Only published articles whose date is reached are visible on the website.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_articles_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-crud-add="article-modal" data-title="Add an article"<?= $hasCategories ? '' : ' disabled title="Create a category first"' ?>><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add an article</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_articles_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-crud-add="article-modal" data-title="Add an article"<?= $hasCategories ? '' : ' disabled title="Create a category first"' ?>><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add an article</button>
     </div>
   </div>
   <?php if (!$hasCategories): ?>
-    <div class="alert alert-error" role="status"><svg class="ico"><use href="img/icons.svg#i-layers"/></svg><span>An article belongs to a category: <a href="<?= e(url('admin_categories')) ?>" style="font-weight:700;text-decoration:underline">create a category first</a>.</span></div>
+    <div class="alert alert-error" role="status"><img class="ico" src="img/ico/layers.svg" alt=""><span>An article belongs to a category: <a href="<?= e(url('admin_categories')) ?>" style="font-weight:700;text-decoration:underline">create a category first</a>.</span></div>
   <?php endif; ?>
 
   <div class="panel" data-table>
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_articles">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Title, text, category or project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Title, text, category or project…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="category" aria-label="Filter by category"><option value="">All categories</option><?php foreach ($categoryOptions as $co): ?><option value="<?= (int) $co['id'] ?>" <?= $filters['category'] === (string) $co['id'] ? 'selected' : '' ?>><?= e($co['name']) ?></option><?php endforeach; ?></select>
       <select class="select" name="state" aria-label="Filter by state"><option value="">All states</option><?php foreach (ArticleModel::STATES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['state'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="project" aria-label="Filter by project"><option value="">All projects</option><option value="none" <?= $filters['project'] === 'none' ? 'selected' : '' ?>>No project</option><?php foreach ($projectOptions as $po): ?><option value="<?= (int) $po['id'] ?>" <?= $filters['project'] === (string) $po['id'] ? 'selected' : '' ?>><?= e($po['title']) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (ArticleController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_articles')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($articles) ?> article<?= count($articles) === 1 ? '' : 's' ?></span>
       </div>
@@ -81,16 +81,16 @@ $hasCategories = (bool) $categoryOptions;
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $a->getId() ?>">
                 <input type="hidden" name="publish" value="<?= $a->isVisible() ? 0 : 1 ?>">
-                <button class="act <?= $a->isVisible() ? 'ban' : 'unban' ?>" type="submit" title="<?= $a->isVisible() ? 'Unpublish (back to draft)' : ($a->isScheduled() ? 'Publish now (instead of the scheduled date)' : 'Publish now') ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-<?= $a->isVisible() ? 'close' : 'send' ?>"/></svg></button>
+                <button class="act <?= $a->isVisible() ? 'ban' : 'unban' ?>" type="submit" title="<?= $a->isVisible() ? 'Unpublish (back to draft)' : ($a->isScheduled() ? 'Publish now (instead of the scheduled date)' : 'Publish now') ?>"><?= ico($a->isVisible() ? 'close' : 'send', 'ico ico-sm') ?></button>
               </form>
               <?php if ($a->isVisible()): ?>
-              <a class="act view" title="Public page" href="<?= e(url('article', ['id' => $a->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg></a>
+              <a class="act view" title="Public page" href="<?= e(url('article', ['id' => $a->getId()])) ?>"><img class="ico ico-sm" src="img/ico/eye.svg" alt=""></a>
               <?php endif; ?>
-              <button class="act edit" title="Edit" data-crud-edit="article-modal" data-title="Edit article #<?= $a->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <button class="act edit" title="Edit" data-crud-edit="article-modal" data-title="Edit article #<?= $a->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <form method="POST" action="<?= e(url('admin_article_delete')) ?>" data-confirm="The article &quot;<?= e($a->getTitle()) ?>&quot;<?= $isPublished ? ' (published)' : '' ?> and its cover image will be permanently deleted. This cannot be undone." data-confirm-title="Delete this article?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $a->getId() ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>
@@ -130,7 +130,7 @@ $hasCategories = (bool) $categoryOptions;
           <div class="field" style="grid-column:1/-1" data-edit-only hidden><label class="check"><input type="checkbox" name="remove_image" value="1">Remove the current image (the default picture will be shown)</label></div>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

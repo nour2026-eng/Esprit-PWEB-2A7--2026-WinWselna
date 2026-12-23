@@ -37,8 +37,8 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
       <p>Entity 1 of Win Projects · the hub linked to milestones, job offers, articles, reclamations, transport lines and events. Progress is computed from the milestones.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_projects_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <button class="btn btn-primary" data-crud-add="project-modal" data-title="Add a project"><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Add a project</button>
+      <a class="btn btn-ghost" href="<?= e(url('admin_projects_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <button class="btn btn-primary" data-crud-add="project-modal" data-title="Add a project"><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Add a project</button>
     </div>
   </div>
 
@@ -46,12 +46,12 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
     <!-- live search / filters / sort (common.js): no Apply button, no page reload -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_projects">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Title, description or governorate…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Title, description or governorate…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="status" aria-label="Filter by status"><option value="">All statuses</option><?php foreach (ProjectModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="gov" aria-label="Filter by governorate"><option value="">All governorates</option><?php foreach ($governorates as $g): ?><option value="<?= e($g) ?>" <?= $filters['gov'] === $g ? 'selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (ProjectController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_projects')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($projects) ?> project<?= count($projects) === 1 ? '' : 's' ?></span>
       </div>
@@ -75,16 +75,16 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
             <td data-v="<?= e(mb_strtolower($p->getTitle())) ?>"><div class="who"><span class="thumb"><img src="<?= e(projectImage($p->getImageUrl())) ?>" alt=""></span><div class="who-txt"><b><?= e($p->getTitle()) ?></b><small><?= e($p->getGovernorate()) ?> · #<?= $p->getId() ?></small></div></div></td>
             <td data-v="<?= $p->getBudget() ?>"><?= e($money($p->getBudget())) ?></td>
             <td data-v="<?= $p->getProgress() ?>"><div class="cell-2" style="min-width:84px"><div class="mini-progress" style="min-width:84px"><div class="progress"><i data-v="<?= $p->getProgress() ?>"></i></div><b><?= $p->getProgress() ?>%</b></div><small><?= $p->getMilestonesDone() ?> / <?= $p->getMilestonesTotal() ?> milestones</small></div></td>
-            <td data-v="<?= e($p->getStatus()) ?>"><div class="cell-2"><span class="badge <?= $statusBadge[$p->getStatus()] ?? 'b-gray' ?>"><?= e($p->getStatusLabel()) ?></span><?php if ($p->isLate()): ?><small style="color:var(--red);font-weight:600">Late</small><?php endif; ?><button type="button" class="ai-btn" data-ai-risk="<?= $p->getId() ?>" title="Calculate this project's risk of delay with our AI model"><svg class="ico"><use href="img/icons.svg#i-chart"/></svg>AI risk</button></div></td>
+            <td data-v="<?= e($p->getStatus()) ?>"><div class="cell-2"><span class="badge <?= $statusBadge[$p->getStatus()] ?? 'b-gray' ?>"><?= e($p->getStatusLabel()) ?></span><?php if ($p->isLate()): ?><small style="color:var(--red-t);font-weight:600">Late</small><?php endif; ?><button type="button" class="ai-btn" data-ai-risk="<?= $p->getId() ?>" title="Calculate this project's risk of delay with our AI model"><img class="ico" src="img/ico/chart.svg" alt="">AI risk</button></div></td>
             <td data-v="<?= e($p->getPlannedEnd() ?? '9999') ?>"><div class="cell-2"><span><?= e($fmtDate($p->getStartDate())) ?></span><small>→ <?= e($fmtDate($p->getPlannedEnd())) ?></small></div></td>
             <td><div class="row-actions">
-              <a class="act view" title="Milestones of this project" href="<?= e(url('admin_milestones', ['project' => $p->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-flag"/></svg></a>
-              <a class="act view" title="Public page" href="<?= e(url('project', ['id' => $p->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg></a>
-              <button class="act edit" title="Edit" data-crud-edit="project-modal" data-title="Edit project #<?= $p->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+              <a class="act view" title="Milestones of this project" href="<?= e(url('admin_milestones', ['project' => $p->getId()])) ?>"><img class="ico ico-sm" src="img/ico/flag.svg" alt=""></a>
+              <a class="act view" title="Public page" href="<?= e(url('project', ['id' => $p->getId()])) ?>"><img class="ico ico-sm" src="img/ico/eye.svg" alt=""></a>
+              <button class="act edit" title="Edit" data-crud-edit="project-modal" data-title="Edit project #<?= $p->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
               <form method="POST" action="<?= e(url('admin_project_delete')) ?>" data-confirm="<?= e($msg) ?>" data-confirm-title="Delete this project?" data-confirm-ok="Yes, delete">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= $p->getId() ?>">
-                <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
               </form>
             </div></td>
           </tr>
@@ -126,7 +126,7 @@ $money = fn(float $n) => number_format($n, 0, '.', ' ');
           <div class="field" style="grid-column:1/-1" data-edit-only hidden><label class="check"><input type="checkbox" name="remove_image" value="1">Remove the current photo (the default picture will be shown)</label></div>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

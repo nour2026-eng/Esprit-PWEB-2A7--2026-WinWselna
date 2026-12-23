@@ -6,7 +6,7 @@
    ========================================================= */
 (() => {
   const { $, $$, toast } = WW;
-  const COLORS = { low: '#13A89E', medium: '#F5B700', high: '#E70013' };
+  const COLORS = { low: '#14804F', medium: '#F5B700', high: '#E0001A' };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const easeOut = t => 1 - Math.pow(1 - t, 3);
 

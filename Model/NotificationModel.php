@@ -28,7 +28,7 @@ class NotificationModel
         'PROPOSAL_READY' => ['i-flag', 'b-info'],
         'PROPOSAL_OK'    => ['i-check', 'b-ok'],
         'PROPOSAL_NO'    => ['i-close', 'b-bad'],
-        'BADGE'          => ['i-user', 'b-ok'],
+        'BADGE'          => ['i-trophy', 'b-ok'],
         // Win Safe SOS (SosController): staff alerted / citizen told his alert is handled / citizen safe now
         'SOS'            => ['i-sos', 'b-bad'],
         'SOS_TAKEN'      => ['i-check', 'b-ok'],

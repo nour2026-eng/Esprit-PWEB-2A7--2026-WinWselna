@@ -41,15 +41,15 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
       <p>Entity 2 of Win Transport · bought by clients (user_id) for a line (line_id). The total is always computed by the server (fare × quantity). Agents check them on board with the QR code from their agent space.</p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <?php if ($isAdmin): ?><a class="btn btn-ghost" href="<?= e(url('admin_lines')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-transport"/></svg>Lines</a><?php endif; ?>
-      <a class="btn btn-ghost" href="<?= e(url('admin_tickets_pdf', $pdfParams)) ?>" data-export><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export PDF</a>
-      <?php if ($isAdmin): ?><button class="btn btn-primary" data-crud-add="ticket-modal" data-title="Sell a ticket"><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Sell a ticket</button><?php endif; ?>
+      <?php if ($isAdmin): ?><a class="btn btn-ghost" href="<?= e(url('admin_lines')) ?>"><img class="ico ico-sm" src="img/ico/transport.svg" alt="">Lines</a><?php endif; ?>
+      <a class="btn btn-ghost" href="<?= e(url('admin_tickets_pdf', $pdfParams)) ?>" data-export><img class="ico ico-sm" src="img/ico/download.svg" alt="">Export PDF</a>
+      <?php if ($isAdmin): ?><button class="btn btn-primary" data-crud-add="ticket-modal" data-title="Sell a ticket"><img class="ico ico-sm" src="img/ico/plus.svg" alt="">Sell a ticket</button><?php endif; ?>
     </div>
   </div>
 
   <!-- ===== check on board (agent + admin) ===== -->
   <div class="panel" id="qr-check" style="margin-bottom:16px">
-    <div class="panel-head"><h3><svg class="ico ico-sm" style="vertical-align:-3px;color:var(--m)"><use href="img/icons.svg#i-qr"/></svg> Check a ticket on board</h3><span class="muted" style="font-size:12.5px">Today: <?= (int) $ticketStats['todayUsed'] ?> checked / <?= (int) $ticketStats['today'] ?> tickets</span></div>
+    <div class="panel-head"><h3><img class="ico ico-sm" src="img/ico/qr.svg" alt="" style="vertical-align:-3px;color:var(--m)"> Check a ticket on board</h3><span class="muted" style="font-size:12.5px">Today: <?= (int) $ticketStats['todayUsed'] ?> checked / <?= (int) $ticketStats['today'] ?> tickets</span></div>
     <div class="panel-body">
       <form class="qr-check" method="POST" action="<?= e(url('admin_ticket_check')) ?>" data-validate data-server novalidate>
         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
@@ -58,7 +58,7 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
           <span class="err">Format: WW- followed by 10 characters (0-9, A-F)</span>
           <?php if ($checkFailed): ?><span class="err-srv"><?= e(reset($errors)) ?></span><?php endif; ?>
         </div>
-        <button class="btn btn-teal" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Validate the ticket</button>
+        <button class="btn btn-teal" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Validate the ticket</button>
       </form>
       <small class="muted">Rules: the ticket must exist, be valid, be for today and its line must not be suspended. It then becomes "used" and can never be used again.</small>
     </div>
@@ -70,7 +70,7 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
     <?php foreach (TicketModel::STATUSES as $k => $l): ?>
       <div class="sum-chip" style="--c:<?= $statusColors[$k] ?>"><i></i><b><?= (int) $ticketStats['byStatus'][$k] ?></b><?= e(strtolower($l)) ?></div>
     <?php endforeach; ?>
-    <div class="sum-chip" style="--c:var(--navy)"><i></i><b><?= (int) $ticketStats['passengers'] ?></b>passengers</div>
+    <div class="sum-chip" style="--c:var(--ink)"><i></i><b><?= (int) $ticketStats['passengers'] ?></b>passengers</div>
     <div class="sum-chip" style="--c:#2F9E44"><i></i><b><?= e(number_format($ticketStats['revenue'], 3)) ?></b>TND revenue</div>
   </div>
   <div class="tr-stats" style="grid-template-columns:2fr 1fr">
@@ -87,13 +87,13 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
     <!-- live search / filters / sort (common.js) -->
     <form class="table-tools users-tools" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live>
       <input type="hidden" name="action" value="admin_tickets">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="QR code, client, email, line, stop…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="QR code, client, email, line, stop…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="status" aria-label="Filter by status"><option value="">All statuses</option><?php foreach (TicketModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['status'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="when" aria-label="Filter by travel date"><option value="">Any travel date</option><?php foreach (TicketController::WHEN as $k => $l): ?><option value="<?= $k ?>" <?= $filters['when'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select>
       <select class="select" name="line" aria-label="Filter by line"><option value="">All lines</option><?php foreach ($lineOptions as $lo): ?><option value="<?= (int) $lo['id'] ?>" <?= $filters['line'] === (string) $lo['id'] ? 'selected' : '' ?>><?= e($lo['name']) ?> · <?= e($lo['governorate']) ?></option><?php endforeach; ?></select>
       <select class="select" name="sort" aria-label="Sort by" data-default="newest"><?php foreach (TicketController::SORTS as $k => [$label]): ?><option value="<?= $k ?>" <?= $filters['sort'] === $k ? 'selected' : '' ?>>Sort: <?= e($label) ?></option><?php endforeach; ?></select>
       <div class="flex" style="gap:6px">
-        <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Apply</button>
+        <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Apply</button>
         <a class="btn btn-ghost btn-sm" href="<?= e(url('admin_tickets')) ?>" data-reset<?= ($filtered || $filters['sort'] !== 'newest') ? '' : ' hidden' ?>>Reset</a>
         <span class="live-count muted" data-live-count aria-live="polite"><?= count($tickets) ?> ticket<?= count($tickets) === 1 ? '' : 's' ?></span>
       </div>
@@ -116,18 +116,18 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
             <td><div class="row-actions">
               <?php if ($isAdmin): ?>
                 <?php if ($t->getStatus() !== 'USED'): ?>
-                <button class="act edit" title="Edit" data-crud-edit="ticket-modal" data-title="Edit ticket #<?= $t->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg></button>
+                <button class="act edit" title="Edit" data-crud-edit="ticket-modal" data-title="Edit ticket #<?= $t->getId() ?>" data-row="<?= e(json_encode($row)) ?>"><img class="ico ico-sm" src="img/ico/edit.svg" alt=""></button>
                 <?php endif; ?>
                 <form method="POST" action="<?= e(url('admin_ticket_delete')) ?>" data-confirm="Ticket <?= e($t->getQrCode()) ?> of <?= e($t->getUserFullName()) ?> (<?= e($t->getLineName()) ?>, <?= e($fmtDate($t->getTravelDate())) ?>) will be permanently deleted. This cannot be undone." data-confirm-title="Delete this ticket?" data-confirm-ok="Yes, delete">
                   <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                   <input type="hidden" name="id" value="<?= $t->getId() ?>">
-                  <button class="act del" type="submit" title="Delete"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg></button>
+                  <button class="act del" type="submit" title="Delete"><img class="ico ico-sm" src="img/ico/trash.svg" alt=""></button>
                 </form>
               <?php elseif ($t->getStatus() === 'VALID' && $t->isToday()): ?>
                 <form method="POST" action="<?= e(url('admin_ticket_check')) ?>" data-confirm="Mark ticket <?= e($t->getQrCode()) ?> (<?= $t->getQuantity() ?> passenger(s), <?= e($t->getLineName()) ?>) as used?" data-confirm-title="Check this ticket?" data-confirm-ok="Yes, validate" data-confirm-safe>
                   <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                   <input type="hidden" name="qr_code" value="<?= e($t->getQrCode()) ?>">
-                  <button class="act view" type="submit" title="Validate on board"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg></button>
+                  <button class="act view" type="submit" title="Validate on board"><img class="ico ico-sm" src="img/ico/check.svg" alt=""></button>
                 </form>
               <?php else: ?>
                 <span class="muted" style="font-size:12px">—</span>
@@ -168,7 +168,7 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
         </div>
         <div class="tk-preview"><span>Total computed by the server <small class="muted" data-fare-label></small></span><b data-total>—</b></div>
       </div>
-      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save</button></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save</button></div>
     </form>
   </div>
 </div>

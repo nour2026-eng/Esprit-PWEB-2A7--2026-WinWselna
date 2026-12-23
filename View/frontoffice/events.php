@@ -29,7 +29,7 @@ $page = 'events'; $title = 'Win Event';
         <h1>Can I have my say?</h1>
         <p>Public consultations, neighbourhood meetings and openings around the projects near you. Register with a short form, bring guests, invite your neighbours, cancel anytime before the event.</p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/event.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -53,7 +53,7 @@ $page = 'events'; $title = 'Win Event';
     </div>
     <?php foreach ($notifications as $n): ?>
       <div class="list-row m-event<?= $n->isRead() ? ' is-read' : '' ?>">
-        <span class="m-ico"><svg class="ico"><use href="img/icons.svg#<?= e($n->icon()) ?>"/></svg></span>
+        <span class="m-ico"><?= ico(e($n->icon()), 'ico') ?></span>
         <div class="grow">
           <h4><?php if ($n->getLink() !== ''): ?><a href="<?= e(BASE_URL . $n->getLink()) ?>"><?= e($n->getTitle()) ?></a><?php else: ?><?= e($n->getTitle()) ?><?php endif; ?></h4>
           <small><?= e($n->getMessage()) ?></small>
@@ -70,7 +70,7 @@ $page = 'events'; $title = 'Win Event';
     <h3 style="font-size:18px;margin:0 0 6px">Invitations for you</h3>
     <?php foreach ($invitations as $inv): ?>
       <div class="list-row m-event">
-        <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-mail"/></svg></span>
+        <span class="m-ico"><img class="ico" src="img/ico/mail.svg" alt=""></span>
         <div class="grow">
           <h4><?= e($inv->getInviterName()) ?> invited you to <a href="<?= e(url('event', ['id' => $inv->getEventId()])) ?>"><bdi data-mt><?= e($inv->getEventTitle()) ?></bdi></a></h4>
           <small><?= e(date('D d M Y · H:i', strtotime($inv->getEventDate()))) ?> · <?= e($inv->getEventPlace()) ?><?= $inv->getMessage() !== '' ? ' — “' . e($inv->getMessage()) . '”' : '' ?></small>
@@ -94,15 +94,15 @@ $page = 'events'; $title = 'Win Event';
     <h3 style="font-size:18px;margin:0 0 6px">My registrations</h3>
     <?php foreach ($mine as $p): ?>
       <div class="list-row m-event">
-        <span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></span>
+        <span class="m-ico"><img class="ico" src="img/ico/event.svg" alt=""></span>
         <div class="grow">
           <h4><a href="<?= e(url('event', ['id' => $p->getEventId()])) ?>"><bdi data-mt><?= e($p->getEventTitle()) ?></bdi></a></h4>
           <small><?= e(date('D d M Y · H:i', strtotime($p->getEventDate()))) ?> · <?= e($p->getEventPlace()) ?></small>
         </div>
         <?php if ($p->hasTicket() && !$p->eventStarted()): ?>
-          <a class="btn btn-ghost btn-sm" href="<?= e(url('event_ticket', ['id' => $p->getId()])) ?>" title="Ticket with the QR code"><svg class="ico ico-sm"><use href="img/icons.svg#i-qr"/></svg>Ticket</a>
+          <a class="btn btn-ghost btn-sm" href="<?= e(url('event_ticket', ['id' => $p->getId()])) ?>" title="Ticket with the QR code"><img class="ico ico-sm" src="img/ico/qr.svg" alt="">Ticket</a>
         <?php elseif ($p->canGetCertificate()): ?>
-          <a class="btn btn-ghost btn-sm" href="<?= e(url('event_certificate', ['id' => $p->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-file"/></svg>Certificate</a>
+          <a class="btn btn-ghost btn-sm" href="<?= e(url('event_certificate', ['id' => $p->getId()])) ?>"><img class="ico ico-sm" src="img/ico/file.svg" alt="">Certificate</a>
         <?php endif; ?>
         <?php if ($p->getEventStatus() === 'CANCELED'): ?>
           <span class="badge b-bad">Event canceled</span>
@@ -127,17 +127,17 @@ $page = 'events'; $title = 'Win Event';
     </div>
     <div class="flex wrap">
       <input type="hidden" name="period" value="<?= e($filters['period']) ?>">
-      <div class="input-ico"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="Title or place…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
+      <div class="input-ico"><img class="ico" src="img/ico/search.svg" alt=""><input class="input" type="search" name="q" maxlength="100" placeholder="Title or place…" value="<?= e($filters['q']) ?>" aria-label="Search"></div>
       <select class="select" name="type" aria-label="Type" style="width:auto">
         <option value="">All types</option>
         <?php foreach (EventModel::TYPES as $k => $l): ?><option value="<?= $k ?>" <?= $filters['type'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?>
       </select>
-      <button class="btn btn-navy btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-filter"/></svg>Filter</button>
+      <button class="btn btn-navy btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/filter.svg" alt="">Filter</button>
     </div>
   </form>
 
   <?php if (!$events): ?>
-    <div class="empty m-event"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-event"/></svg></div>
+    <div class="empty m-event"><div class="empty-ico"><img class="ico" src="img/ico/event.svg" alt=""></div>
       <h3><?= ($filters['q'] !== '' || $filters['type'] !== '') ? 'No event matches your search' : ($filters['period'] === 'past' ? 'No past event yet' : 'No event scheduled yet') ?></h3>
       <p>Upcoming consultations and meetings will be announced here.</p>
     </div>
@@ -155,9 +155,9 @@ $page = 'events'; $title = 'Win Event';
         </div>
         <h3><a href="<?= e(url('event', ['id' => $ev->getId()])) ?>"><bdi data-mt><?= e($ev->getTitle()) ?></bdi></a></h3>
         <div class="meta">
-          <span><svg class="ico"><use href="img/icons.svg#i-pin"/></svg><?= e($ev->getPlace()) ?></span>
-          <span><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><?= e(date('H:i', strtotime($ev->getEventDate()))) ?></span>
-          <?php if ($ev->getProjectTitle() !== ''): ?><span><svg class="ico"><use href="img/icons.svg#i-projects"/></svg><bdi data-mt><?= e($ev->getProjectTitle()) ?></bdi></span><?php endif; ?>
+          <span><img class="ico" src="img/ico/pin.svg" alt=""><?= e($ev->getPlace()) ?></span>
+          <span><img class="ico" src="img/ico/clock.svg" alt=""><?= e(date('H:i', strtotime($ev->getEventDate()))) ?></span>
+          <?php if ($ev->getProjectTitle() !== ''): ?><span><img class="ico" src="img/ico/projects.svg" alt=""><bdi data-mt><?= e($ev->getProjectTitle()) ?></bdi></span><?php endif; ?>
         </div>
         <div class="cap"><span><?= $ev->getTaken() ?> / <?= $ev->getCapacity() ?> places</span><span><?= $ev->isFull() ? ($ev->getWaiting() . ' waiting') : ($ev->placesLeft() . ' left') ?></span></div>
         <div class="progress" style="--teal:var(--c-event)"><i data-v="<?= $ev->fillRate() ?>"></i></div>

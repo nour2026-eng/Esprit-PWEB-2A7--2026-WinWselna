@@ -6,7 +6,8 @@ const WW = (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   /* asset paths are resolved by the <base href="…/View/"> tag of every page */
-  const icon = (id, cls = 'ico') => `<svg class="${cls}"><use href="img/icons.svg#${id.startsWith('i-') ? id : 'i-' + id}"/></svg>`;
+  /* illustrated objects (img/ico); the signs that take the colour of the text stay in the sprite — same rule as ico() in PHP */
+  const icon = (id, cls = 'ico') => { id = id.replace(/^i-/, ''); return /^(arrow|chevron|close|menu|up)$/.test(id) ? `<svg class="${cls}"><use href="img/icons.svg#i-${id}"/></svg>` : `<img class="${cls}" src="img/ico/${id}.svg" alt="">`; };
 
   /* ---------- toast ---------- */
   function toast(msg, type = 'ok') {

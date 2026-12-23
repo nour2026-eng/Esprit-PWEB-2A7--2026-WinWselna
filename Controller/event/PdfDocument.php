@@ -6,7 +6,7 @@
  *
  * Coordinates are in points (1 pt = 1/72 inch) from the TOP-LEFT corner of the page (converted for PDF).
  *   $pdf = new PdfDocument('Ticket');
- *   $pdf->rect(0, 0, 595, 90, '#0B2545');
+ *   $pdf->rect(0, 0, 595, 90, '#B00014');
  *   $pdf->text(40, 50, 'Hello', 20, '#FFFFFF', true);
  *   $pdf->qr(400, 200, 150, $url);
  *   $pdf->output('ticket.pdf');            // sends it to the browser
@@ -47,14 +47,14 @@ class PdfDocument
         $this->content .= sprintf("%.2F %.2F %.2F %.2F re %s\n", $x, $this->height - $y - $h, $w, $h, $op);
     }
 
-    public function line(float $x1, float $y1, float $x2, float $y2, string $color = '#D7DCE3', float $width = 1): void
+    public function line(float $x1, float $y1, float $x2, float $y2, string $color = '#E5D9DA', float $width = 1): void
     {
         $this->content .= $this->color($color, true)
             . sprintf("%.2F w %.2F %.2F m %.2F %.2F l S\n", $width, $x1, $this->height - $y1, $x2, $this->height - $y2);
     }
 
     /** Text with its baseline at $y. $align: left | center | right ($x is then the center / the right edge). */
-    public function text(float $x, float $y, string $text, float $size = 11, string $color = '#1B2B3A', bool $bold = false, string $align = 'left'): void
+    public function text(float $x, float $y, string $text, float $size = 11, string $color = '#1F1214', bool $bold = false, string $align = 'left'): void
     {
         $encoded = self::toWinAnsi($text);
         if ($align !== 'left') {
@@ -67,7 +67,7 @@ class PdfDocument
     }
 
     /** Text wrapped to a maximum width; returns the y of the next line. */
-    public function paragraph(float $x, float $y, float $maxWidth, string $text, float $size = 11, string $color = '#1B2B3A', bool $bold = false, float $leading = 1.45, string $align = 'left'): float
+    public function paragraph(float $x, float $y, float $maxWidth, string $text, float $size = 11, string $color = '#1F1214', bool $bold = false, float $leading = 1.45, string $align = 'left'): float
     {
         $line = '';
         foreach (preg_split('/\s+/u', trim($text)) as $word) {
@@ -88,7 +88,7 @@ class PdfDocument
     }
 
     /** QR code of $data as vector squares, $size points wide (white quiet zone included). */
-    public function qr(float $x, float $y, float $size, string $data, string $color = '#0B2545'): void
+    public function qr(float $x, float $y, float $size, string $data, string $color = '#1A0508'): void
     {
         $m = QrCode::encode($data);
         $n = count($m);

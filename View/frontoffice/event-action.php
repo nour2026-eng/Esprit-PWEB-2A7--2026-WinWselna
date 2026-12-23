@@ -37,9 +37,9 @@ $closesAt = strtotime($ev->getEventDate()) - ParticipationController::CLOSE_HOUR
 <?php else: ?>
   <?php /* both open the registration FORM: the server decides "place" or "waiting list" when it is sent */ ?>
   <?php if ($ev->isFull() || $ev->getWaiting() > 0): ?>
-    <a class="btn btn-navy btn-sm" href="<?= e(url('event_join', ['id' => $ev->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-clock"/></svg>Join the waiting list</a>
+    <a class="btn btn-navy btn-sm" href="<?= e(url('event_join', ['id' => $ev->getId()])) ?>"><img class="ico ico-sm" src="img/ico/clock.svg" alt="">Join the waiting list</a>
   <?php else: ?>
-    <a class="btn btn-primary btn-sm" href="<?= e(url('event_join', ['id' => $ev->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Register</a>
+    <a class="btn btn-primary btn-sm" href="<?= e(url('event_join', ['id' => $ev->getId()])) ?>"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Register</a>
   <?php endif; ?>
 <?php endif; ?>
 </div>

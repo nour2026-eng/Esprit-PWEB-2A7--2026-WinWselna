@@ -127,6 +127,17 @@ function e($value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+/** An icon: a small illustrated object (View/img/ico/*.svg). The signs that take the colour of the text
+ *  (arrows, close, menu) stay in the sprite View/img/icons.svg. ico('trash', 'ico ico-sm') */
+function ico(string $name, string $class = 'ico'): string
+{
+    $name = preg_replace('/^i-|[^a-z-]/', '', $name);
+    if (in_array($name, ['arrow', 'chevron', 'close', 'menu', 'up'], true)) {
+        return '<svg class="' . e($class) . '"><use href="img/icons.svg#i-' . $name . '"/></svg>';
+    }
+    return '<img class="' . e($class) . '" src="img/ico/' . $name . '.svg" alt="">';
+}
+
 /** Build a link to a route of the front controller: url('news') → /winwselna/index.php?action=news */
 function url(string $action = 'home', array $params = []): string
 {

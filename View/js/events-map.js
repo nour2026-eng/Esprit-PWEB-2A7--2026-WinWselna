@@ -52,7 +52,7 @@
     if (map) {
       if (circle) circle.remove(); if (me) me.remove(); circle = me = null;
       if (origin) {
-        circle = L.circle([origin.lat, origin.lon], { radius: distance * 1000, color: '#7B5CFF', weight: 1.5, fillOpacity: .06, interactive: false }).addTo(map);
+        circle = L.circle([origin.lat, origin.lon], { radius: distance * 1000, color: '#D50B21', weight: 1.5, fillOpacity: .06, interactive: false }).addTo(map);
         if (!origin.gov) me = L.marker([origin.lat, origin.lon], { icon: L.divIcon({ className: 'tm-me', html: '<span></span>', iconSize: [22, 22] }), interactive: false }).addTo(map);
       }
     }

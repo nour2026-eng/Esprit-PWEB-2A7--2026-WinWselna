@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="<?= e(BASE_URL) ?>View/">
 <title><?= isset($title) ? e($title) . ' · ' : '' ?>Win Wselna? · Dashboard</title>
+<script src="js/theme.js?v=<?= filemtime(__DIR__ . "/../../js/theme.js") ?>"></script>
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

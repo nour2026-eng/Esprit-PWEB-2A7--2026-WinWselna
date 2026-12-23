@@ -30,7 +30,7 @@ $days = $offer->getDaysLeft();
         <h1><bdi data-mt><?= e($offer->getTitle()) ?></bdi></h1>
         <p><bdi data-mt><?= e($offer->getProjectTitle()) ?></bdi> · <?= e($offer->getProjectGovernorate()) ?></p>
       </div>
-      <span class="ph-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
+      <span class="ph-ico"><img class="ico" src="img/ico/jobs.svg" alt=""></span>
     </div>
   </div>
 </section>
@@ -51,7 +51,7 @@ $days = $offer->getDaysLeft();
       <?php endif; ?>
       <div class="divider"></div>
       <h3 style="font-size:16px">The project behind this job</h3>
-      <div class="list-row m-projects"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-projects"/></svg></span><div class="grow"><h4><bdi data-mt><?= e($offer->getProjectTitle()) ?></bdi></h4><small><?= e($offer->getProjectGovernorate()) ?></small></div></div>
+      <div class="list-row m-projects"><span class="m-ico"><img class="ico" src="img/ico/projects.svg" alt=""></span><div class="grow"><h4><bdi data-mt><?= e($offer->getProjectTitle()) ?></bdi></h4><small><?= e($offer->getProjectGovernorate()) ?></small></div></div>
     </div>
 
     <aside class="aside-sticky">
@@ -79,7 +79,7 @@ $days = $offer->getDaysLeft();
 
         <?php elseif ($myApplication): ?>
           <h3 style="font-size:17px;margin-top:0">Your application</h3>
-          <div class="list-row m-jobs"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-file"/></svg></span><div class="grow"><h4>Sent on <?= e($fmtDate($myApplication->getAppliedAt())) ?></h4><small><a href="<?= e(url('job_cv', ['id' => $myApplication->getId()])) ?>" target="_blank" rel="noopener" style="color:var(--teal-d);font-weight:600">View my CV</a></small></div><span class="badge <?= $myApplication->getStatusBadge() ?>"><?= e($myApplication->getStatusLabel()) ?></span></div>
+          <div class="list-row m-jobs"><span class="m-ico"><img class="ico" src="img/ico/file.svg" alt=""></span><div class="grow"><h4>Sent on <?= e($fmtDate($myApplication->getAppliedAt())) ?></h4><small><a href="<?= e(url('job_cv', ['id' => $myApplication->getId()])) ?>" target="_blank" rel="noopener" style="color:var(--flag-t);font-weight:600">View my CV</a></small></div><span class="badge <?= $myApplication->getStatusBadge() ?>"><?= e($myApplication->getStatusLabel()) ?></span></div>
           <a class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" href="<?= e(url('account')) ?>#t-activity"><?= $myApplication->isEditable() ? 'Edit or cancel it in My space' : 'See it in My space' ?></a>
 
         <?php elseif (!$open): ?>
@@ -92,10 +92,10 @@ $days = $offer->getDaysLeft();
           <form method="POST" enctype="multipart/form-data" action="<?= e(url('job_apply', ['id' => $offer->getId()])) ?>" data-validate data-server novalidate>
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <div class="field<?= $fe('cv') ?>"><label>CV (PDF, 2 MB max) <span class="req">*</span></label>
-              <div class="dropzone"><input type="file" name="cv" accept="application/pdf,.pdf" required data-pdf><svg class="ico"><use href="img/icons.svg#i-upload"/></svg><div><b>Choose your CV</b> or drop it here</div><div class="dz-name" style="color:var(--teal-d);font-weight:600"></div></div>
+              <div class="dropzone"><input type="file" name="cv" accept="application/pdf,.pdf" required data-pdf><img class="ico" src="img/ico/upload.svg" alt=""><div><b>Choose your CV</b> or drop it here</div><div class="dz-name" style="color:var(--flag-t);font-weight:600"></div></div>
               <span class="err">Your CV must be a PDF of 2 MB maximum.</span><?= $fm('cv') ?></div>
             <div class="field<?= $fe('motivation') ?>"><label>Motivation <span class="req">*</span></label><textarea name="motivation" class="textarea" required data-min="20" data-max="2000" maxlength="2000" data-counter placeholder="Why are you the right person for this job?"><?= e($old['motivation'] ?? '') ?></textarea><span class="err">Motivation: 20 to 2000 characters.</span><?= $fm('motivation') ?></div>
-            <button class="btn btn-primary" style="width:100%" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Send my application</button>
+            <button class="btn btn-primary" style="width:100%" type="submit"><img class="ico ico-sm" src="img/ico/send.svg" alt="">Send my application</button>
           </form>
         <?php endif; ?>
       </div>

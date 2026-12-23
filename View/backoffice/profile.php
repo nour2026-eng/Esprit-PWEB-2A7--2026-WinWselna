@@ -24,14 +24,14 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
   <div class="page-title">
     <div>
       <div class="bc"><a href="<?= e(url('admin')) ?>">Dashboard</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span>My profile</span></div>
-      <h1><?= avatar($user->getId(), $user->getImage(), $user->getInitials(), 'width:44px;height:44px;background:linear-gradient(135deg,var(--navy),var(--teal))') ?><?= e($user->getFullName()) ?></h1>
+      <h1><?= avatar($user->getId(), $user->getImage(), $user->getInitials(), 'width:44px;height:44px;background:linear-gradient(135deg,var(--flag),var(--flag-deep))') ?><?= e($user->getFullName()) ?></h1>
       <p><?= e(ucfirst(strtolower($user->getRole()))) ?> · member since <?= e(date('d M Y', strtotime($user->getCreatedAt()))) ?></p>
     </div>
   </div>
 
   <div class="dash-grid" style="grid-template-columns:1.3fr 1fr">
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-user"/></svg>Personal information</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/user.svg" alt="">Personal information</h3></div>
       <div class="panel-body">
         <?php require __DIR__ . '/../frontoffice/includes/photo-form.php'; ?>
         <form method="POST" action="<?= e(url('profile_update')) ?>" data-validate data-server novalidate>
@@ -43,13 +43,13 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
           </div>
           <div class="field<?= $fe('governorate') ?>"><label>Governorate <span class="req">*</span></label><select name="governorate" class="select" required><?php $gv = $old['governorate'] ?? $user->getGovernorate(); foreach ($governorates as $g): ?><option value="<?= e($g) ?>" <?= $gv === $g ? 'selected' : '' ?>><?= e($g) ?></option><?php endforeach; ?></select><span class="err">Choose a governorate</span><?= $fm('governorate') ?></div>
           <p class="muted" style="font-size:12.5px">Your role (<?= e($user->getRole()) ?>) can only be changed by another administrator.</p>
-          <button class="btn btn-primary" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Save changes</button>
+          <button class="btn btn-primary" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Save changes</button>
         </form>
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="panel">
-        <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-settings"/></svg>Change my password</h3></div>
+        <div class="panel-head"><h3><img class="ico" src="img/ico/settings.svg" alt="">Change my password</h3></div>
         <div class="panel-body">
           <form method="POST" action="<?= e(url('password_update')) ?>" data-validate data-server novalidate>
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
@@ -61,7 +61,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h3 style="color:var(--red)"><svg class="ico" style="color:var(--red)"><use href="img/icons.svg#i-trash"/></svg>Delete my account</h3></div>
+        <div class="panel-head"><h3 style="color:var(--red-t)"><img class="ico" src="img/ico/trash.svg" alt="" style="color:var(--red-t)">Delete my account</h3></div>
         <div class="panel-body">
           <p class="muted" style="font-size:13px;margin-top:0">Permanent. The platform always keeps at least one administrator.</p>
           <form method="POST" action="<?= e(url('account_delete')) ?>" data-validate data-server data-confirm="Your account and everything linked to it will be permanently deleted. This cannot be undone." data-confirm-title="Delete your account?" data-confirm-ok="Yes, delete it" novalidate>

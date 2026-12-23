@@ -27,7 +27,7 @@ $page = 'proposals'; $title = 'Proposals';
       <h1><span class="m-dot"></span>Proposals</h1>
       <p>Events proposed by the citizens. With <?= PROPOSAL_VOTES ?> votes a proposal arrives here for your decision.</p>
     </div>
-    <a class="btn btn-ghost" href="<?= e(url('proposals')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-eye"/></svg>See the public page</a>
+    <a class="btn btn-ghost" href="<?= e(url('proposals')) ?>"><img class="ico ico-sm" src="img/ico/eye.svg" alt="">See the public page</a>
   </div>
 
   <h2 style="font-size:18px">To decide <?php if ($pending): ?><span class="badge b-warn"><?= count($pending) ?></span><?php endif; ?></h2>
@@ -51,7 +51,7 @@ $page = 'proposals'; $title = 'Proposals';
           <div class="field"><label>Duration</label><select name="duration_minutes" class="select"><?php foreach ([60 => '1 h', 90 => '1 h 30', 120 => '2 h', 180 => '3 h', 240 => '4 h', 480 => '8 h'] as $m => $l): ?><option value="<?= $m ?>" <?= (int) ($acc ? ($old['duration_minutes'] ?? 120) : 120) === $m ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></div>
           <div class="field<?= $cc ?>"><label>Capacity <span class="req">*</span></label><input name="capacity" type="number" class="input" required min="1" max="5000" data-digits value="<?= e($acc ? ($old['capacity'] ?? '') : '') ?>"><span class="err">1 to 5 000</span><?= $cm ?></div>
         </div>
-        <button class="btn btn-teal btn-sm" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-check"/></svg>Accept and publish</button>
+        <button class="btn btn-teal btn-sm" type="submit"><img class="ico ico-sm" src="img/ico/check.svg" alt="">Accept and publish</button>
       </form>
       <form method="POST" action="<?= e(url('admin_proposal_refuse')) ?>" data-validate data-server novalidate>
         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>">

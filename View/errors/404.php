@@ -7,7 +7,7 @@
 <body class="front">
 <main class="container" style="min-height:100vh;display:grid;place-items:center">
   <div class="empty" style="max-width:520px;border-style:solid">
-    <div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-pin"/></svg></div>
+    <div class="empty-ico"><img class="ico" src="img/ico/pin.svg" alt=""></div>
     <span class="kicker">Error 404</span>
     <h3 style="font-size:26px;margin-top:6px">Win wselna? This page doesn't exist.</h3>
     <p>The link may be wrong or the page was moved.</p>

@@ -8,7 +8,7 @@
 $page = 'news-stats'; $title = 'News statistics';
 $k = $stats['kpis'];
 $mo = $stats['monthly'];
-$colors = ['written' => '#1F57B8', 'published' => '#13A89E', 'scheduled' => '#D99A00', 'draft' => '#8A97A8'];
+$colors = ['written' => '#2F6FDB', 'published' => '#D50B21', 'scheduled' => '#C07F00', 'draft' => '#0F9184'];
 $total = max(1, $k['total']);
 $pct = fn(int $n) => (int) round($n * 100 / $total);
 $maxCat = max(1, ...array_map(fn($c) => (int) $c['total'], $stats['byCategory'] ?: [['total' => 0]]));
@@ -33,23 +33,23 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
       <p>Live figures from the database · <?= e(date('l d F Y')) ?></p>
     </div>
     <div class="flex wrap" style="gap:8px">
-      <a class="btn btn-ghost" href="<?= e(url('admin_articles_pdf')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Articles PDF</a>
-      <a class="btn btn-primary" href="<?= e(url('admin_articles')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-news"/></svg>Manage articles</a>
+      <a class="btn btn-ghost" href="<?= e(url('admin_articles_pdf')) ?>"><img class="ico ico-sm" src="img/ico/download.svg" alt="">Articles PDF</a>
+      <a class="btn btn-primary" href="<?= e(url('admin_articles')) ?>"><img class="ico ico-sm" src="img/ico/news.svg" alt="">Manage articles</a>
     </div>
   </div>
 
   <!-- ===== KPIs ===== -->
   <div class="kpis">
-    <div class="kpi" style="--m:<?= $colors['written'] ?>"><svg class="ico"><use href="img/icons.svg#i-news"/></svg><span class="trend"><?= (int) $k['categories'] ?> categories</span><b data-count="<?= (int) $k['total'] ?>">0</b><span>Articles written</span></div>
-    <div class="kpi" style="--m:<?= $colors['published'] ?>"><svg class="ico"><use href="img/icons.svg#i-globe"/></svg><span class="trend"><?= (int) $k['last30'] ?> in the last 30 days</span><b data-count="<?= (int) $k['publishRate'] ?>" data-suffix="%">0</b><span>Published on the site (<?= (int) $k['published'] ?>)</span></div>
-    <div class="kpi" style="--m:<?= $colors['scheduled'] ?>"><svg class="ico"><use href="img/icons.svg#i-clock"/></svg><span class="trend"><?= (int) $k['drafts'] ?> drafts</span><b data-count="<?= (int) $k['scheduled'] ?>">0</b><span>Scheduled publications</span></div>
-    <div class="kpi" style="--m:var(--c-news)"><svg class="ico"><use href="img/icons.svg#i-eye"/></svg><span class="trend"><?= (int) $k['withProject'] ?> about a project</span><b data-count="<?= (int) $k['avgReading'] ?>" data-suffix=" min">0</b><span>Average reading time</span></div>
+    <div class="kpi kpi-light is-key" style="--m:<?= $colors['written'] ?>"><img class="ico" src="img/ico/news.svg" alt=""><span class="trend"><?= (int) $k['categories'] ?> categories</span><b data-count="<?= (int) $k['total'] ?>">0</b><span>Articles written</span></div>
+    <div class="kpi kpi-light is-key" style="--m:<?= $colors['published'] ?>"><img class="ico" src="img/ico/globe.svg" alt=""><span class="trend"><?= (int) $k['last30'] ?> in the last 30 days</span><b data-count="<?= (int) $k['publishRate'] ?>" data-suffix="%">0</b><span>Published on the site (<?= (int) $k['published'] ?>)</span></div>
+    <div class="kpi kpi-light is-key" style="--m:<?= $colors['scheduled'] ?>"><img class="ico" src="img/ico/clock.svg" alt=""><span class="trend"><?= (int) $k['drafts'] ?> drafts</span><b data-count="<?= (int) $k['scheduled'] ?>">0</b><span>Scheduled publications</span></div>
+    <div class="kpi" style="--m:var(--c-news)"><img class="ico" src="img/ico/eye.svg" alt=""><span class="trend"><?= (int) $k['withProject'] ?> about a project</span><b data-count="<?= (int) $k['avgReading'] ?>" data-suffix=" min">0</b><span>Average reading time</span></div>
   </div>
 
   <div class="dash-grid">
     <!-- ===== Per month ===== -->
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-chart"/></svg>Per month · last 6 months</h3>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/chart.svg" alt="">Per month · last 6 months</h3>
         <div class="legend-row"><span><i style="background:<?= $colors['written'] ?>"></i>Written</span><span><i style="background:<?= $colors['published'] ?>"></i>Published</span></div>
       </div>
       <div class="panel-body">
@@ -69,7 +69,7 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
 
     <!-- ===== States ===== -->
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-layers"/></svg>Articles by state</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/layers.svg" alt="">Articles by state</h3></div>
       <div class="panel-body">
         <svg class="donut" data-donut="<?= e(json_encode([$k['published'], $k['scheduled'], $k['drafts']])) ?>" data-colors="<?= e(json_encode([$colors['published'], $colors['scheduled'], $colors['draft']])) ?>" data-label="articles" role="img" aria-label="Articles: <?= (int) $k['published'] ?> published, <?= (int) $k['scheduled'] ?> scheduled, <?= (int) $k['drafts'] ?> drafts"></svg>
         <div class="mod-bars" style="margin-top:12px">
@@ -84,7 +84,7 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
   <div class="dash-grid">
     <!-- ===== Per category ===== -->
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-layers"/></svg>Articles per category</h3><a href="<?= e(url('admin_categories')) ?>" class="link-arrow" style="font-size:13px">All categories <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/layers.svg" alt="">Articles per category</h3><a href="<?= e(url('admin_categories')) ?>" class="link-arrow" style="font-size:13px">All categories <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a></div>
       <div class="panel-body mod-bars">
         <?php foreach ($stats['byCategory'] as $c): $w = (int) round($c['total'] * 100 / $maxCat); ?>
           <div class="mod-bar" style="--m:var(--c-news)">
@@ -99,7 +99,7 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
 
     <!-- ===== Projects in the news ===== -->
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-projects"/></svg>Projects most covered</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/projects.svg" alt="">Projects most covered</h3></div>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Project</th><th style="text-align:end">Articles</th></tr></thead>
         <tbody>
@@ -114,7 +114,7 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
 
   <div class="dash-grid">
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-globe"/></svg>Latest publications</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/globe.svg" alt="">Latest publications</h3></div>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Article</th><th>Category</th><th style="text-align:end">Published</th></tr></thead>
         <tbody>
@@ -126,7 +126,7 @@ $fmt = fn(?string $d) => $d ? date('d M Y · H:i', strtotime($d)) : '—';
       </table></div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-clock"/></svg>Coming up (scheduled)</h3></div>
+      <div class="panel-head"><h3><img class="ico" src="img/ico/clock.svg" alt="">Coming up (scheduled)</h3></div>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>Article</th><th style="text-align:end">Goes online</th></tr></thead>
         <tbody>
