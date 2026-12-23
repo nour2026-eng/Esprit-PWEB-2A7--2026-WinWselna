@@ -1,19 +1,5 @@
 <?php
-/**
- * Controller/TicketController.php — Win Transport, entity 2: tickets (JOIN transport_lines + users).
- * All the SQL (PDO prepared statements) + server-side validation + business rules of the tickets.
- *
- * Business rules:
- *  - a ticket is bought for an existing line that is NOT suspended, for a travel date between today and today + 60 days,
- *    for 1 to 10 passengers; the total price is ALWAYS computed by the server (line fare × quantity)
- *  - each ticket gets a unique random QR code (shown to the agent on board)
- *  - a client holds at most one VALID ticket per line and per travel date (he changes its quantity instead)
- *  - the client sees and manages only HIS tickets; he can change the date / quantity or cancel a ticket only while it is
- *    VALID and its travel date has not passed; he can remove a ticket from his history only once it is CANCELED
- *  - check on board (agent / admin): the QR code must exist, the ticket must be VALID, for TODAY, on a line not suspended
- *    → it becomes USED. A USED ticket can never be used again nor modified.
- *  - admin: can sell a ticket for a client, correct a ticket (canceled → valid only if still in the future), delete it
- */
+
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/../Model/TicketModel.php';
 require_once __DIR__ . '/../Model/TransportLineModel.php';

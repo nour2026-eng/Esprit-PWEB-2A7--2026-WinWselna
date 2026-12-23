@@ -1,10 +1,5 @@
 <?php
-/**
- * View/backoffice/tickets.php — Win Transport, entity 2: tickets (JOIN transport_lines + users).
- * ADMIN only (the back office is reserved to administrators): Create (sell for a client) / Read / Update / Delete,
- * check by QR code, statistics, PDF. Agents check tickets on board from their agent space (agent.php → agent_ticket_check).
- * Expects: $user, $tickets (TicketModel[]), $ticketStats, $lineOptions, $clientOptions, $filters, $errors, $old, $csrfToken
- */
+
 $page = 'tickets'; $title = 'Tickets';
 $errors = $errors ?? []; $old = $old ?? [];
 $isAdmin = $user->getRole() === 'ADMIN';

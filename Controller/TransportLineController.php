@@ -1,24 +1,11 @@
 <?php
-/**
- * Controller/TransportLineController.php — Win Transport, entity 1: transport lines.
- * All the SQL (PDO prepared statements) + server-side validation + business rules of the lines.
- *
- * Business rules:
- *  - name 2–100, departure / arrival 2–120 and different from each other, type and status from the lists,
- *    governorate from the 24 governorates, fare 0.100–100.000 TND, frequency 1–240 minutes (optional)
- *  - a line name is unique inside a governorate (also a UNIQUE key in the database)
- *  - the linked project is optional but must exist
- *  - a SUSPENDED line sells no ticket; suspending a line automatically cancels its upcoming VALID tickets
- *  - changing the fare never changes the price of tickets already sold (total stored at purchase time)
- *  - a line that still has upcoming VALID tickets cannot be deleted (suspend it first);
- *    deleting a line deletes its past / canceled tickets (FK ON DELETE CASCADE)
- */
+
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/../Model/TransportLineModel.php';
 
 class TransportLineController extends AuthController
 {
-    /** Sort whitelist: key from the URL → [label, ORDER BY]. Never SQL coming from the browser. */
+    
     public const SORTS = [
         'newest'    => ['Newest first', 'l.created_at DESC, l.id DESC'],
         'name'      => ['Name A → Z', 'l.name ASC, l.governorate ASC'],
@@ -30,12 +17,10 @@ class TransportLineController extends AuthController
     public const FARE_MIN = 0.1;
     public const FARE_MAX = 100.0;
 
-    /** Number of tickets canceled by the last update (line suspended) — read by the router for the message. */
+    
     public int $canceledTickets = 0;
 
-    // ==============================================================
-    // FILTERS (GET) — every value is cleaned and checked against a whitelist
-    // ==============================================================
+    
     public static function readFilters(array $get): array
     {
         $type = (string) ($get['type'] ?? '');
@@ -51,7 +36,6 @@ class TransportLineController extends AuthController
         ];
     }
 
-    /** SELECT shared by the list and findLine(): line + project (LEFT JOIN) + ticket figures. */
     private function baseSelect(): string
     {
         return "SELECT l.*, p.title AS project_title,
@@ -62,16 +46,13 @@ class TransportLineController extends AuthController
                 LEFT JOIN projects p ON p.id = l.project_id";
     }
 
-    // ==============================================================
-    // READ
-    // ==============================================================
+
     /** @return TransportLineModel[] */
     public function getLines(array $f): array
     {
         $sql = $this->baseSelect() . ' WHERE 1=1';
         $params = [];
         if ($f['q'] !== '') {
-            // EMULATE_PREPARES is off: one placeholder per position (:q1, :q2…)
             $sql .= ' AND (l.name LIKE :q1 OR l.departure LIKE :q2 OR l.arrival LIKE :q3 OR l.governorate LIKE :q4 OR p.title LIKE :q5)';
             foreach (['q1', 'q2', 'q3', 'q4', 'q5'] as $k) {
                 $params[$k] = '%' . $f['q'] . '%';
@@ -103,21 +84,17 @@ class TransportLineController extends AuthController
         return $row ? TransportLineModel::fromArray($row) : null;
     }
 
-    /** Lines for the <select> of the ticket form (id, name, fare, status). */
     public function getLineOptions(): array
     {
         return $this->db->query('SELECT id, name, governorate, fare, status FROM transport_lines ORDER BY name ASC, governorate ASC')->fetchAll();
     }
 
-    /** Projects for the optional "linked project" <select>. */
     public function getProjectOptions(): array
     {
         return $this->db->query('SELECT id, title, governorate FROM projects ORDER BY title ASC')->fetchAll();
     }
 
-    // ==============================================================
-    // STATISTICS of the module (back office)
-    // ==============================================================
+    
     public function stats(): array
     {
         $byType = array_fill_keys(array_keys(TransportLineModel::TYPES), 0);
@@ -143,9 +120,7 @@ class TransportLineController extends AuthController
         ];
     }
 
-    // ==============================================================
-    // SERVER-SIDE VALIDATION → [errors (field => message), clean values]
-    // ==============================================================
+    
     private function validate(array $post, ?TransportLineModel $current): array
     {
         $errors = [];
@@ -201,7 +176,6 @@ class TransportLineController extends AuthController
                 $errors['project_id'] = 'This project does not exist.';
             }
         }
-        // unique name inside a governorate (friendly message before the UNIQUE key of the database)
         if (!isset($errors['name']) && !isset($errors['governorate'])) {
             $stmt = $this->db->prepare('SELECT id FROM transport_lines WHERE name = :n AND governorate = :g AND id <> :id');
             $stmt->execute(['n' => $clean['name'], 'g' => $clean['governorate'], 'id' => $current ? $current->getId() : 0]);
@@ -212,7 +186,6 @@ class TransportLineController extends AuthController
         return [$errors, $clean];
     }
 
-    /** Builds a model from clean values (used by create and update). */
     private function hydrate(TransportLineModel $line, array $c): TransportLineModel
     {
         $line->setName($c['name']);
@@ -236,9 +209,7 @@ class TransportLineController extends AuthController
         ];
     }
 
-    // ==============================================================
-    // CREATE
-    // ==============================================================
+    
     public function create(array $post): array
     {
         if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
@@ -257,9 +228,7 @@ class TransportLineController extends AuthController
         return [];
     }
 
-    // ==============================================================
-    // UPDATE — suspending the line cancels its upcoming VALID tickets
-    // ==============================================================
+   
     public function update(int $id, array $post): array
     {
         if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {
@@ -296,9 +265,7 @@ class TransportLineController extends AuthController
         return [];
     }
 
-    // ==============================================================
-    // DELETE — blocked while upcoming VALID tickets exist
-    // ==============================================================
+   
     public function delete(int $id, array $post): array
     {
         if (!$this->verifyCsrfToken($post['csrf_token'] ?? null)) {

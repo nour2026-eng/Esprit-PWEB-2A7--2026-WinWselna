@@ -1,9 +1,5 @@
 <?php
-/**
- * View/backoffice/lines.php — Win Transport, entity 1: transport lines (ADMIN). Create / Read / Update / Delete,
- * live search + filters + sort, statistics, PDF export. Data from TransportLineController (index.php?action=admin_lines).
- * Expects: $user, $lines (TransportLineModel[]), $lineStats, $projectOptions, $filters, $errors, $old, $csrfToken, $governorates
- */
+
 $page = 'lines'; $title = 'Transport lines';
 $errors = $errors ?? []; $old = $old ?? [];
 $filtered = $filters['q'] !== '' || $filters['type'] !== '' || $filters['status'] !== '' || $filters['gov'] !== '';

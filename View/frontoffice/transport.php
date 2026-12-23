@@ -1,12 +1,5 @@
 <?php
-/**
- * View/frontoffice/transport.php — Win Transport (website).
- *  - everybody: Read the lines (live search, filters, sort) with their status, route, fare and frequency
- *  - client: buy a ticket (Create), "My tickets" (Read), change date / passengers (Update), cancel, remove a canceled one (Delete)
- * Data from TransportLineController + TicketController (index.php?action=transport).
- * Expects: $lines (TransportLineModel[]), $lineOptions, $myTickets (TicketModel[]), $isClient, $filters, $errors, $old,
- *          $csrfToken, $governorates
- */
+
 $page = 'transport'; $title = 'Win Transport';
 $errors = $errors ?? []; $old = $old ?? [];
 $filtered = $filters['q'] !== '' || $filters['type'] !== '' || $filters['status'] !== '' || $filters['gov'] !== '';
@@ -17,7 +10,7 @@ $maxDate = date('Y-m-d', strtotime('+' . TicketModel::SALE_WINDOW_DAYS . ' days'
 $fe = fn(string $f) => isset($errors[$f]) ? ' has-error' : '';
 $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors[$f]) . '</span>' : '';
 
-// a failed form re-opens with its values (the line name / fare are read again from the database)
+
 $failed = $errors ? (string) ($old['_form'] ?? '') : '';
 $buyLine = null;
 if ($failed === 'ticket_buy') {
