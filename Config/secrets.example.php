@@ -19,3 +19,18 @@ define('FACEPP_API_SECRET', '');
 // define('TWILIO_SID', '');
 // define('TWILIO_TOKEN', '');
 // define('SMS_FROM', '+15005550006'); // your Twilio number
+
+// Win Projects AI — Groq (console.groq.com → API Keys → Create API Key, free): AI summaries and reports
+define('GROQ_API_KEY', '');
+// define('GROQ_MODEL', 'openai/gpt-oss-120b');       // optional: preferred Groq chat model (default; others are tried if retired)
+
+// 3am Win chatbot — its OWN Groq key (console.groq.com → API Keys → Create API Key), so the chat never uses
+// the quota of the Win Projects AI texts. Same model as above (GROQ_MODEL). Empty = the chatbot answers "not configured".
+define('GROQ_CHAT_API_KEY', '');
+
+// Win News — community bad-word check (English, French, Arabic, Darija) and automatic translation: Groq again.
+// Optional: empty = the key GROQ_API_KEY above is used. The live headlines need NO key (RSS feeds of the newspapers).
+define('GROQ_NEWS_API_KEY', '');
+// Win News — optional: any valid email raises the free quota of the second translation engine (MyMemory) from
+// 5 000 to 50 000 characters a day. No account to create. The email is sent to mymemory.translated.net with each request.
+define('MYMEMORY_EMAIL', '');

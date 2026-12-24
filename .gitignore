@@ -21,3 +21,22 @@ uploads/cvs/*
 storage/mails/
 storage/sms/
 storage/reminders.last
+
+# Win Projects AI (Python): private environment, generated dataset and trained model (rebuilt by ai/setup.bat)
+ai/.venv/
+ai/__pycache__/
+ai/data/
+ai/model/
+
+# Photos of the reclamations (Win Safe): personal data, served only through index.php
+uploads/reclamations/*
+!uploads/reclamations/.htaccess
+
+# Win Transport live map: newer copy of the OpenStreetMap data downloaded while the site runs + its throttle
+# (storage/transit/network.json, the snapshot shipped with the project, IS pushed)
+storage/transit/cache.json
+storage/transit/refresh.lock
+
+# Photos of the community posts (Win News): personal, some wait for an approval; served only through index.php
+uploads/community/*
+!uploads/community/.htaccess

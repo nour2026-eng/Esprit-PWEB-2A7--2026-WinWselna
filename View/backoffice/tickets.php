@@ -33,8 +33,8 @@ $page = 'tickets'; $title = 'Tickets';
       <span class="badge b-warn">Not connected to the database yet</span>
     </div>
     <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>ID</th><th>Client</th><th>Line</th><th>QR code</th><th>Travel date</th><th>Qty</th><th>Total (TND)</th><th>Status</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+      <table class="tbl tbl-fit">
+        <thead><tr><th>Ticket</th><th>Client</th><th>Line</th><th>Travel date</th><th>Total (TND)</th><th>Status</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
           <tr class="empty-row"><td colspan="9">No tickets in the database yet.</td></tr>
         </tbody>

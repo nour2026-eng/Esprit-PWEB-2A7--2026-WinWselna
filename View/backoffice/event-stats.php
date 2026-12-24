@@ -57,10 +57,10 @@ $page = 'event-stats'; $title = 'Event statistics';
              data-labels="<?= e(json_encode($mo['labels'])) ?>" role="img" aria-label="Places registered, present and canceled per month (table below)"></svg>
         <!-- table view of the same figures (readable without the colours) -->
         <div class="tbl-wrap" style="margin-top:10px"><table class="tbl tbl-compact">
-          <thead><tr><th>Places</th><?php foreach ($mo['labels'] as $l): ?><th style="text-align:right"><?= e($l) ?></th><?php endforeach; ?></tr></thead>
+          <thead><tr><th>Places</th><?php foreach ($mo['labels'] as $l): ?><th style="text-align:end"><?= e($l) ?></th><?php endforeach; ?></tr></thead>
           <tbody>
             <?php foreach ([['Registered', 'registrations', 'reg'], ['Present', 'attendees', 'present'], ['Canceled', 'cancellations', 'cancel']] as [$label, $key, $c]): ?>
-            <tr><td><i class="dot-key" style="background:<?= $colors[$c] ?>"></i><?= $label ?></td><?php foreach ($mo[$key] as $v): ?><td style="text-align:right"><?= (int) $v ?></td><?php endforeach; ?></tr>
+            <tr><td><i class="dot-key" style="background:<?= $colors[$c] ?>"></i><?= $label ?></td><?php foreach ($mo[$key] as $v): ?><td style="text-align:end"><?= (int) $v ?></td><?php endforeach; ?></tr>
             <?php endforeach; ?>
           </tbody>
         </table></div>
@@ -86,15 +86,15 @@ $page = 'event-stats'; $title = 'Event statistics';
     <div class="panel">
       <div class="panel-head"><h3><svg class="ico"><use href="img/icons.svg#i-flag"/></svg>Most popular events</h3><a href="<?= e(url('admin_events')) ?>" class="link-arrow" style="font-size:13px">All events <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a></div>
       <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>#</th><th>Event</th><th style="width:28%">Places taken</th><th style="text-align:right">Waiting</th><th style="text-align:right">Attendance</th></tr></thead>
+        <thead><tr><th>#</th><th>Event</th><th style="width:28%">Places taken</th><th style="text-align:end">Waiting</th><th style="text-align:end">Attendance</th></tr></thead>
         <tbody>
         <?php foreach ($dash['top'] as $i => $t): ?>
           <tr>
             <td class="strong"><?= $i + 1 ?></td>
             <td><a href="<?= e(url('admin_participations', ['event' => $t['id']])) ?>"><b><?= e($t['title']) ?></b></a><br><small class="muted"><?= e(date('d M Y · H:i', strtotime($t['event_date']))) ?><?= $t['past'] ? ' · took place' : '' ?></small></td>
             <td><div class="mod-bar" style="--m:<?= $colors['reg'] ?>"><div class="lbl"><span><?= (int) $t['taken'] ?> / <?= (int) $t['capacity'] ?></span><b><?= $t['fillRate'] ?>%</b></div><div class="progress"><i data-v="<?= $t['fillRate'] ?>"></i></div></div></td>
-            <td style="text-align:right"><?= (int) $t['waiting'] ?: '<span class="muted">—</span>' ?></td>
-            <td style="text-align:right"><?= $t['attendanceRate'] === null ? '<span class="muted">not yet</span>' : $t['attendanceRate'] . '%' ?></td>
+            <td style="text-align:end"><?= (int) $t['waiting'] ?: '<span class="muted">—</span>' ?></td>
+            <td style="text-align:end"><?= $t['attendanceRate'] === null ? '<span class="muted">not yet</span>' : $t['attendanceRate'] . '%' ?></td>
           </tr>
         <?php endforeach; ?>
         <?php if (!$dash['top']): ?><tr class="empty-row"><td colspan="5">No event yet.</td></tr><?php endif; ?>

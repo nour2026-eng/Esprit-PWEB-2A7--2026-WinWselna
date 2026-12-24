@@ -26,6 +26,12 @@ defined('MAIL_USERNAME')     || define('MAIL_USERNAME', '');
 defined('MAIL_PASSWORD')     || define('MAIL_PASSWORD', '');
 defined('FACEPP_API_KEY')    || define('FACEPP_API_KEY', '');
 defined('FACEPP_API_SECRET') || define('FACEPP_API_SECRET', '');
+defined('GROQ_API_KEY')      || define('GROQ_API_KEY', '');                          // Win Projects AI texts (console.groq.com)
+defined('GROQ_MODEL')        || define('GROQ_MODEL', 'openai/gpt-oss-120b');         // preferred Groq chat model (others are tried if it is retired)
+defined('GROQ_CHAT_API_KEY') || define('GROQ_CHAT_API_KEY', '');                     // 3am Win chatbot: its own Groq key (own quota)
+defined('GROQ_NEWS_API_KEY') || define('GROQ_NEWS_API_KEY', '');                     // Win News: bad-word check + translations ('' = GROQ_API_KEY)
+defined('MYMEMORY_EMAIL')    || define('MYMEMORY_EMAIL', '');                        // Win News: second translation engine, bigger free quota with an email
+defined('AI_SERVICE_URL')    || define('AI_SERVICE_URL', 'http://127.0.0.1:5005');   // local Python delay model (ai/start-ai.bat)
 
 // --------------------------------------------------------------
 // MAIL — password-reset codes sent through Gmail (SMTP smtp.gmail.com, TLS port 587)
@@ -44,6 +50,7 @@ define('RESET_VERIFIED_LIFETIME', 10);     // minutes to choose the new password
 define('UPLOAD_USERS_DIR', dirname(__DIR__) . '/uploads/users');   // outside View/: never served directly
 define('UPLOAD_PROJECTS_DIR', dirname(__DIR__) . '/uploads/projects');   // public project photos (only images are served)
 define('UPLOAD_ARTICLES_DIR', dirname(__DIR__) . '/uploads/articles');   // Win News: public article covers (only images are served)
+define('UPLOAD_COMMUNITY_DIR', dirname(__DIR__) . '/uploads/community');   // community photos: sent by index.php only (approved posts)
 define('PHOTO_MAX_BYTES', 2 * 1024 * 1024);                        // 2 MB (also the Face++ limit)
 define('FACEPP_URL', 'https://api-us.faceplusplus.com/facepp/v3/');
 define('FACE_THRESHOLD', '1e-4');          // Face++ threshold level: 1e-3 (lenient) · 1e-4 (balanced) · 1e-5 (strict)

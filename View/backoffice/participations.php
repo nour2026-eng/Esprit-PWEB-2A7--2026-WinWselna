@@ -70,7 +70,7 @@ $page = 'participations'; $title = 'Participations';
     </form>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>ID</th><th>Citizen</th><th>Event</th><th>Registered</th><th>Status</th><th>Attended</th><th class="no-sort" style="text-align:right">Confirm attendance</th></tr></thead>
+        <thead><tr><th>ID</th><th>Citizen</th><th>Event</th><th>Registered</th><th>Status</th><th>Attended</th><th class="no-sort" style="text-align:end">Confirm attendance</th></tr></thead>
         <tbody>
         <?php foreach ($participations as $p):
           // R14 — attendance from 2 hours before the start (same rule as the QR check-in)

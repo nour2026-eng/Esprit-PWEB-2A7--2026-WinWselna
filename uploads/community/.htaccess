@@ -1,0 +1,3 @@
+# Photos of the community posts (Win News) can show people and wait for an approval: never served directly by Apache.
+# They are only sent by index.php?action=community_photo (everyone once the post is approved; before that: its author and the staff).
+Require all denied

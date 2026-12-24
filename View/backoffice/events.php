@@ -62,7 +62,7 @@ $page = 'events'; $title = 'Events';
     </form>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Date</th><th>Place</th><th>Registered</th><th>Status</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Date</th><th>Place</th><th>Registered</th><th>Status</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($events as $ev): $past = $ev->isPast(); $editable = !$past && !$ev->isCanceled(); ?>
           <tr>

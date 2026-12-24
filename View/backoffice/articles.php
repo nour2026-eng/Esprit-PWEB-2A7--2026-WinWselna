@@ -62,7 +62,7 @@ $hasCategories = (bool) $categoryOptions;
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>Article</th><th>Category</th><th>Project</th><th>State</th><th>Publication</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>Article</th><th>Category</th><th>Project</th><th>State</th><th>Publication</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($articles as $a):
           $state = $a->getState();

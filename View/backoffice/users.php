@@ -67,7 +67,7 @@ $fm = fn(string $f) => isset($errors[$f]) ? '<span class="err-srv">' . e($errors
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>User</th><th>Contact</th><th>Role</th><th>Status</th><th>Created</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>User</th><th>Contact</th><th>Role</th><th>Status</th><th>Created</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($users as $u): $self = $u->getId() === $user->getId(); $banned = $u->isBanned(); ?>
           <tr class="<?= $banned ? 'is-banned' : '' ?>">

@@ -33,8 +33,8 @@ $page = 'reclamations'; $title = 'Reclamations';
       <span class="badge b-warn">Not connected to the database yet</span>
     </div>
     <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>ID</th><th>Client</th><th>Type</th><th>Location</th><th>Project</th><th>Status</th><th>Responses</th><th>Sent</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+      <table class="tbl tbl-fit">
+        <thead><tr><th>Reclamation</th><th>Citizen</th><th>Type</th><th>Status</th><th>Responses</th><th>Sent</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
           <tr class="empty-row"><td colspan="9">No reclamations in the database yet.</td></tr>
         </tbody>

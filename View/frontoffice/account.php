@@ -77,7 +77,7 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
             <p class="muted" style="font-size:13.5px;margin:0 0 14px">Nothing yet. <a href="<?= e(url('jobs')) ?>" style="color:var(--teal-d);font-weight:600">Open the module →</a></p>
           <?php else: foreach ($myApplications as $app): ?>
             <div class="list-row m-jobs"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
-              <div class="grow"><h4><a href="<?= e(url('job', ['id' => $app->getJobOfferId()])) ?>"><?= e($app->getOfferTitle()) ?></a> · <?= e($app->getProjectTitle()) ?></h4>
+              <div class="grow"><h4><a href="<?= e(url('job', ['id' => $app->getJobOfferId()])) ?>"><bdi data-mt><?= e($app->getOfferTitle()) ?></bdi></a> · <bdi data-mt><?= e($app->getProjectTitle()) ?></bdi></h4>
                 <small>Applied <?= e($fmtDate($app->getAppliedAt())) ?> · <a href="<?= e(url('job_cv', ['id' => $app->getId()])) ?>" target="_blank" rel="noopener" style="color:var(--teal-d);font-weight:600">View my CV</a></small></div>
               <span class="badge <?= $app->getStatusBadge() ?>"><?= e($app->getStatusLabel()) ?></span>
               <?php if ($app->isEditable()): ?>
@@ -142,7 +142,7 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
 <div class="modal" id="app-modal-<?= $app->getId() ?>" aria-hidden="true" data-reopen="<?= $reopenApp ? '1' : '' ?>">
   <div class="modal-backdrop"></div>
   <div class="modal-box" style="width:min(560px,100%)">
-    <div class="modal-head"><h3>Edit my application · <?= e($app->getOfferTitle()) ?></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
+    <div class="modal-head"><h3>Edit my application · <bdi data-mt><?= e($app->getOfferTitle()) ?></bdi></h3><button class="modal-x" data-close aria-label="Close"><svg class="ico"><use href="img/icons.svg#i-close"/></svg></button></div>
     <form method="POST" enctype="multipart/form-data" action="<?= e(url('job_application_update', ['id' => $app->getId()])) ?>" data-validate data-server novalidate>
       <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
       <input type="hidden" name="id" value="<?= $app->getId() ?>">

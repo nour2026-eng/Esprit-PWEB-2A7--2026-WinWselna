@@ -19,9 +19,6 @@
   const tog = $('.nav-toggle'), pills = $('.nav-pills');
   tog && tog.addEventListener('click', () => { pills.classList.toggle('open'); tog.setAttribute('aria-expanded', pills.classList.contains('open')); });
 
-  /* language switch (visual only for now) */
-  $$('.lang button').forEach(b => b.addEventListener('click', () => { $$('.lang button').forEach(x => x.classList.toggle('active', x === b)); toast('Language: ' + b.textContent); }));
-
   /* reveal on scroll + start progress/counters when visible */
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); animateIn(e.target); io.unobserve(e.target); } }), { threshold: .12 });
   $$('.reveal').forEach(el => io.observe(el));

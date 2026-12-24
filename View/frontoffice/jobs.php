@@ -61,7 +61,7 @@ $contractBadge = ['CDD' => 'b-ok', 'CDI' => 'b-info'];
         <a class="card job lift" href="<?= e(url('job', ['id' => $o->getId()])) ?>">
           <div class="job-top">
             <span class="job-logo"><svg class="ico"><use href="img/icons.svg#i-jobs"/></svg></span>
-            <div class="grow"><h3><?= e($o->getTitle()) ?></h3><small class="muted"><?= e($o->getProjectTitle()) ?></small></div>
+            <div class="grow"><h3><bdi data-mt><?= e($o->getTitle()) ?></bdi></h3><small class="muted"><bdi data-mt><?= e($o->getProjectTitle()) ?></bdi></small></div>
           </div>
           <div class="tags">
             <span class="badge <?= $contractBadge[$o->getContractType()] ?? 'b-gray' ?>"><?= e($o->getContractType()) ?></span>

@@ -26,8 +26,8 @@ $page = 'events'; $title = $event->getTitle();
   <div class="container">
     <div class="ph-box">
       <div>
-        <div class="crumbs"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('events')) ?>">Win Event</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span><?= e($ev->getTitle()) ?></span></div>
-        <h1><?= e($ev->getTitle()) ?></h1>
+        <div class="crumbs"><a href="<?= e(url('home')) ?>">Home</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><a href="<?= e(url('events')) ?>">Win Event</a><svg class="ico ico-sm"><use href="img/icons.svg#i-chevron"/></svg><span><bdi data-mt><?= e($ev->getTitle()) ?></bdi></span></div>
+        <h1><bdi data-mt><?= e($ev->getTitle()) ?></bdi></h1>
         <p><span class="badge <?= $typeBadge[$ev->getType()] ?? 'b-gray' ?>"><?= e(EventModel::TYPES[$ev->getType()] ?? $ev->getType()) ?></span>
           <?php if ($ev->isCanceled()): ?><span class="badge b-bad">Canceled</span><?php endif; ?></p>
       </div>
@@ -42,12 +42,12 @@ $page = 'events'; $title = $event->getTitle();
     <div class="card card-pad">
       <h3 style="font-size:18px;margin-top:0">About this event</h3>
       <?php if ($ev->getDescription() !== ''): ?>
-        <p class="ev-desc"><?= e($ev->getDescription()) ?></p>
+        <p class="ev-desc"><bdi data-mt><?= nl2br(e($ev->getDescription())) ?></bdi></p>
       <?php else: ?>
         <p class="muted">The organiser has not added a description yet.</p>
       <?php endif; ?>
       <?php if ($ev->getProjectTitle() !== ''): ?>
-        <p class="muted" style="font-size:13.5px">This event is about the public project <b><?= e($ev->getProjectTitle()) ?></b> (<?= e($ev->getProjectGovernorate()) ?>).</p>
+        <p class="muted" style="font-size:13.5px">This event is about the public project <b><bdi data-mt><?= e($ev->getProjectTitle()) ?></bdi></b> (<?= e($ev->getProjectGovernorate()) ?>).</p>
       <?php endif; ?>
 
       <?php if ($invitation && $invitation->getStatus() === 'PENDING' && !$myReg): ?>

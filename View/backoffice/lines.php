@@ -33,8 +33,8 @@ $page = 'lines'; $title = 'Transport lines';
       <span class="badge b-warn">Not connected to the database yet</span>
     </div>
     <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>ID</th><th>Line</th><th>Type</th><th>Departure</th><th>Arrival</th><th>Governorate</th><th>Fare (TND)</th><th>Project</th><th>Status</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+      <table class="tbl tbl-fit">
+        <thead><tr><th>Line</th><th>Route</th><th>Fare (TND)</th><th>Frequency</th><th>Status</th><th>Tickets</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
           <tr class="empty-row"><td colspan="10">No transport lines in the database yet.</td></tr>
         </tbody>

@@ -69,7 +69,7 @@ $noProject = !$projects;
     </form>
     <div class="tbl-wrap">
       <table class="tbl tbl-fit">
-        <thead><tr><th>ID</th><th>Title</th><th>Project</th><th>Contract</th><th>Positions</th><th>Salary</th><th>Deadline</th><th>Applications</th><th>State</th><th class="no-sort" style="text-align:right">Actions</th></tr></thead>
+        <thead><tr><th>ID</th><th>Title</th><th>Project</th><th>Contract</th><th>Positions</th><th>Salary</th><th>Deadline</th><th>Applications</th><th>State</th><th class="no-sort" style="text-align:end">Actions</th></tr></thead>
         <tbody>
         <?php foreach ($offers as $o): $open = $o->isOpen(); $n = $o->getApplicationsCount(); ?>
           <tr>

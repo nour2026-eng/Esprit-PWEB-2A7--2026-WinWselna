@@ -23,12 +23,14 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
 $rs = $work['safe']['byStatus']; $ts = $work['transport']['byStatus']; $ms = $work['projects'];
 $toProcess = $rs['SENT'] + $rs['ONGOING'];
 $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tickets' => 'Tickets', 't-milestones' => 'Milestones',
-         't-news' => 'News drafts', 't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'];
+         't-news' => 'News & community', 't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <?php require __DIR__ . '/includes/head.php'; ?>
+<link rel="stylesheet" href="css/news.css?v=<?= filemtime(__DIR__ . '/../css/news.css') ?>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body class="front">
 <?php require __DIR__ . '/includes/spinner.php'; ?>
@@ -60,7 +62,7 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 
       <div class="tabs" data-tabs style="margin-bottom:18px">
         <?php foreach ($tabs as $id => $text): ?>
-          <button class="tab <?= $tab === $id ? 'active' : '' ?>" data-tab="<?= $id ?>"><?= $text ?></button>
+          <button class="tab <?= $tab === $id ? 'active' : '' ?>" data-tab="<?= $id ?>"><?= e($text) ?></button>
         <?php endforeach; ?>
       </div>
 
@@ -71,20 +73,56 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
           <div class="list-row m-safe"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></span><div class="grow"><h4>Win Safe · reclamations</h4><small><?= (int) $rs['SENT'] ?> sent · <?= (int) $rs['ONGOING'] ?> in progress · <?= (int) $rs['DONE'] ?> done</small></div><button class="btn btn-ghost btn-sm" data-goto="t-reclamations">Open</button></div>
           <div class="list-row m-transport"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-ticket"/></svg></span><div class="grow"><h4>Win Transport · tickets</h4><small><?= (int) $ts['VALID'] ?> valid · <?= (int) $ts['USED'] ?> used · <?= (int) $ts['CANCELED'] ?> canceled</small></div><button class="btn btn-ghost btn-sm" data-goto="t-tickets">Open</button></div>
           <div class="list-row m-projects"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-flag"/></svg></span><div class="grow"><h4>Win Projects · milestones</h4><small><?= (int) $ms['done'] ?> / <?= (int) $ms['total'] ?> done · <?= (int) $ms['late'] ?> late</small></div><button class="btn btn-ghost btn-sm" data-goto="t-milestones">Open</button></div>
-          <div class="list-row m-news"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></span><div class="grow"><h4>Win News · drafts</h4><small><?= count($newsDrafts) ?> draft<?= count($newsDrafts) === 1 ? '' : 's' ?> waiting for publication by an administrator</small></div><button class="btn btn-ghost btn-sm" data-goto="t-news">Open</button></div>
+          <div class="list-row m-news"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-news"/></svg></span><div class="grow"><h4>Win News · community and drafts</h4><small><?= count($newsDrafts) ?> draft<?= count($newsDrafts) === 1 ? '' : 's' ?> waiting for publication by an administrator · <?= count($communityQueue['posts']) + count($communityQueue['comments']) ?> to review in the community</small></div><button class="btn btn-ghost btn-sm" data-goto="t-news">Open</button></div>
           <p class="muted" style="font-size:13px;margin:14px 0 0">Live figures from the database. Users, events and jobs are managed by the administrators; you propose news drafts, they publish them.</p>
         </div>
 
         <!-- ===== Reclamations to process (Win Safe) ===== -->
         <div class="tab-panel <?= $tab === 't-reclamations' ? 'active' : '' ?>" id="t-reclamations">
           <div class="flex between wrap" style="margin-bottom:10px"><h3 style="font-size:19px;margin:0">Reclamations to process</h3><span class="badge b-info"><?= (int) $toProcess ?> open</span></div>
-          <?php if (!$work['safe']['queue']): ?>
-            <div class="empty m-safe" style="--m:var(--c-safe)"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></div><h3>No reclamation to process</h3><p>New reclamations sent by citizens will appear here. Open one to answer it and update its status.</p></div>
-          <?php else: foreach ($work['safe']['queue'] as $r): ?>
-            <div class="list-row m-safe"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></span>
-              <div class="grow"><h4>#<?= (int) $r['id'] ?> · <?= e(ucfirst(strtolower($r['type']))) ?> · <?= e($r['location']) ?></h4><small><?= e($r['client']) ?> · <?= e($fmtDate($r['created_at'])) ?> · <?= (int) $r['responses'] ?> response(s)</small></div>
-              <span class="badge <?= $badge[$r['status']] ?? 'b-gray' ?>"><?= e($label[$r['status']] ?? $r['status']) ?></span>
-              <button class="btn btn-module btn-sm" data-open="respond-modal" data-respond="<?= (int) $r['id'] ?>">Respond</button>
+          <!-- live search / filters / sort (common.js): the list below refreshes without reloading -->
+          <form class="toolbar" method="GET" action="<?= e(BASE_URL) ?>index.php" data-live data-live-target="#agent-reclam-results" style="margin-bottom:12px;gap:8px">
+            <input type="hidden" name="action" value="agent">
+            <div class="input-ico" style="flex:1 1 200px;min-width:0"><svg class="ico"><use href="img/icons.svg#i-search"/></svg><input class="input" type="search" name="q" maxlength="100" placeholder="#id, place, citizen, word…" value="<?= e($safeFilters['q']) ?>" aria-label="Search reclamations"></div>
+            <div class="flex wrap" style="gap:8px">
+              <select class="select" name="status" aria-label="Filter by status" style="width:auto"><option value="">Open (to process)</option><?php foreach (ReclamationModel::STATUSES as $k => $l): ?><option value="<?= $k ?>" <?= $safeFilters['status'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+              <select class="select" name="type" aria-label="Filter by type" style="width:auto"><option value="">All types</option><?php foreach (ReclamationModel::TYPES as $k => $l): ?><option value="<?= $k ?>" <?= $safeFilters['type'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+              <select class="select" name="sort" aria-label="Sort by" data-default="priority" style="width:auto"><?php foreach (ReclamationController::SORTS as $k => [$sl]): ?><option value="<?= $k ?>" <?= $safeFilters['sort'] === $k ? 'selected' : '' ?>><?= e($sl) ?></option><?php endforeach; ?></select>
+              <button class="btn btn-navy btn-sm" type="submit">Search</button>
+              <a class="btn btn-ghost btn-sm" href="<?= e(url('agent')) ?>#t-reclamations" data-reset<?= ($safeFilters['q'] !== '' || $safeFilters['status'] !== '' || $safeFilters['type'] !== '' || $safeFilters['sort'] !== 'priority') ? '' : ' hidden' ?>>Reset</a>
+            </div>
+            <span class="muted" data-live-count aria-live="polite" style="font-size:13px;font-weight:600;width:100%"><?= count($safeQueue) ?> reclamation<?= count($safeQueue) === 1 ? '' : 's' ?></span>
+          </form>
+          <div id="agent-reclam-results" data-live-results style="display:flex;flex-direction:column;gap:12px">
+          <?php if (!$safeQueue): ?>
+            <div class="empty m-safe" style="--m:var(--c-safe)"><div class="empty-ico"><svg class="ico"><use href="img/icons.svg#i-safe"/></svg></div><h3>No reclamation to process</h3><p>New reclamations sent by citizens will appear here. Answer one to move it to In progress, or close it as Done.</p></div>
+          <?php else: foreach ($safeQueue as $r): $thread = $safeThreads[$r->getId()] ?? []; ?>
+            <div class="list-row m-safe" style="align-items:flex-start;flex-wrap:wrap<?= $r->isUrgent() ? ';border-inline-start:3px solid var(--red)' : '' ?>"><span class="m-ico"><svg class="ico"><use href="img/icons.svg#i-<?= $r->getType() === 'SOS' ? 'sos' : 'safe' ?>"/></svg></span>
+              <div class="grow" style="min-width:0">
+                <h4 style="overflow-wrap:anywhere">#<?= $r->getId() ?> · <?= e($r->getTypeLabel()) ?> · <?= e($r->getLocation()) ?></h4>
+                <small><?= e($r->getClientName()) ?> · <?= e($fmtDate($r->getCreatedAt())) ?><?= $r->getProjectTitle() !== '' ? ' · ' . e($r->getProjectTitle()) : '' ?> · <?= $r->getResponsesCount() ?> response(s)</small>
+                <p style="margin:8px 0 0;font-size:13.5px;white-space:pre-line;overflow-wrap:anywhere"><?= e($r->getDescription()) ?></p>
+                <?php if ($r->hasPhoto()): ?><a href="<?= e(url('reclamation_photo', ['id' => $r->getId()])) ?>" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px"><img src="<?= e(url('reclamation_photo', ['id' => $r->getId()])) ?>" alt="Photo of the reclamation" style="width:120px;height:80px;object-fit:cover;border-radius:10px;display:block"></a><?php endif; ?>
+                <?php foreach ($thread as $resp): $mine = $resp->getAgentId() === $user->getId(); ?>
+                  <div style="background:<?= $mine ? '#E9F7F6' : 'var(--sand)' ?>;border-inline-start:3px solid <?= $mine ? 'var(--teal)' : 'var(--line)' ?>;border-radius:12px;padding:9px 12px;font-size:13px;margin-top:8px">
+                    <small style="display:block;color:var(--muted);font-weight:600;font-size:11.5px"><?= $mine ? 'You' : e($resp->getAgentName()) ?> · <?= e($fmtDate($resp->getCreatedAt())) ?> <?= date('H:i', strtotime($resp->getCreatedAt())) ?></small>
+                    <span style="white-space:pre-line;overflow-wrap:anywhere"><?= e($resp->getMessage()) ?></span>
+                    <?php if ($mine && $resp->isEditable()): ?>
+                    <div class="flex" style="gap:6px;margin-top:6px">
+                      <button type="button" class="btn btn-ghost btn-sm" data-safe-response="<?= e(json_encode(['id' => $resp->getId(), 'message' => $resp->getMessage(), 'reclamation' => $r->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg>Edit</button>
+                      <form method="POST" action="<?= e(url('agent_response_delete')) ?>" data-confirm="Your response to reclamation #<?= $r->getId() ?> will be deleted.<?= $r->getResponsesCount() === 1 ? ' It is the only one: the reclamation goes back to Sent.' : '' ?>" data-confirm-title="Delete your response?" data-confirm-ok="Yes, delete" style="margin:0">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $resp->getId() ?>">
+                        <button class="btn btn-ghost btn-sm" type="submit" style="color:var(--red)"><svg class="ico ico-sm"><use href="img/icons.svg#i-trash"/></svg>Delete</button>
+                      </form>
+                    </div>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <div class="flex" style="flex-direction:column;align-items:flex-end;gap:8px">
+                <span class="badge <?= ReclamationModel::STATUS_BADGES[$r->getStatus()] ?? 'b-gray' ?>"><?= e($r->getStatusLabel()) ?></span>
+                <?php if ($r->getStatus() !== 'DONE'): ?><button class="btn btn-module btn-sm" data-open="respond-modal" data-respond="<?= $r->getId() ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-reply"/></svg>Respond</button><?php endif; ?>
+              </div>
             </div>
           <?php endforeach; endif; ?>
         </div>
@@ -123,6 +161,9 @@ $tabs = ['t-overview' => 'Overview', 't-reclamations' => 'Reclamations', 't-tick
 
         <!-- ===== News drafts (Win News): agents write drafts, administrators publish them ===== -->
         <div class="tab-panel <?= $tab === 't-news' ? 'active' : '' ?>" id="t-news">
+          <!-- community posts of the citizens: approve / refuse (includes/community-panel.php) -->
+          <h3 style="font-size:19px">Community posts to review</h3>
+          <?php require __DIR__ . '/includes/community-panel.php'; ?>
           <div class="flex between wrap" style="margin-bottom:10px;gap:10px">
             <h3 style="font-size:19px;margin:0">News drafts</h3>
             <button class="btn btn-module btn-sm m-news" type="button" data-draft-add<?= $newsCategories ? '' : ' disabled title="No category yet: ask an administrator to create one"' ?>><svg class="ico ico-sm"><use href="img/icons.svg#i-plus"/></svg>Write a draft</button>
