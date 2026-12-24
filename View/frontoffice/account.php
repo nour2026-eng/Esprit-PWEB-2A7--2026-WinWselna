@@ -25,7 +25,7 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
 
 <section class="container" style="padding:34px 0 60px">
   <?php require __DIR__ . '/includes/flash.php'; ?>
-  <div class="with-aside" style="grid-template-columns:320px 1fr">
+  <div class="with-aside space-layout">
     <aside class="aside-sticky">
       <div class="card profile-card">
         <?= avatar($user->getId(), $user->getImage(), $user->getInitials()) ?>
@@ -47,7 +47,7 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
       <span class="kicker">My space</span>
       <h1 style="font-size:32px;font-weight:800;margin:6px 0 18px">Hello <?= e(explode(' ', $user->getFullName())[0]) ?>, here is where everything is at.</h1>
 
-      <div class="tabs" data-tabs style="margin-bottom:18px">
+      <div class="tabs tabs-wrap" data-tabs style="margin-bottom:18px">
         <?php foreach (['t-activity' => 'My activity', 't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'] as $id => $label): ?>
           <button class="tab <?= $tab === $id ? 'active' : '' ?>" data-tab="<?= $id ?>"><?= $label ?></button>
         <?php endforeach; ?>

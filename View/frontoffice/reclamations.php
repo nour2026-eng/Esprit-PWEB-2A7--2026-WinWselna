@@ -6,7 +6,7 @@
  *            read the agents' responses, edit (Update) or cancel (Delete) while it is still Sent
  *  - agents / admins: pointed to their own space (they answer, they do not submit)
  * Expects: $safeStats, $filters, $myReclamations (ReclamationModel[]), $threads (id => ResponseModel[]),
- *          $projectOptions, $errors, $old, $csrfToken
+ *          $projectOptions, $errors, $old, $csrfToken, $sosIds (reclamation id => SOS alert id: not editable, followed on the SOS page)
  */
 $page = 'reclamations'; $title = 'Win Safe · Reclamations';
 $errors = $errors ?? []; $old = $old ?? [];
@@ -48,6 +48,16 @@ $s = $safeStats;
 
 <section class="container" style="padding-bottom:60px">
   <?php require __DIR__ . '/includes/flash.php'; ?>
+
+  <!-- Win Safe SOS: emergency help from the GPS position (nearest hospital and police, numbers, alert to the agents) -->
+  <a class="sos-cta m-safe" href="<?= e(url('sos')) ?>">
+    <span class="sos-cta-ico" aria-hidden="true"><span class="sos-pulse"></span><svg class="ico"><use href="img/icons.svg#i-sos"/></svg></span>
+    <span class="grow">
+      <b>Emergency? Open SOS</b>
+      <small>We find where you are, the closest hospital and police station, and the number to call. <?= $isClient ? 'One tap alerts the municipal agents with your exact position.' : 'Citizens can also alert the municipal agents with their exact position.' ?></small>
+    </span>
+    <span class="sos-cta-go">SOS<svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></span>
+  </a>
 
   <!-- public figures of Win Safe (aggregates only) -->
   <div class="grid-3" style="grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px">
@@ -134,7 +144,11 @@ $s = $safeStats;
             <p class="muted" style="font-size:13px;margin:12px 0 0">No response yet: an agent will answer you soon.</p>
           <?php endif; ?>
 
-          <?php if ($r->isEditable()): ?>
+          <?php if (isset($sosIds[$r->getId()])): ?>
+          <div class="flex wrap" style="gap:8px;margin-top:14px">
+            <a class="btn btn-module btn-sm" href="<?= e(url('sos')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-sos"/></svg>Follow this SOS alert</a>
+          </div>
+          <?php elseif ($r->isEditable()): ?>
           <div class="flex wrap" style="gap:8px;margin-top:14px">
             <button type="button" class="btn btn-ghost btn-sm" data-safe-edit="<?= e(json_encode($row)) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-edit"/></svg>Edit</button>
             <form method="POST" action="<?= e(url('reclamation_cancel')) ?>" data-confirm="Reclamation #<?= $r->getId() ?> (<?= e($r->getLocation()) ?>) will be canceled and deleted<?= $r->hasPhoto() ? ' with its photo' : '' ?>. This cannot be undone." data-confirm-title="Cancel this reclamation?" data-confirm-ok="Yes, cancel it" style="margin:0">

@@ -29,7 +29,10 @@ if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 
     session_start();
     flash('error', 'Your session expired after 30 minutes of inactivity. Please log in again.');
 }
-$_SESSION['last_activity'] = time();
+// the SOS feed polled by the staff pages every few seconds is not an activity: the 30-minute timeout still applies
+if (($_GET['action'] ?? '') !== 'sos_feed') {
+    $_SESSION['last_activity'] = time();
+}
 
 // --------------------------------------------------------------
 // 3. HTTP security headers
@@ -38,9 +41,36 @@ header('X-Frame-Options: DENY');                                   // anti click
 header('X-Content-Type-Options: nosniff');                         // no MIME sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');   // camera only for face login, on this site
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
-     . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-     . "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
+// Content-Security-Policy: one list, sent here for every page; a page that needs more (Win Transport live map:
+// the Leaflet library + the map tiles, GPS) sends it again with only its own additions (sendCsp($csp, [...]))
+$csp = [
+    'default-src' => "'self'", 'script-src' => "'self'",
+    'style-src' => "'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src' => "'self' https://fonts.gstatic.com",
+    'img-src' => "'self' data:", 'form-action' => "'self'", 'frame-ancestors' => "'none'", 'base-uri' => "'self'",
+];
+function sendCsp(array $csp, array $extra = []): void
+{
+    foreach ($extra as $directive => $sources) {
+        $csp[$directive] = trim(($csp[$directive] ?? '') . ' ' . $sources);
+    }
+    header('Content-Security-Policy: ' . implode('; ', array_map(fn($k, $v) => "$k $v", array_keys($csp), $csp)));
+}
+sendCsp($csp);
+/** Pages with a map (Win Safe SOS): the Leaflet library (unpkg, pinned + integrity hash), the OpenStreetMap tiles, the GPS. */
+function sosMapCsp(array $csp): void
+{
+    sendCsp($csp, ['script-src' => 'https://unpkg.com', 'style-src' => 'https://unpkg.com', 'img-src' => 'https://tile.openstreetmap.org']);
+    header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
+}
+/** JSON answer of the SOS endpoints (never cached: positions and alerts change every second). */
+function sosJson(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 // --------------------------------------------------------------
 // 4. Controllers
@@ -62,6 +92,12 @@ require_once __DIR__ . '/Controller/CategoryController.php';       // Win News (
 require_once __DIR__ . '/Controller/ArticleController.php';        // Win News (entity 2)
 require_once __DIR__ . '/Controller/ReclamationController.php';   // Win Safe, entity 1
 require_once __DIR__ . '/Controller/ResponseController.php';      // Win Safe, entity 2
+require_once __DIR__ . '/Controller/SosController.php';           // Win Safe, SOS alerts (GPS, nearest help, AI triage)
+require_once __DIR__ . '/Controller/TransportLineController.php';   // Win Transport, entity 1
+require_once __DIR__ . '/Controller/TicketController.php';          // Win Transport, entity 2
+require_once __DIR__ . '/Controller/TransportPdfController.php';    // Win Transport, PDF exports
+require_once __DIR__ . '/Controller/TransitMapController.php';      // Win Transport, live map (OpenStreetMap)
+require_once __DIR__ . '/Controller/event/QrCode.php';              // QR codes (Win Event tickets, Win Transport tickets)
 
 $authController = new AuthController();
 $authController->enforceNotBanned();              // a user banned while logged in is logged out immediately
@@ -414,6 +450,11 @@ switch ($action) {
         $safeFilters['open'] = true;
         $safeQueue = (new ReclamationController())->getReclamations($safeFilters, null, 50);
         $safeThreads = (new ResponseController())->threadsFor(array_map(fn($r) => $r->getId(), $safeQueue));
+        // Win Safe SOS: live alerts (position on a map: Leaflet + OpenStreetMap tiles on this page)
+        $sosController = new SosController();
+        $sosAlerts = $sosController->openAlerts();
+        $sosSig = $sosController->signature();
+        sosMapCsp($csp);
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         $openTab = $_SESSION['open_tab'] ?? '';
@@ -1505,6 +1546,8 @@ switch ($action) {
             $myReclamations = $reclamationController->getReclamations($filters, (int) $_SESSION['user_id']);
             $threads = (new ResponseController())->threadsFor(array_map(fn($r) => $r->getId(), $myReclamations));
         }
+        // Win Safe SOS: the reclamations that are SOS alerts (followed on the SOS page, not editable)
+        $sosIds = (new SosController())->alertIdsFor(array_map(fn($r) => $r->getId(), $myReclamations));
         $projectOptions = $reclamationController->getProjectsForSelect();
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
@@ -1530,6 +1573,9 @@ switch ($action) {
         $id = (int) ($_POST['id'] ?? 0);
         if ($action === 'reclamation_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
             $errors = ['photo' => 'The photo must be smaller than 2 MB.'];     // bigger than post_max_size: $_POST is empty
+        } elseif ($id > 0 && (new SosController())->isAlert($id)) {
+            // an SOS alert is not edited or canceled: the staff may already be on their way (the citizen says "I'm safe" instead)
+            $errors = ['form' => 'This reclamation is an SOS alert: follow it on the SOS page, and press "I\'m safe" there if you no longer need help.'];
         } elseif ($action === 'reclamation_cancel') {
             $errors = $reclamationController->cancelOwn($id, $_POST, $userId);
             $ok = 'Your reclamation has been canceled.';
@@ -1578,6 +1624,103 @@ switch ($action) {
         }
         go('agent', [], 't-reclamations');
 
+    // ==============================================================
+    // WIN SAFE — SOS (advanced feature): nearest help from the GPS, alert to the staff, AI triage
+    // ==============================================================
+
+    // ---------------- Website: the SOS page (everyone sees the numbers and the nearest help; a client can alert) ----------------
+    case 'sos':
+        $sosRole = AuthController::currentRole();
+        $sosUser = AuthController::isAuthenticated() ? $authController->currentUser() : null;
+        $sosActive = $sosRole === 'CLIENT' ? (new SosController())->activeFor($sosUser->getId()) : null;
+        $sosStatus = $sosActive ? (new SosController())->clientStatus((int) $sosActive['id']) : null;
+        sosMapCsp($csp);
+        require __DIR__ . '/View/frontoffice/sos.php';
+        break;
+
+    // ---------------- JSON: nearest hospitals / police + numbers in the order to call (anyone, POST: the position stays out of URLs) ----------------
+    case 'sos_nearby':
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            sosJson(['ok' => false, 'error' => 'Invalid request: reload the page.'], 400);
+        }
+        session_write_close();
+        [$lat, $lon, , $posErr] = SosController::readPosition($_POST);
+        if ($posErr !== '') {
+            sosJson(['ok' => false, 'error' => $posErr], 422);
+        }
+        $category = (string) ($_POST['category'] ?? 'OTHER');
+        sosJson(['ok' => true] + SosController::nearby($lat, $lon, isset(SosController::CATEGORIES[$category]) ? $category : 'OTHER'));
+
+    // ---------------- JSON, CLIENT: send the alert / live position + status / address + AI triage / "I'm safe" ----------------
+    case 'sos_send':
+    case 'sos_update':
+    case 'sos_enrich':
+    case 'sos_safe':
+        if (AuthController::currentRole() !== 'CLIENT') {
+            sosJson(['ok' => false, 'error' => 'Log in with your citizen account to alert the agents. Call the numbers meanwhile.'], 401);
+        }
+        if (!$isPost) {
+            sosJson(['ok' => false, 'error' => 'Invalid request.'], 405);
+        }
+        $sosController = new SosController();
+        $sosUser = $authController->currentUser();
+        session_write_close();                                   // the other requests of the page never wait for the AI / the address
+        $result = match ($action) {
+            'sos_send'   => $sosController->send($sosUser, $_POST),
+            'sos_update' => $sosController->updatePosition($sosUser->getId(), $_POST),
+            'sos_enrich' => $sosController->enrich($sosUser->getId(), $_POST),
+            'sos_safe'   => $sosController->markSafe($sosUser, $_POST),
+        };
+        if (!empty($result['errors']) || !empty($result['error'])) {
+            sosJson(['ok' => false] + $result, 422);
+        }
+        if ($action === 'sos_send') {
+            $result += $sosController->clientStatus((int) $result['id']);
+        }
+        sosJson(['ok' => true] + $result);
+
+    // ---------------- JSON, STAFF: polled every few seconds (notifications, live positions, signature of the list) ----------------
+    case 'sos_feed':
+        if (!AuthController::isStaff()) {
+            sosJson(['ok' => false, 'error' => 'Your session ended: log in again to keep receiving the SOS alerts.'], 401);
+        }
+        $staffId = (int) $_SESSION['user_id'];
+        session_write_close();
+        sosJson((new SosController())->feed($staffId));
+
+    case 'sos_notifications_read':
+        if (!AuthController::isStaff() || !$isPost) {
+            sosJson(['ok' => false], 401);
+        }
+        sosJson(['ok' => (new SosController())->markNotificationsRead((int) $_SESSION['user_id'], $_POST)]);
+
+    // ---------------- HTML, STAFF: the list of live alerts (re-loaded by the page when the signature changes) ----------------
+    case 'sos_panel':
+        if (!AuthController::isStaff()) {
+            http_response_code(401);
+            exit;
+        }
+        $user = $authController->currentUser();
+        $sosController = new SosController();
+        $sosAlerts = $sosController->openAlerts();
+        $sosSig = $sosController->signature();
+        $sosViewer = $user->getRole();
+        header('Cache-Control: no-store');
+        require __DIR__ . '/View/frontoffice/includes/sos-panel.php';
+        exit;
+
+    // ---------------- STAFF: "I'm handling it" (POST) ----------------
+    case 'sos_take':
+        AuthController::requireRole(['ADMIN', 'AGENT']);
+        $user = $authController->currentUser();
+        $back = $user->getRole() === 'ADMIN' ? 'admin_reclamations' : 'agent';
+        if (!$isPost) {
+            go($back);
+        }
+        $err = (new SosController())->take($user, $_POST);
+        flash($err === '' ? 'success' : 'error', $err === '' ? 'You are handling this SOS alert: the citizen sees your name. Call them now.' : $err);
+        go($back, [], $back === 'agent' ? 't-reclamations' : 'sos-' . (int) ($_POST['id'] ?? 0));
+
     // ---------------- Back office: reclamations (Read + statistics) ----------------
     case 'admin_reclamations':
         AuthController::requireRole(['ADMIN']);
@@ -1588,6 +1731,11 @@ switch ($action) {
         $safeStats = $reclamationController->stats();
         $projectOptions = $reclamationController->getProjectsForSelect();
         $clientOptions = $reclamationController->getClientsForSelect();
+        // Win Safe SOS: live alerts on top of the page
+        $sosController = new SosController();
+        $sosAlerts = $sosController->openAlerts();
+        $sosSig = $sosController->signature();
+        sosMapCsp($csp);
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);

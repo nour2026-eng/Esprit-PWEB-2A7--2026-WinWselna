@@ -354,6 +354,36 @@ The "Ask 3am Win" button on every page of the website opens a chat answered by G
 - Rules: first response → *In progress*; *Done* needs ≥ 1 response; no answer on a *Done* reclamation; last response deleted → back to *Sent*; no duplicate open reclamation (same type + location); 5 open reclamations max per citizen.
 - Photos are stored in `uploads/reclamations/` (blocked by `.htaccess`, ignored by Git) and served only to the citizen, agents and admins.
 
+#### SOS (advanced feature) — `index.php?action=sos`
+
+| Who | What |
+|---|---|
+| Everybody (visitors too) | the GPS finds where you are → the **3 closest hospitals** and **3 closest police / Garde nationale posts** (distance, ≈ time by car, phone when known, directions) on a map, and the **national numbers** (190 SAMU · 197 Police · 198 Protection civile · 193 Garde nationale) with the one to **call first** highlighted |
+| Client | **Alert the agents**: what is happening (medical, danger, fire, accident, other) + a few words + phone to call back → an SOS reclamation + a row of `sos_alerts`; every admin and agent is notified at once. The position keeps updating while the page is open; the client sees who handles it and the agents' messages, and presses **I'm safe** when it is over |
+| Agent | agent space → tab **Reclamations** (opened automatically while an alert has nobody on it): live map of the citizen, coordinates (copy / open in Maps), address, **tap-to-call the citizen**, the numbers to call, closest hospital and police with phone and route to the citizen, AI brief · **I'm handling it** · answer with the usual *Respond* |
+| Admin | back office **Reclamations**: the same panel at the top of the page |
+| Admin + agent | **bell** in the topbar / navbar, polled every 10 s: banner + sound + blinking tab title on a new SOS (the poll does not keep the session alive: after 30 min of inactivity the bell turns off and says so) |
+
+- **AI** (Groq, same key as the chatbot): reads only the citizen's words (never the name, phone or position) → category, severity 1–5, the number to call first *among the fixed list*, 3–5 first steps in the citizen's language (Darija, Arabic, French, English), one-line brief for the staff. Severity follows written rules per level (5 = life-threatening, e.g. unconscious, not breathing, weapon, fire with people inside · 4 = urgent, someone hurt or in danger · 3 = serious, no one hurt · 2 = low · 1 = not an emergency); a vague or very short message ("Help") is never rated below the category's default. When a model hits its rate limit, the next one answers. Without words or without an answer from the AI, fixed rules give the same fields. The alert is always sent **before** the AI and the address are asked for.
+- **The emergency numbers are fixed in `SosController::NUMBERS`** (checked against the French, UK and Swiss foreign ministries' travel advice), never written by the AI. 193 replaces 197 when no town police station is within 5 km.
+- **Places**: `storage/sos/places.json`, a snapshot of OpenStreetMap (130 hospitals / clinics, 284 police and Garde nationale posts in Tunisia; © OpenStreetMap contributors, ODbL). Address: OpenStreetMap Nominatim. Map: Leaflet 1.9.4 + OpenStreetMap tiles.
+- **Database**: table `sos_alerts`, created automatically on first use (or run `sql/sos_alerts.sql`). Rules: one active alert per citizen (sending again updates it) · an SOS reclamation cannot be edited or canceled by the citizen · the alert ends when its reclamation is *Done*.
+- **GPS** needs `https` or `localhost`; a computer only gives an approximate position (Wi-Fi / IP), so the person can drag the red dot or tap the map.
+
+### Win Transport (`TransportLine` → `Ticket`)
+
+| Who | Page | What |
+|---|---|---|
+| Everybody | `index.php?action=transport` | lines with status, route, fare, frequency · live search, filters (type, status, governorate), sort |
+| Client | same page, block **My tickets** | buy a ticket (date + passengers, total computed by the server, QR code), change it, cancel it, remove a canceled one |
+| Admin | `admin_lines` | CRUD of the lines, statistics (by type, by status, top lines by revenue), live search / sort, **Export PDF** |
+| Admin | `admin_tickets` | sell a ticket for a client, edit, delete, statistics (per month, by status, revenue), **Export PDF** |
+| Agent | agent space `index.php?action=agent` → tab **Tickets** | type / scan the QR code (or click *Validate* on a ticket of today) → the ticket becomes **used** (valid + today + line not suspended) |
+| Admin | `admin_tickets` → *Check a ticket on board* | same check from the back office |
+
+Business rules: unique line name per governorate · departure ≠ arrival · fare 0.100–100 TND · a suspended line sells no ticket and suspending it cancels its upcoming valid tickets · a line with upcoming valid tickets cannot be deleted · travel date from today to +60 days · 1–10 passengers · one valid ticket per client, line and day · a used ticket can never be reused or modified.
+
+
 ---
 
 ## Contributing
