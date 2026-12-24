@@ -33,6 +33,7 @@ require_once __DIR__ . '/../Config/database.php';
 require_once __DIR__ . '/../Model/ParticipationModel.php';
 require_once __DIR__ . '/../Model/GuestModel.php';
 require_once __DIR__ . '/event/EventNotifier.php';
+require_once __DIR__ . '/PointsController.php';
 
 class ParticipationController
 {
@@ -360,6 +361,10 @@ class ParticipationController
             // A3 — freed places go to the waiting list; a waiting group leaving can unblock the next one too
             $promoted = $this->promoteWaitlist($p->getEventId(), false);
             $this->db->commit();
+            if ($p->getStatus() === 'ACTIVE') {
+                (new EventNotifier())->selfCanceled($p);                                 // A2.5: removed from the citizen's calendar
+                (new PointsController())->lateCancel($p);                                // A5: less than 24 h before the start
+            }
             (new EventNotifier())->promoted($promoted);                                  // A8
             return [[], $promoted !== []];
         } catch (PDOException $e) {
@@ -431,6 +436,7 @@ class ParticipationController
         }
         $stmt = $this->db->prepare('UPDATE participations SET attended = :a, checked_in_at = ' . ($attended ? 'COALESCE(checked_in_at, NOW())' : 'NULL') . ' WHERE id = :id');
         $stmt->execute(['a' => $attended ? 1 : 0, 'id' => $participationId]);
+        $attended ? (new PointsController())->attended($p) : (new PointsController())->notAttended($p);
         return [];
     }
 
@@ -484,6 +490,7 @@ class ParticipationController
         }
         $p = $this->findById($p->getId());
         (new EventNotifier())->checkedIn($p);
+        (new PointsController())->attended($p);
         return ['ok', 'Welcome ' . $p->getUserName() . ($p->getSeats() > 1 ? ' + ' . ($p->getSeats() - 1) . ' guest(s)' : '') . ': attendance confirmed.', $p];
     }
 

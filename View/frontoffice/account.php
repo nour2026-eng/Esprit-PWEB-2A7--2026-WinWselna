@@ -47,13 +47,29 @@ $fmtDate = fn($d) => $d ? date('d M Y', strtotime((string) $d)) : '—';
       <span class="kicker">My space</span>
       <h1 style="font-size:32px;font-weight:800;margin:6px 0 18px">Hello <?= e(explode(' ', $user->getFullName())[0]) ?>, here is where everything is at.</h1>
 
-      <div class="tabs" data-tabs style="margin-bottom:18px">
-        <?php foreach (['t-activity' => 'My activity', 't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'] as $id => $label): ?>
+      <div class="tabs tabs-wrap" data-tabs style="margin-bottom:18px">
+        <?php foreach (['t-activity' => 'My activity', 't-points' => 'Points and badges', 't-profile' => 'Profile', 't-security' => 'Password', 't-delete' => 'Delete account'] as $id => $label): ?>
           <button class="tab <?= $tab === $id ? 'active' : '' ?>" data-tab="<?= $id ?>"><?= $label ?></button>
         <?php endforeach; ?>
       </div>
 
       <div class="card card-pad">
+        <!-- ===== Win Event: points, badges, history (A5.6) ===== -->
+        <div class="tab-panel m-event" id="t-points">
+          <div class="pt-total"><b><?= $eventPoints['total'] ?></b><span>points</span><a class="link-arrow" style="margin-inline-start:auto;font-size:13.5px" href="<?= e(url('leaderboard')) ?>">See the leaderboard <svg class="ico ico-sm"><use href="img/icons.svg#i-arrow"/></svg></a></div>
+          <h4 style="font-size:15px;margin:6px 0 10px">My badges</h4>
+          <div class="pt-badges">
+            <?php foreach ($eventPoints['badges'] as $b): ?>
+            <div class="pt-badge<?= $b['earned_at'] ? '' : ' is-off' ?>"><i aria-hidden="true"><?= e($b['icon']) ?></i><b><?= e($b['name']) ?></b><span><?= e($b['description']) ?></span><br><small><?= $b['earned_at'] ? e($fmtDate($b['earned_at'])) : $b['progress'] . ' / ' . $b['threshold'] ?></small></div>
+            <?php endforeach; ?>
+          </div>
+          <h4 style="font-size:15px;margin:6px 0 4px">History</h4>
+          <?php foreach ($eventPoints['history'] as $h): ?>
+          <div class="list-row"><span class="pt-n<?= $h['points'] < 0 ? ' is-minus' : '' ?>"><?= $h['points'] > 0 ? '+' . $h['points'] : ($h['points'] < 0 ? '−' . -$h['points'] : '0') ?></span><div class="grow"><h4><?= e(PointsController::ACTIONS[$h['action']][1]) ?></h4><small><bdi data-mt><?= e($h['label']) ?></bdi></small></div><small><?= e($fmtDate($h['created_at'])) ?></small></div>
+          <?php endforeach; ?>
+          <?php if (!$eventPoints['history']): ?><p class="muted" style="font-size:13.5px">No points yet: attend an event or propose one. <a href="<?= e(url('events')) ?>" style="color:var(--teal-d);font-weight:600">See the events</a></p><?php endif; ?>
+        </div>
+
         <!-- ===== My activity (read from the database) ===== -->
         <div class="tab-panel <?= $tab === 't-activity' ? 'active' : '' ?>" id="t-activity">
           <?php

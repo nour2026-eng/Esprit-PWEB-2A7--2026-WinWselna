@@ -37,10 +37,42 @@ $_SESSION['last_activity'] = time();
 header('X-Frame-Options: DENY');                                   // anti clickjacking
 header('X-Content-Type-Options: nosniff');                         // no MIME sniffing
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: camera=(self), microphone=(), geolocation=()');   // camera only for face login, on this site
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
-     . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-     . "img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
+header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');   // camera (face login, QR codes) and position (maps, 3am Win): this site only, always asked first
+// Content-Security-Policy: one list, sent here for every page; a page that needs more (Win Transport live map:
+// the Leaflet library + the map tiles, GPS) sends it again with only its own additions (sendCsp($csp, [...]))
+$csp = [
+    'default-src' => "'self'", 'script-src' => "'self'",
+    'style-src' => "'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src' => "'self' https://fonts.gstatic.com",
+    'img-src' => "'self' data:", 'form-action' => "'self'", 'frame-ancestors' => "'none'", 'base-uri' => "'self'",
+];
+function sendCsp(array $csp, array $extra = []): void
+{
+    foreach ($extra as $directive => $sources) {
+        $csp[$directive] = trim(($csp[$directive] ?? '') . ' ' . $sources);
+    }
+    header('Content-Security-Policy: ' . implode('; ', array_map(fn($k, $v) => "$k $v", array_keys($csp), $csp)));
+}
+sendCsp($csp);
+/** Pages with a map (Win Safe SOS): the Leaflet library (unpkg, pinned + integrity hash), the OpenStreetMap tiles, the GPS. */
+function sosMapCsp(array $csp): void
+{
+    sendCsp($csp, ['script-src' => 'https://unpkg.com', 'style-src' => 'https://unpkg.com', 'img-src' => 'https://tile.openstreetmap.org']);
+    header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
+}
+/** Win News: the pictures of the headlines are shown from the website of each newspaper (https only). */
+function newsCsp(array $csp): void
+{
+    sendCsp($csp, ['img-src' => 'https:']);
+}
+/** JSON answer of the SOS endpoints (never cached: positions and alerts change every second). */
+function sosJson(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 // --------------------------------------------------------------
 // 4. Controllers
@@ -55,6 +87,7 @@ require_once __DIR__ . '/Controller/MilestoneController.php';
 require_once __DIR__ . '/Controller/JobOfferController.php';
 require_once __DIR__ . '/Controller/ApplicationController.php';
 require_once __DIR__ . '/Controller/EventController.php';          // Win Event (+ ParticipationController, EventNotifier)
+require_once __DIR__ . '/Controller/event/EventTasks.php';         // Win Event, automatic work (+ ProposalController, PointsController, WeatherService)
 require_once __DIR__ . '/Controller/InvitationController.php';
 require_once __DIR__ . '/Controller/NotificationController.php';
 
@@ -64,9 +97,10 @@ $csrfToken = $authController->getCsrfToken();
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $governorates = AuthController::GOVERNORATES;
 
-// Win Event: the reminders of the day before are sent automatically (checked at most every 10 minutes;
-// a scheduled task can also run cron/send_reminders.php)
-EventNotifier::remindersIfDue();
+// Win Event: weather checks, reminders of the day before, expired proposals, absent citizens: done automatically
+// (at most every 10 minutes; a scheduled task can also run cron/send_reminders.php)
+ensureEventSchema(Database::getConnexion());
+EventTasks::runIfDue();
 
 /** Redirect helper */
 function go(string $action, array $params = [], string $tab = ''): void
@@ -346,6 +380,7 @@ switch ($action) {
         }
         $user = $authController->currentUser();
         $activity = (new StatsController())->mySpace($user->getId());
+        $eventPoints = (new PointsController())->profile($user->getId());              // Win Event: points, badges, history
         $myApplications = (new ApplicationController())->getForUser($user->getId());   // Win Jobs: CV link, edit, cancel
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
@@ -872,9 +907,115 @@ switch ($action) {
         $sent = $isClient ? $invitationController->getSent($user->getId(), $event->getId()) : [];
         $mine = $myMap[$event->getId()] ?? null;
         // A9 — the QR code of my ticket, drawn in SVG by the server (no JavaScript, no external service)
+        if ($event->hasPosition()) {
+            sosMapCsp($csp);
+        }
         $ticketQr = $mine && $mine->hasTicket() ? QrCode::svg(EventDocuments::ticketUrl($mine), 168) : '';
         require __DIR__ . '/View/frontoffice/event.php';
         break;
+
+    // ---------------- MAP of the events (public): near me, by governorate (A1) ----------------
+    case 'events_map':
+        [$user, $myMap] = eventViewer($authController);
+        $events = array_values(array_filter((new EventController())->getScheduled(), fn($e) => $e->hasPosition()));
+        sosMapCsp($csp);
+        require __DIR__ . '/View/frontoffice/events-map.php';
+        break;
+
+    // ---------------- CALENDAR of the events (public), my registrations highlighted (A2.7) ----------------
+    case 'events_calendar':
+        [$user, $myMap] = eventViewer($authController);
+        $events = (new EventController())->getScheduled(true);
+        sendCsp($csp, ['script-src' => 'https://unpkg.com', 'font-src' => 'data:']);      // FullCalendar + its arrows
+        require __DIR__ . '/View/frontoffice/events-calendar.php';
+        break;
+
+    // ---------------- "Add to my calendar" (.ics): only the citizen who HAS a place (A2.6) ----------------
+    case 'event_ics':
+        $user = eventClient($authController, 0, false);
+        $p = (new ParticipationController())->findById((int) ($_GET['id'] ?? 0));
+        if (!$p || $p->getUserId() !== $user->getId() || !$p->hasTicket()) {
+            http_response_code(404);
+            require __DIR__ . '/View/errors/404.php';
+            break;
+        }
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="event-' . $p->getEventId() . '.ics"');
+        echo IcsBuilder::build((new EventController())->findById($p->getEventId()), $p, 'PUBLISH');
+        exit;
+
+    // ---------------- PROPOSALS of the citizens: read (public), propose and vote (CLIENT) (A3) ----------------
+    case 'proposals':
+        [$user] = eventViewer($authController);
+        $isClient = $user && $user->getRole() === 'CLIENT';
+        $me = $isClient ? $user->getId() : 0;
+        $governorate = in_array($_GET['governorate'] ?? '', AuthController::GOVERNORATES, true) ? $_GET['governorate'] : '';
+        $proposalController = new ProposalController();
+        $voting = $proposalController->getVoting($me, $governorate);
+        $accepted = $proposalController->getAccepted($me);
+        $mine = $isClient ? $proposalController->getMine($me) : [];
+        $openCount = count(array_filter($mine, fn($p) => $p->getStatus() === 'VOTING'));
+        $errors = $_SESSION['form_errors'] ?? [];
+        // values of a refused form, or the idea sent by 3am Win (?title=…&type=…)
+        $old = $_SESSION['form_old'] ?? ['title' => mb_substr((string) ($_GET['title'] ?? ''), 0, 150), 'type' => (string) ($_GET['type'] ?? '')];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        sosMapCsp($csp);
+        require __DIR__ . '/View/frontoffice/proposals.php';
+        break;
+
+    case 'proposal_save':
+        $user = eventClient($authController, 0);
+        $errors = (new ProposalController())->create($user, $_POST);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+            go('proposals', [], 'propose');
+        }
+        flash('success', 'Your proposal is online: share it to get votes!');
+        go('proposals');
+
+    // ---------------- VOTE / withdraw my vote (CLIENT, POST): JSON for proposals.js, redirect without JavaScript ----------------
+    case 'proposal_vote':
+        $json = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+        if ($json && (AuthController::currentRole() !== 'CLIENT' || !$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null))) {
+            sosJson(['ok' => false, 'error' => 'Your session has expired. Please reload the page.'], 403);
+        }
+        $user = eventClient($authController, 0);
+        $res = (new ProposalController())->vote($user->getId(), (int) ($_POST['id'] ?? 0), ($_POST['on'] ?? '') === '1');
+        if ($json) {
+            sosJson($res);
+        }
+        flash($res['ok'] ? 'success' : 'error', $res['ok'] ? ($res['voted'] ? 'Thank you, your vote is counted.' : 'Your vote was withdrawn.') : $res['error']);
+        go('proposals', [], 'proposal-' . (int) ($_POST['id'] ?? 0));
+
+    // ---------------- LEADERBOARD of the month (public) (A5.5) ----------------
+    case 'leaderboard':
+        [$user] = eventViewer($authController);
+        $governorate = in_array($_GET['governorate'] ?? '', AuthController::GOVERNORATES, true) ? $_GET['governorate'] : '';
+        $pointsController = new PointsController();
+        $ranking = $pointsController->leaderboard($governorate);
+        $myPoints = $user && $user->getRole() === 'CLIENT' ? $pointsController->profile($user->getId()) : null;
+        $badges = $pointsController->profile(0)['badges'];
+        require __DIR__ . '/View/frontoffice/leaderboard.php';
+        break;
+
+    // ---------------- Address + governorate of a point clicked on the map (logged in, POST, JSON) ----------------
+    case 'geo_where':
+        if (!$isPost || !AuthController::isAuthenticated() || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            sosJson(['ok' => false], 403);
+        }
+        session_write_close();
+        [$position] = EventController::readPosition($_POST);
+        if ($position['latitude'] === null || !Geo::inTunisia($position['latitude'], $position['longitude'])) {
+            sosJson(['ok' => false, 'error' => 'This point is outside Tunisia.'], 422);
+        }
+        $address = SosController::reverseGeocode($position['latitude'], $position['longitude']);
+        $parts = array_slice(explode(', ', $address), 0, -1);
+        if (!in_array(SosController::$country, ['', 'tn'], true)) {                             // inside the rectangle, but across the border
+            sosJson(['ok' => false, 'error' => 'This point is outside Tunisia.'], 422);
+        }
+        sosJson(['ok' => true, 'governorate' => Geo::governorateIn($address), 'place' => mb_substr(implode(', ', array_slice($parts, 0, 3)), 0, 150)]);
 
     // ---------------- REGISTRATION FORM (CLIENT): a place or the waiting list ----------------
     case 'event_join':
@@ -994,6 +1135,7 @@ switch ($action) {
         $errors = $_SESSION['form_errors'] ?? [];
         $old = $_SESSION['form_old'] ?? [];
         unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        sosMapCsp($csp);                                               // map of the form (A1.1)
         require __DIR__ . '/View/backoffice/events.php';
         break;
 
@@ -1036,6 +1178,51 @@ switch ($action) {
             flash('success', $ok);
         }
         go('admin_events');
+
+    // ---------------- ADMIN: bad forecast, the event is kept as planned (POST) (A4.4) ----------------
+    case 'admin_event_keep':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_events');
+        }
+        $errors = (new EventController())->keepDespiteWeather((int) ($_POST['id'] ?? 0));
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : 'The event is kept: the citizens will read the forecast in their reminder.');
+        go('admin_events');
+
+    // ---------------- ADMIN: citizen proposals, accept (creates the event) or refuse (A3.6, A3.7) ----------------
+    case 'admin_proposals':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $proposals = (new ProposalController())->getAll();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/proposals.php';
+        break;
+
+    case 'admin_proposal_accept':
+    case 'admin_proposal_refuse':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_proposals');
+        }
+        $proposalController = new ProposalController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_proposal_accept') {
+            [$errors] = $proposalController->accept($id, $_POST);
+            $ok = 'The event is created and published: its author and the voters were told first.';
+        } else {
+            $errors = $proposalController->refuse($id, (string) ($_POST['reason'] ?? ''));
+            $ok = 'The proposal is refused, its author received the reason.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]) + ['form' => $action];
+        }
+        flash($errors ? 'error' : 'success', $errors ? reset($errors) : $ok);
+        go('admin_proposals');
 
     // ---------------- ADMIN: participations list (Read, JOIN events + users), filter by event ----------------
     case 'admin_participations':
@@ -1186,6 +1373,9 @@ switch ($action) {
         AuthController::requireRole(['ADMIN']);
         $user = $authController->currentUser();
         $dash = (new EventController())->getDashboard(6);
+        $topCitizens = (new PointsController())->topAllTime(5);                  // A5.6
+        require_once __DIR__ . '/Controller/ChatbotController.php';
+        $chatStats = (new ChatbotController())->adminStats();                    // A6.9
         require __DIR__ . '/View/backoffice/event-stats.php';
         break;
 
@@ -1196,9 +1386,583 @@ switch ($action) {
             flash('error', 'Invalid security token. Please try again.');
             go('admin_event_stats');
         }
-        $count = (new EventNotifier())->sendDueReminders();
-        flash('success', $count > 0 ? "$count reminder(s) sent (site + SMS)." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
+        $count = (int) EventTasks::run()['reminders'];                 // with the weather checked again just before
+        flash('success', $count > 0 ? "$count reminder(s) sent." : 'No reminder to send: every citizen of the next 24 hours was already reminded.');
         go('admin_event_stats');
+
+    // ---------------- 3AM WIN: the AI assistant of the website (Groq), asked by main.js in the background (JSON) ----------------
+    case 'chat_ask':
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (!$isPost) {
+            http_response_code(405);
+            echo json_encode(['error' => 'Method not allowed.']);
+            exit;
+        }
+        require_once __DIR__ . '/Controller/ChatbotController.php';
+        echo json_encode((new ChatbotController())->ask($_POST), JSON_UNESCAPED_UNICODE);   // {reply: safe HTML} or {error: text}
+        exit;
+
+    // ---------------- 3AM WIN: thumb up / down on an answer (JSON, POST) ----------------
+    case 'chat_feedback':
+        require_once __DIR__ . '/Controller/ChatbotController.php';
+        sosJson(['ok' => $isPost && (new ChatbotController())->feedback($_POST)]);
+
+    // ==============================================================
+    // WIN SAFE — Reclamation (entity 1) → Response (entity 2)
+    // ==============================================================
+
+    // ---------------- Website: submit + follow my reclamations (visitors see the public figures) ----------------
+    case 'reclamations':
+        $reclamationController = new ReclamationController();
+        $safeStats = $reclamationController->stats();
+        $filters = ReclamationController::readFilters($_GET);
+        $myReclamations = [];
+        $threads = [];
+        if (AuthController::currentRole() === 'CLIENT') {
+            $myReclamations = $reclamationController->getReclamations($filters, (int) $_SESSION['user_id']);
+            $threads = (new ResponseController())->threadsFor(array_map(fn($r) => $r->getId(), $myReclamations));
+        }
+        // Win Safe SOS: the reclamations that are SOS alerts (followed on the SOS page, not editable)
+        $sosIds = (new SosController())->alertIdsFor(array_map(fn($r) => $r->getId(), $myReclamations));
+        $projectOptions = $reclamationController->getProjectsForSelect();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/reclamations.php';
+        break;
+
+    // ---------------- Photo of a reclamation (owner, agent or admin) ----------------
+    case 'reclamation_photo':
+        AuthController::requireAuth();
+        (new ReclamationController())->streamPhoto((int) ($_GET['id'] ?? 0));
+        break;
+
+    // ---------------- Client: Create (empty id) / Update own / Cancel own (POST) ----------------
+    case 'reclamation_save':
+    case 'reclamation_cancel':
+        AuthController::requireRole(['CLIENT']);
+        if (!$isPost) {
+            go('reclamations');
+        }
+        $reclamationController = new ReclamationController();
+        $userId = (int) $_SESSION['user_id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'reclamation_save' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['photo' => 'The photo must be smaller than 2 MB.'];     // bigger than post_max_size: $_POST is empty
+        } elseif ($id > 0 && (new SosController())->isAlert($id)) {
+            // an SOS alert is not edited or canceled: the staff may already be on their way (the citizen says "I'm safe" instead)
+            $errors = ['form' => 'This reclamation is an SOS alert: follow it on the SOS page, and press "I\'m safe" there if you no longer need help.'];
+        } elseif ($action === 'reclamation_cancel') {
+            $errors = $reclamationController->cancelOwn($id, $_POST, $userId);
+            $ok = 'Your reclamation has been canceled.';
+        } elseif ($id > 0) {
+            $errors = $reclamationController->updateOwn($id, $_POST, $_FILES, $userId);
+            $ok = 'Your reclamation has been updated.';
+        } else {
+            $errors = $reclamationController->create($_POST, $_FILES, $userId);
+            $ok = 'Your reclamation has been sent. An agent will answer you soon.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'reclamation_cancel' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('reclamations', [], 'my-reclamations');
+
+    // ---------------- Agent space: answer a reclamation / edit or delete own response (POST) ----------------
+    case 'agent_response_save':
+    case 'agent_response_delete':
+        AuthController::requireRole(['AGENT']);
+        if (!$isPost) {
+            go('agent', [], 't-reclamations');
+        }
+        $responseController = new ResponseController();
+        $userId = (int) $_SESSION['user_id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'agent_response_delete') {
+            $errors = $responseController->delete($id, $_POST, $userId, 'AGENT');
+            $ok = 'Your response has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $responseController->update($id, $_POST, $userId, 'AGENT');
+            $ok = 'Your response has been updated.';
+        } else {
+            $errors = $responseController->create($_POST, $userId);
+            $ok = ($_POST['status'] ?? '') === 'DONE' ? 'Response sent: the reclamation is now Done.' : 'Response sent: the reclamation is now In progress.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $action === 'agent_response_delete' ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]) + ['safe_form' => 1];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('agent', [], 't-reclamations');
+
+    // ==============================================================
+    // WIN SAFE — SOS (advanced feature): nearest help from the GPS, alert to the staff, AI triage
+    // ==============================================================
+
+    // ---------------- Website: the SOS page (everyone sees the numbers and the nearest help; a client can alert) ----------------
+    case 'sos':
+        $sosRole = AuthController::currentRole();
+        $sosUser = AuthController::isAuthenticated() ? $authController->currentUser() : null;
+        $sosActive = $sosRole === 'CLIENT' ? (new SosController())->activeFor($sosUser->getId()) : null;
+        $sosStatus = $sosActive ? (new SosController())->clientStatus((int) $sosActive['id']) : null;
+        sosMapCsp($csp);
+        require __DIR__ . '/View/frontoffice/sos.php';
+        break;
+
+    // ---------------- JSON: nearest hospitals / police + numbers in the order to call (anyone, POST: the position stays out of URLs) ----------------
+    case 'sos_nearby':
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            sosJson(['ok' => false, 'error' => 'Invalid request: reload the page.'], 400);
+        }
+        session_write_close();
+        [$lat, $lon, , $posErr] = SosController::readPosition($_POST);
+        if ($posErr !== '') {
+            sosJson(['ok' => false, 'error' => $posErr], 422);
+        }
+        $category = (string) ($_POST['category'] ?? 'OTHER');
+        sosJson(['ok' => true] + SosController::nearby($lat, $lon, isset(SosController::CATEGORIES[$category]) ? $category : 'OTHER'));
+
+    // ---------------- JSON, CLIENT: send the alert / live position + status / address + AI triage / "I'm safe" ----------------
+    case 'sos_send':
+    case 'sos_update':
+    case 'sos_enrich':
+    case 'sos_safe':
+        if (AuthController::currentRole() !== 'CLIENT') {
+            sosJson(['ok' => false, 'error' => 'Log in with your citizen account to alert the agents. Call the numbers meanwhile.'], 401);
+        }
+        if (!$isPost) {
+            sosJson(['ok' => false, 'error' => 'Invalid request.'], 405);
+        }
+        $sosController = new SosController();
+        $sosUser = $authController->currentUser();
+        session_write_close();                                   // the other requests of the page never wait for the AI / the address
+        $result = match ($action) {
+            'sos_send'   => $sosController->send($sosUser, $_POST),
+            'sos_update' => $sosController->updatePosition($sosUser->getId(), $_POST),
+            'sos_enrich' => $sosController->enrich($sosUser->getId(), $_POST),
+            'sos_safe'   => $sosController->markSafe($sosUser, $_POST),
+        };
+        if (!empty($result['errors']) || !empty($result['error'])) {
+            sosJson(['ok' => false] + $result, 422);
+        }
+        if ($action === 'sos_send') {
+            $result += $sosController->clientStatus((int) $result['id']);
+        }
+        sosJson(['ok' => true] + $result);
+
+    // ---------------- JSON, STAFF: polled every few seconds (notifications, live positions, signature of the list) ----------------
+    case 'sos_feed':
+        if (!AuthController::isStaff()) {
+            sosJson(['ok' => false, 'error' => 'Your session ended: log in again to keep receiving the SOS alerts.'], 401);
+        }
+        $staffId = (int) $_SESSION['user_id'];
+        session_write_close();
+        sosJson((new SosController())->feed($staffId));
+
+    case 'sos_notifications_read':
+        if (!AuthController::isStaff() || !$isPost) {
+            sosJson(['ok' => false], 401);
+        }
+        sosJson(['ok' => (new SosController())->markNotificationsRead((int) $_SESSION['user_id'], $_POST)]);
+
+    // ---------------- HTML, STAFF: the list of live alerts (re-loaded by the page when the signature changes) ----------------
+    case 'sos_panel':
+        if (!AuthController::isStaff()) {
+            http_response_code(401);
+            exit;
+        }
+        $user = $authController->currentUser();
+        $sosController = new SosController();
+        $sosAlerts = $sosController->openAlerts();
+        $sosSig = $sosController->signature();
+        $sosViewer = $user->getRole();
+        header('Cache-Control: no-store');
+        require __DIR__ . '/View/frontoffice/includes/sos-panel.php';
+        exit;
+
+    // ---------------- STAFF: "I'm handling it" (POST) ----------------
+    case 'sos_take':
+        AuthController::requireRole(['ADMIN', 'AGENT']);
+        $user = $authController->currentUser();
+        $back = $user->getRole() === 'ADMIN' ? 'admin_reclamations' : 'agent';
+        if (!$isPost) {
+            go($back);
+        }
+        $err = (new SosController())->take($user, $_POST);
+        flash($err === '' ? 'success' : 'error', $err === '' ? 'You are handling this SOS alert: the citizen sees your name. Call them now.' : $err);
+        go($back, [], $back === 'agent' ? 't-reclamations' : 'sos-' . (int) ($_POST['id'] ?? 0));
+
+    // ---------------- Back office: reclamations (Read + statistics) ----------------
+    case 'admin_reclamations':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $reclamationController = new ReclamationController();
+        $filters = ReclamationController::readFilters($_GET);
+        $reclamations = $reclamationController->getReclamations($filters);
+        $safeStats = $reclamationController->stats();
+        $projectOptions = $reclamationController->getProjectsForSelect();
+        $clientOptions = $reclamationController->getClientsForSelect();
+        // Win Safe SOS: live alerts on top of the page
+        $sosController = new SosController();
+        $sosAlerts = $sosController->openAlerts();
+        $sosSig = $sosController->signature();
+        sosMapCsp($csp);
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/reclamations.php';
+        break;
+
+    case 'admin_reclamations_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $reclamationController = new ReclamationController();
+        $filters = ReclamationController::readFilters($_GET);
+        $reclamations = $reclamationController->getReclamations($filters);
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->reclamationsReport($reclamations, $filters, $reclamationController->getProjectsForSelect(), $user->getFullName());
+        exit;
+
+    // ---------------- Back office: reclamation Create / Update / Delete (POST) ----------------
+    case 'admin_reclamation_save':
+    case 'admin_reclamation_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_reclamations');
+        }
+        $reclamationController = new ReclamationController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_reclamation_delete';
+        if (!$deleting && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors = ['form' => 'The photo must be smaller than 2 MB.'];
+            $deleting = true;                                  // nothing to refill
+        } elseif ($deleting) {
+            $errors = $reclamationController->delete($id, $_POST);
+            $ok = 'The reclamation and its responses have been deleted.';
+        } elseif ($id > 0) {
+            $errors = $reclamationController->adminUpdate($id, $_POST, $_FILES);
+            $ok = 'The reclamation has been updated.';
+        } else {
+            $errors = $reclamationController->adminCreate($_POST, $_FILES);
+            $ok = 'The reclamation has been recorded.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_reclamations');
+
+    // ---------------- Back office: responses (Read) ----------------
+    case 'admin_responses':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $responseController = new ResponseController();
+        $filters = ResponseController::readFilters($_GET);
+        $responses = $responseController->getResponses($filters);
+        $authorOptions = $responseController->getAuthors();
+        $openReclamations = $responseController->getOpenReclamations();
+        $focus = $filters['reclamation'] !== '' ? (new ReclamationController())->getById((int) $filters['reclamation']) : null;
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/responses.php';
+        break;
+
+    case 'admin_responses_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = ResponseController::readFilters($_GET);
+        $responses = (new ResponseController())->getResponses($filters);
+        require_once __DIR__ . '/Controller/PdfController.php';
+        (new PdfController())->responsesReport($responses, $filters, $user->getFullName());
+        exit;
+
+    // ---------------- Back office: response Create / Update / Delete (POST) ----------------
+    case 'admin_response_save':
+    case 'admin_response_delete':
+        AuthController::requireRole(['ADMIN']);
+        if (!$isPost) {
+            go('admin_responses');
+        }
+        $responseController = new ResponseController();
+        $userId = (int) $_SESSION['user_id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_response_delete';
+        if ($deleting) {
+            $errors = $responseController->delete($id, $_POST, $userId, 'ADMIN');
+            $ok = 'The response has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $responseController->update($id, $_POST, $userId, 'ADMIN');
+            $ok = 'The response has been updated.';
+        } else {
+            $errors = $responseController->create($_POST, $userId);
+            $ok = 'The response has been sent and the reclamation status updated.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        $back = ctype_digit((string) ($_POST['back_reclamation'] ?? '')) ? ['reclamation' => $_POST['back_reclamation']] : [];
+        go('admin_responses', $back);
+
+
+    // ==============================================================
+    // WIN TRANSPORT — entity 1: transport lines · entity 2: tickets (JOIN lines + users)
+    // ==============================================================
+
+    // ---------------- FRONT: lines (public, live search / filters / sort) + "My tickets" (client) ----------------
+    case 'transport':
+        if (AuthController::isAuthenticated()) {
+            $user = $authController->currentUser();                  // also re-reads the role from the database
+        }
+        $lineController = new TransportLineController();
+        $filters = TransportLineController::readFilters($_GET);
+        $lines = $lineController->getLines($filters);
+        $lineOptions = $lineController->getLineOptions();            // name + fare of a line when a form re-opens
+        $isClient = AuthController::currentRole() === 'CLIENT';
+        $myTickets = $isClient ? (new TicketController())->getUserTickets((int) $_SESSION['user_id']) : [];
+        // QR code of every ticket that can still be used (SVG built by the server, scanned by the agent on board)
+        $ticketQr = [];
+        foreach ($myTickets as $t) {
+            if ($t->isEditable()) {
+                $ticketQr[$t->getId()] = QrCode::svg(TicketController::qrUrl($t->getQrCode()), 220);
+            }
+        }
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/frontoffice/transport.php';
+        break;
+
+    // ---------------- FRONT: live map of the metro / TGM / trains (public) ----------------
+    case 'transport_map':
+        if (AuthController::isAuthenticated()) {
+            $user = $authController->currentUser();
+        }
+        $isClient = AuthController::currentRole() === 'CLIENT';
+        // this page only: the Leaflet library (unpkg, pinned + integrity hash), the map tiles (OpenStreetMap), and the GPS
+        sendCsp($csp, ['script-src' => 'https://unpkg.com', 'style-src' => 'https://unpkg.com',
+                       'img-src' => 'https://tile.openstreetmap.org']);
+        header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
+        require __DIR__ . '/View/frontoffice/transport-map.php';
+        break;
+
+    // ---------------- FRONT: data of the live map, in JSON (network + database lines + server time) ----------------
+    case 'transport_network':
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode((new TransitMapController())->payload(), JSON_UNESCAPED_UNICODE);
+        exit;
+
+    // ---------------- FRONT: background refresh of the map data from OpenStreetMap (at most once an hour) ----------------
+    case 'transport_network_refresh':
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'message' => 'Invalid request.']);
+            exit;
+        }
+        session_write_close();                                   // the visitor's other requests do not wait for Overpass
+        echo json_encode(TransitMapController::refresh(), JSON_UNESCAPED_UNICODE);
+        exit;
+
+    // ---------------- FRONT: client buys / changes / cancels / removes HIS tickets (POST) ----------------
+    case 'ticket_buy':
+    case 'ticket_update':
+    case 'ticket_cancel':
+    case 'ticket_delete':
+        if (!AuthController::isAuthenticated()) {
+            flash('error', 'Please log in with a citizen account to buy a ticket.');
+            go('login');
+        }
+        AuthController::requireRole(['CLIENT']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('transport');
+        }
+        $ticketController = new TicketController();
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($action === 'ticket_buy') {
+            $errors = $ticketController->buy($user->getId(), $_POST);
+            $ok = 'Your ticket has been bought. Your QR code: ' . $ticketController->lastQr . ' — show it to the agent on board.';
+        } elseif ($action === 'ticket_update') {
+            $errors = $ticketController->clientUpdate($user->getId(), $id, $_POST);
+            $ok = 'Your ticket has been updated (the total was recalculated).';
+        } elseif ($action === 'ticket_cancel') {
+            $errors = $ticketController->clientCancel($user->getId(), $id, $_POST);
+            $ok = 'Your ticket has been canceled.';
+        } else {
+            $errors = $ticketController->clientDelete($user->getId(), $id, $_POST);
+            $ok = 'The ticket has been removed from your history.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = array_diff_key($_POST, ['csrf_token' => 1]) + ['_form' => $action];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('transport', [], 'my-tickets');
+
+    // ---------------- BACK: lines — Read (search / filters / sort) + statistics (ADMIN) ----------------
+    case 'admin_lines':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $lineController = new TransportLineController();
+        $filters = TransportLineController::readFilters($_GET);
+        $lines = $lineController->getLines($filters);
+        $lineStats = $lineController->stats();
+        $projectOptions = $lineController->getProjectOptions();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/lines.php';
+        break;
+
+    // ---------------- BACK: lines — Create (empty id) / Update / Delete (ADMIN, POST) ----------------
+    case 'admin_line_save':
+    case 'admin_line_delete':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_lines');
+        }
+        $lineController = new TransportLineController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_line_delete';
+        if ($deleting) {
+            $errors = $lineController->delete($id, $_POST);
+            $ok = 'The line has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $lineController->update($id, $_POST);
+            $n = $lineController->canceledTickets;
+            $ok = 'The line has been updated.' . ($n > 0 ? ' Line suspended: ' . $n . ' upcoming ticket' . ($n > 1 ? 's were' : ' was') . ' canceled.' : '');
+        } else {
+            $errors = $lineController->create($_POST);
+            $ok = 'The line has been created.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_lines');
+
+    // ---------------- BACK: lines — PDF export of what is on screen (ADMIN) ----------------
+    case 'admin_lines_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = TransportLineController::readFilters($_GET);
+        $lines = (new TransportLineController())->getLines($filters);
+        (new TransportPdfController())->linesReport($lines, $filters, $user->getFullName());
+        exit;
+
+    // ---------------- BACK: tickets — Read + statistics (ADMIN only: the back office is reserved to administrators) ----------------
+    case 'admin_tickets':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $ticketController = new TicketController();
+        $filters = TicketController::readFilters($_GET);
+        $tickets = $ticketController->getTickets($filters);
+        $ticketStats = $ticketController->stats();
+        $lineOptions = (new TransportLineController())->getLineOptions();
+        $clientOptions = $ticketController->getClientOptions();
+        $errors = $_SESSION['form_errors'] ?? [];
+        $old = $_SESSION['form_old'] ?? [];
+        unset($_SESSION['form_errors'], $_SESSION['form_old']);
+        require __DIR__ . '/View/backoffice/tickets.php';
+        break;
+
+    // ---------------- BACK: tickets — sell for a client / correct / delete (ADMIN, POST) ----------------
+    case 'admin_ticket_save':
+    case 'admin_ticket_delete':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_tickets');
+        }
+        $ticketController = new TicketController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $deleting = $action === 'admin_ticket_delete';
+        if ($deleting) {
+            $errors = $ticketController->adminDelete($id, $_POST);
+            $ok = 'The ticket has been deleted.';
+        } elseif ($id > 0) {
+            $errors = $ticketController->adminUpdate($id, $_POST);
+            $ok = 'The ticket has been updated.';
+        } else {
+            $errors = $ticketController->adminCreate($_POST);
+            $ok = 'The ticket has been sold. QR code: ' . $ticketController->lastQr . '.';
+        }
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = $deleting ? ['delete' => 1] : array_diff_key($_POST, ['csrf_token' => 1]);
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ok);
+        }
+        go('admin_tickets');
+
+    // ---------------- BACK: check a ticket by its QR code → USED (ADMIN, POST) ----------------
+    case 'admin_ticket_check':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('admin_tickets');
+        }
+        $ticketController = new TicketController();
+        $errors = $ticketController->checkQr($_POST);
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = ['check' => 1, 'qr_code' => (string) ($_POST['qr_code'] ?? '')];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ticketController->checkMessage);
+        }
+        go('admin_tickets', ['when' => 'today'], 'qr-check');
+
+    // ---------------- AGENT SPACE: check a ticket on board by its QR code → USED (AGENT, POST) ----------------
+    case 'agent_ticket_check':
+        AuthController::requireRole(['AGENT']);
+        $user = $authController->currentUser();
+        if (!$isPost) {
+            go('agent', [], 't-tickets');
+        }
+        $ticketController = new TicketController();
+        $errors = $ticketController->checkQr($_POST);           // same rules as the admin: exists, VALID, today, line not suspended
+        if ($errors) {
+            $_SESSION['form_errors'] = $errors;
+            $_SESSION['form_old'] = ['qr_code' => (string) ($_POST['qr_code'] ?? '')];
+            flash('error', reset($errors));
+        } else {
+            flash('success', $ticketController->checkMessage);
+        }
+        $_SESSION['open_tab'] = 'agent_ticket_check';                // re-opens the Tickets tab (agent.php)
+        go('agent', [], 't-tickets');
+
+    // ---------------- BACK: tickets — PDF export of what is on screen (ADMIN) ----------------
+    case 'admin_tickets_pdf':
+        AuthController::requireRole(['ADMIN']);
+        $user = $authController->currentUser();
+        $filters = TicketController::readFilters($_GET);
+        $tickets = (new TicketController())->getTickets($filters);
+        $lineOptions = (new TransportLineController())->getLineOptions();
+        (new TransportPdfController())->ticketsReport($tickets, $filters, $lineOptions, $user->getFullName());
+        exit;
 
     default:
         // Module pages of the back office (template only for now)

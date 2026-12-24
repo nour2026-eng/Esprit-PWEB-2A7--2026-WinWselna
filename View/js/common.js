@@ -138,6 +138,9 @@ const WW = (() => {
       .then(yes => { if (yes) { f._confirmed = true; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
   }, true);
 
+  /* <select data-autosend>: sends its GET form when it changes */
+  document.addEventListener('change', e => { if (e.target.matches('select[data-autosend]')) e.target.form.submit(); });
+
   /* ---------- live search / filters / sort: <form data-live [data-live-target="#results"]> ----------
      No "Apply" button and no page reload: the same URL is fetched in the background; PHP filters and sorts
      (prepared statements, sort whitelist) and only the results, the counter [data-live-count], the PDF link
