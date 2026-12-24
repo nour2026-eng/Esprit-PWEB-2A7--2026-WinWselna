@@ -31,6 +31,12 @@ $page = 'participations'; $title = 'Participations';
     <div class="flex">
       <a class="btn btn-ghost" href="<?= e(url('admin_events')) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-event"/></svg>Events</a>
       <?php if ($selected): ?>
+        <?php if (strtotime($selected->getEventDate()) <= time()): ?>
+        <form method="POST" action="<?= e(url('admin_participation_certificate')) ?>" onsubmit="return confirm('Send the certificate of participation to every citizen marked present (mail + SMS)?')">
+          <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="event" value="<?= $selected->getId() ?>">
+          <button class="btn btn-teal" type="submit"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Send certificates to present citizens</button>
+        </form>
+        <?php endif; ?>
         <a class="btn btn-ghost" href="<?= e(url('admin_checkin', ['event' => $selected->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-qr"/></svg>Check-in (scan)</a>
         <a class="btn btn-primary" href="<?= e(url('admin_participations_export', ['event' => $selected->getId()])) ?>"><svg class="ico ico-sm"><use href="img/icons.svg#i-download"/></svg>Export sign-in sheet (CSV)</a>
       <?php endif; ?>
@@ -70,7 +76,7 @@ $page = 'participations'; $title = 'Participations';
     </form>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>ID</th><th>Citizen</th><th>Event</th><th>Registered</th><th>Status</th><th>Attended</th><th class="no-sort" style="text-align:right">Confirm attendance</th></tr></thead>
+        <thead><tr><th>ID</th><th>Citizen</th><th>Event</th><th>Registered</th><th>Status</th><th>Attended</th><th class="no-sort" style="text-align:right">Attendance · certificate</th></tr></thead>
         <tbody>
         <?php foreach ($participations as $p):
           // R14 — attendance from 2 hours before the start (same rule as the QR check-in)
@@ -102,6 +108,13 @@ $page = 'participations'; $title = 'Participations';
               </form>
               <?php else: ?>
                 <small class="muted"><?= $p->getStatus() === 'ACTIVE' ? 'From ' . ParticipationModel::CHECKIN_OPENS_HOURS_BEFORE . ' h before the start' : '—' ?></small>
+              <?php endif; ?>
+              <?php if ($p->canGetCertificate()): ?>
+              <form method="POST" action="<?= e(url('admin_participation_certificate')) ?>" onsubmit="return confirm('Send the certificate of participation to <?= e(addslashes($p->getUserName())) ?> (mail + SMS)?')">
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="id" value="<?= $p->getId() ?>">
+                <input type="hidden" name="event" value="<?= (int) $filters['event_id'] ?: '' ?>">
+                <button class="btn btn-ghost btn-sm" type="submit" title="Send the certificate (PDF) by mail"><svg class="ico ico-sm"><use href="img/icons.svg#i-send"/></svg>Certificate</button>
+              </form>
               <?php endif; ?>
             </div></td>
           </tr>

@@ -1067,6 +1067,36 @@ switch ($action) {
         flash($errors ? 'error' : 'success', $errors ? reset($errors) : ($attended ? 'Attendance confirmed.' : 'Marked as absent.'));
         go('admin_participations', $back);
 
+    // ---------------- ADMIN: send the certificate of participation (PDF by mail + notification + SMS) ----------------
+    // id = one registration · event = every citizen marked present at that event
+    case 'admin_participation_certificate':
+        AuthController::requireRole(['ADMIN']);
+        $back = array_filter(['event' => (int) ($_POST['event'] ?? 0)]);
+        if (!$isPost || !$authController->verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            flash('error', 'Invalid security token. Please try again.');
+            go('admin_participations', $back);
+        }
+        $participationController = new ParticipationController();
+        $id = (int) ($_POST['id'] ?? 0);
+        $list = $id ? array_filter([$participationController->findById($id)])
+                    : ($back ? $participationController->getParticipations(['event_id' => $back['event']]) : []);
+        $list = array_values(array_filter($list, fn($p) => $p->canGetCertificate()));
+        if (!$list) {
+            flash('error', 'A certificate is sent only to citizens whose attendance was confirmed, once the event has started.');
+            go('admin_participations', $back);
+        }
+        $event = (new EventController())->findById($list[0]->getEventId());
+        $notifier = new EventNotifier();
+        $mailed = 0;
+        foreach ($list as $p) {
+            $mailed += $notifier->certificate($p, $event ? $event->getType() : '') ? 1 : 0;
+        }
+        $n = count($list);
+        flash($mailed === $n ? 'success' : 'error', $mailed === $n
+            ? ($n === 1 ? 'Certificate sent to ' . $list[0]->getUserName() . ' (' . $list[0]->getUserEmail() . ').' : $n . ' certificates sent by mail.')
+            : $mailed . '/' . $n . ' certificate(s) sent by mail — the others could not be mailed (see the PHP error log). The citizens were notified on the website.');
+        go('admin_participations', $back);
+
     // ---------------- ADMIN: CSV sign-in sheet of one event ----------------
     case 'admin_participations_export':
         AuthController::requireRole(['ADMIN']);

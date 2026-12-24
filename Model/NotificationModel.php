@@ -2,7 +2,7 @@
 /**
  * Model/NotificationModel.php — a notification shown to a citizen on the website
  * (registration confirmed, waiting list, a place was freed for you, reminder, event canceled…).
- * The same message is also sent by mail and by SMS (Controller/event/EventNotifier.php).
+ * The same message is also sent by SMS (Controller/event/EventNotifier.php).
  */
 class NotificationModel
 {
@@ -22,6 +22,7 @@ class NotificationModel
         'REMINDER'       => ['i-bell', 'b-info'],
         'EVENT_CANCELED' => ['i-close', 'b-bad'],
         'CHECKED_IN'     => ['i-check', 'b-ok'],
+        'CERTIFICATE'    => ['i-file', 'b-ok'],
     ];
 
     public function getId(): int { return $this->id; }

@@ -70,12 +70,20 @@ class SmsSender
     /** POST https://api.twilio.com/2010-04-01/Accounts/{SID}/Messages.json (HTTP Basic auth SID:token). */
     private static function twilio(string $to, string $text): void
     {
-        if (TWILIO_SID === '' || TWILIO_TOKEN === '') {
-            throw new RuntimeException('TWILIO_SID / TWILIO_TOKEN are empty in Config/database.php');
+        // Auth: an API key (SK... + secret) or the Account SID + Auth Token. The URL always needs the Account SID (AC...).
+        $useKey = TWILIO_API_KEY !== '' && TWILIO_API_SECRET !== '';
+        $user = $useKey ? TWILIO_API_KEY : TWILIO_SID;
+        $pass = $useKey ? TWILIO_API_SECRET : TWILIO_TOKEN;
+        if (strncmp(TWILIO_SID, 'AC', 2) !== 0 || $pass === '') {
+            throw new RuntimeException('Twilio not configured: TWILIO_SID (AC...) + TWILIO_TOKEN or TWILIO_API_KEY/TWILIO_API_SECRET in Config/secrets.php');
         }
-        $context = stream_context_create(['http' => [
+        if (SMS_FROM === '' || SMS_FROM[0] !== '+') {
+            throw new RuntimeException('SMS_FROM must be your Twilio phone number, e.g. +1XXXXXXXXXX (Config/secrets.php)');
+        }
+        $ssl = is_file(MAIL_CA_FILE) ? ['cafile' => MAIL_CA_FILE, 'verify_peer' => true, 'verify_peer_name' => true] : [];
+        $context = stream_context_create(['ssl' => $ssl, 'http' => [
             'method'        => 'POST',
-            'header'        => "Authorization: Basic " . base64_encode(TWILIO_SID . ':' . TWILIO_TOKEN) . "\r\n"
+            'header'        => "Authorization: Basic " . base64_encode($user . ':' . $pass) . "\r\n"
                              . "Content-Type: application/x-www-form-urlencoded\r\n",
             'content'       => http_build_query(['To' => $to, 'From' => SMS_FROM, 'Body' => $text]),
             'timeout'       => 10,

@@ -2,7 +2,7 @@
 /**
  * Config/database.php — the only configuration file of the application:
  *  1. application constants (URL, session lifetime)
- *  2. secure PDO connection (Singleton: one connection shared by the whole application)
+ *  2. secure PDO connection 
  *  3. small display helpers used by the views (escaping, links, flash messages)
  */
 
@@ -11,6 +11,7 @@
 // ==============================================================
 // Base URL of the application, e.g. "/winwselna/" — detected from the front controller location.
 // (command line, e.g. cron/send_reminders.php: there is no web request → '/')
+date_default_timezone_set('Africa/Tunis');   // UTC+1 all year (XAMPP's default, Europe/Berlin, is one hour ahead in summer)
 define('BASE_URL', PHP_SAPI === 'cli' ? '/' : rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/');
 define('APP_NAME', 'Win Wselna?');
 define('SESSION_LIFETIME', 1800); // 30 minutes of inactivity
@@ -57,21 +58,24 @@ define('FACE_MAX_ATTEMPTS', 5);            // face login tries per 10 minutes
 defined('APP_URL')        || define('APP_URL', '');
 // 'file' = every event mail is saved in storage/mails/*.eml (open it with Outlook / Thunderbird) — works offline
 // 'smtp' = also really sent through Gmail with MAIL_USERNAME / MAIL_PASSWORD of secrets.php
-defined('MAIL_TRANSPORT') || define('MAIL_TRANSPORT', 'file');
-defined('MAIL_FROM')      || define('MAIL_FROM', MAIL_USERNAME !== '' ? MAIL_USERNAME : 'no-reply@winwselna.tn');
-define('SMTP_HOST', MAIL_HOST);
-define('SMTP_PORT', MAIL_PORT);
-define('SMTP_USER', MAIL_USERNAME);
-define('SMTP_PASS', str_replace(' ', '', MAIL_PASSWORD));
+defined('MAIL_TRANSPORT') || define('MAIL_TRANSPORT', 'smtp');
+// Win Event mails only (Gmail account). The password-reset mails keep MAIL_USERNAME / MAIL_PASSWORD.
+define('SMTP_HOST', 'smtp.gmail.com');
+define('SMTP_PORT', 587);
+define('SMTP_USER', 'fatmatlili005@gmail.com');
+define('SMTP_PASS', 'hewljxijpnuslylm');   // Google App password
+defined('MAIL_FROM')      || define('MAIL_FROM', SMTP_USER);     // Gmail only accepts its own address as sender
 // SMS (short version of the same messages) to the phone typed in the registration form:
 // 'file' = saved in storage/sms/*.txt (offline, free) · 'twilio' = also sent with Twilio · 'off' = no SMS
 defined('SMS_TRANSPORT')  || define('SMS_TRANSPORT', 'file');
 defined('SMS_FROM')       || define('SMS_FROM', 'WinWselna');     // Twilio: your Twilio number, e.g. '+15005550006'
 defined('TWILIO_SID')     || define('TWILIO_SID', '');
 defined('TWILIO_TOKEN')   || define('TWILIO_TOKEN', '');
+// Citizen proposals: votes needed to reach the administrator (put 2 or 3 in secrets.php for a demo with few accounts)
+defined('PROPOSAL_VOTES') || define('PROPOSAL_VOTES', 20);
 
 // ==============================================================
-// 2. DATABASE CONNECTION (PDO Singleton)
+// 2. DATABASE CONNECTION 
 // ==============================================================
 class Database
 {
@@ -95,6 +99,7 @@ class Database
                         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // SQL errors raise exceptions
                         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                         PDO::ATTR_EMULATE_PREPARES   => false,                  // native prepared statements (anti SQL injection)
+                        PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+01:00'", // NOW() = the time of Tunis, as in PHP
                     ]
                 );
             } catch (PDOException $e) {

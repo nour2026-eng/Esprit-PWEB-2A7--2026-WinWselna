@@ -16,6 +16,8 @@ define('FACEPP_API_SECRET', '');
 // Win Event (optional — defaults in Config/database.php keep mails and SMS in storage/, offline)
 // define('MAIL_TRANSPORT', 'smtp');   // also send the event mails (ticket PDF attached) with the Gmail account above
 // define('SMS_TRANSPORT', 'twilio');  // also send the event SMS with Twilio (twilio.com → Account SID / Auth Token)
-// define('TWILIO_SID', '');
-// define('TWILIO_TOKEN', '');
+// define('TWILIO_SID', '');           // Account SID (AC...)
+// define('TWILIO_TOKEN', '');         // Auth Token ...
+// define('TWILIO_API_KEY', '');       // ... or an API key (SK...)
+// define('TWILIO_API_SECRET', '');    //     and its secret
 // define('SMS_FROM', '+15005550006'); // your Twilio number

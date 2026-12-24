@@ -118,6 +118,32 @@ class EventNotifier
             self::link('event', ['id' => $p->getEventId()]));
     }
 
+    /**
+     * The ADMIN sends the certificate of participation (PDF attached) to a citizen whose attendance was confirmed.
+     * @return bool true when the mail was sent (the website notification and the SMS are sent anyway)
+     */
+    public function certificate(ParticipationModel $p, string $eventType = ''): bool
+    {
+        $this->notifications->add($p->getUserId(), 'CERTIFICATE', 'Your certificate of participation',
+            'Thank you for attending "' . $p->getEventTitle() . '". Your certificate of participation was sent to you by mail; you can also download it from the event page.',
+            self::link('event', ['id' => $p->getEventId()]));
+        $sent = false;
+        try {
+            $body = '<p>Hello ' . e($p->getUserName()) . ',</p><p>Thank you for taking part in <b>' . e($p->getEventTitle()) . '</b> on '
+                  . e(date('l d F Y', strtotime($p->getEventDate()))) . '.</p>'
+                  . '<p><b>Your certificate of participation is attached (PDF).</b> You can also download it again from the event page.</p>';
+            $sent = Mailer::send($p->getUserEmail(), $p->getUserName(), 'Your certificate of participation — ' . $p->getEventTitle(),
+                Mailer::layout('Certificate of participation', $body, 'See the event', absoluteUrl('event', ['id' => $p->getEventId()])),
+                [['name' => 'certificate-' . $p->getEventId() . '-' . $p->getId() . '.pdf', 'type' => 'application/pdf',
+                  'data' => EventDocuments::certificate($p, $eventType)->render()]]);
+        } catch (Throwable $e) {
+            error_log('[EventNotifier] certificate ' . $e->getMessage());
+        }
+        $this->sms($p, 'thank you for attending "' . $this->short($p) . '". Your certificate of participation was sent to '
+            . $p->getUserEmail() . ' (also on the event page).');
+        return $sent;
+    }
+
     // ==============================================================
     // REMINDER the day before
     // ==============================================================

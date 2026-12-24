@@ -27,6 +27,10 @@ class Mailer
         if (MAIL_TRANSPORT !== 'smtp') {
             return $saved;
         }
+        if (SMTP_USER === '' || SMTP_PASS === '') {
+            error_log('[Mailer] ' . $to . ': MAIL_USERNAME / MAIL_PASSWORD are empty in Config/secrets.php (mail kept in storage/mails)');
+            return false;
+        }
         try {
             self::smtp($to, $message);
             return true;
@@ -103,7 +107,13 @@ class Mailer
     private static function smtp(string $to, string $message): void
     {
         $secure = (int) SMTP_PORT === 465;
-        $socket = @stream_socket_client(($secure ? 'ssl://' : 'tcp://') . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 10);
+        $ssl = ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => SMTP_HOST, 'allow_self_signed' => false];
+        if (is_file(MAIL_CA_FILE)) {
+            $ssl['cafile'] = MAIL_CA_FILE;                 // XAMPP on Windows has no default CA store
+        }
+        $context = stream_context_create(['ssl' => $ssl]);
+        $socket = @stream_socket_client(($secure ? 'ssl://' : 'tcp://') . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 15,
+            STREAM_CLIENT_CONNECT, $context);
         if (!$socket) {
             throw new RuntimeException("SMTP connection failed: $errstr");
         }
@@ -133,7 +143,7 @@ class Mailer
             $cmd('EHLO winwselna.local', [250]);
             if (!$secure) {
                 $cmd('STARTTLS', [220]);
-                if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) {
                     throw new RuntimeException('TLS negotiation failed');
                 }
                 $cmd('EHLO winwselna.local', [250]);

@@ -70,7 +70,7 @@ class EventModel
     public function setWaiting(int $waiting): void { $this->waiting = $waiting; }
 
     // ------------------------------------------------------------
-    // READ-ONLY HELPERS (class diagram: isFull())
+    // READ-ONLY 
     // ------------------------------------------------------------
     /** No place left: every place is taken by an ACTIVE participation. */
     public function isFull(): bool { return $this->taken >= $this->capacity; }
